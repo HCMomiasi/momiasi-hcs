@@ -204,7 +204,7 @@ function seed() {
   ];
 
   return {
-    v: 10, persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
+    v: 11, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard' }
@@ -232,7 +232,7 @@ function seed() {
 const KEY = 'momiasi-ga-proto';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
-if (!S || S.v !== 10) S = seed();
+if (!S || S.v !== 11) S = seed();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */

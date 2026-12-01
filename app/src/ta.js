@@ -72,18 +72,19 @@ const isHCM = () => S.persona === 'superadmin' || me().jabatan === 'HCGA Manager
 const FPK_OPEN = ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta', 'mencari'];
 const canDiv = dept => isHCGA() || isDir() || me().dept === dept;
 const fillTpl = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
-const waLink = (hp, text) => `https://wa.me/${String(hp || '').replace(/\D/g, '').replace(/^0/, '62')}?text=${encodeURIComponent(text)}`;
-const fakeLink = path => `https://hcs.momiasi.id/${path}`;
+const waLink = (hp, text) => `https://wa.me/${String(hp || '').replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628')}?text=${encodeURIComponent(text)}`;
+const mailLink = (to, su, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
+const fakeLink = path => `https://hcga.momiasi.com/${path}`;
 const gcalLink = (title, tgl, mulai, durMin, lokasi, guests, details) => { const s = tgl.replace(/-/g, '') + 'T' + mulai.replace(':', '') + '00', e = tgl.replace(/-/g, '') + 'T' + fromMin(toMin(mulai) + durMin).replace(':', '') + '00'; return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${s}/${e}&ctz=Asia/Jakarta&location=${encodeURIComponent(lokasi)}&add=${encodeURIComponent(guests.join(','))}&details=${encodeURIComponent(details || '')}`; };
 const candAvg = s => s ? avg(s) : null;
 const lastInv = (c, jenis) => c.invites.filter(i => i.jenis === jenis).slice(-1)[0];
 const nextWorkday = n => { let x = addDays(TODAY, n); while ([0, 6].includes(dt(x).getDay())) x = addDays(x, 1); return x; };
 const hariTgl = s => `${HARIL[dt(s).getDay()]}, ${fdl(s)}`;
-function contractEnd(u) { return u.statusKontrak === 'Probation' ? u.probAkhir : u.statusKontrak === 'PKWT' ? u.kontrakAkhir : null; }
+function contractEnd(x) { const k = KT(x); return k.statusKontrak === 'Probation' ? k.probAkhir : k.statusKontrak === 'PKWT' || (k.statusKontrak === 'Magang' && k === x) ? k.kontrakAkhir : null; }
 function reviewFor(u) { return S.reviews.find(r => r.userId === u.id && r.status === 'berjalan'); }
 function ensureReview(u) {
   let r = reviewFor(u);
-  if (!r) { r = { id: 'rv' + uid(), userId: u.id, jenis: u.statusKontrak === 'Probation' ? 'probation' : 'pkwt', akhir: contractEnd(u), status: 'berjalan', reminders: [], log: [] }; S.reviews.push(r); }
+  if (!r) { r = { id: 'rv' + uid(), userId: u.id, jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', akhir: contractEnd(u), status: 'berjalan', reminders: [], log: [] }; S.reviews.push(r); }
   return r;
 }
 const jenisL = r => r.jenis === 'probation' ? 'masa probation' : 'kontrak PKWT';
@@ -103,7 +104,7 @@ function taTasks() {
   S.reviews.filter(r => r.status === 'berjalan').forEach(r => {
     const u = user(r.userId);
     if (r.jenis === 'probation' && u.atasan === m.id && !r.pfb && daysBetween(TODAY, r.akhir) <= 14) out.push({ title: `Probation feedback · ${u.nama}`, sub: `Probation berakhir ${fd(r.akhir)}`, href: `#/pfb/${r.id}`, btn: 'Isi penilaian' });
-    if (r.jenis === 'pkwt' && r.userId === m.id && r.reminders.length && !r.ecr) out.push({ title: 'Employment Contract Review', sub: `Kontrak Anda berakhir ${fd(r.akhir)}`, href: `#/ecr/${r.id}`, btn: 'Isi form' });
+    if (r.jenis === 'pkwt' && r.userId === m.id && r.reminders.some(x => [].concat(x.ke).includes('karyawan')) && !r.ecr) out.push({ title: 'Employment Contract Review', sub: `Kontrak Anda berakhir ${fd(r.akhir)}`, href: `#/ecr/${r.id}`, btn: 'Isi form' });
     if (agendaPassed(r) && r.userId === m.id && !r.self) out.push({ title: `Self-reflection final ${r.jenis === 'probation' ? 'probation' : 'PKWT'}`, sub: `Setelah presentasi ${fd(r.agenda.tgl)}`, href: `#/self/${r.id}`, btn: 'Isi form' });
     if (agendaPassed(r) && u.atasan === m.id && !r.perf) out.push({ title: `Performance review · ${u.nama}`, sub: `Presentasi final ${fd(r.agenda.tgl)}`, href: `#/perf/${r.id}`, btn: 'Isi hasil final' });
   });
@@ -270,12 +271,13 @@ function vCandDetail(id) {
 
 /* ---------- invitation send modal ---------- */
 function invVars(c, i) { const f = FP(c.fpkId); return { nama: c.nama, posisi: f.jabatan, tanggal: hariTgl(i.tgl), jam: jam(i.jam), lokasi: i.mode === 'Online' ? 'Online via Google Meet (link menyusul di undangan kalender)' : i.lokasi, interviewer: i.iv.map(x => user(x).nama).join(' & '), link: fakeLink(`k/${c.id}/${i.id}`) }; }
-function sendModal(title, rows, after) {
-  modal(title, rows.map(r => `<div class="sendbox"><div class="sb-h"><b>${esc(r.ke)}</b><span class="muted num">${esc(r.hp)} · ${esc(r.email)}</span></div>${r.subjek ? `<div class="muted" style="font-size:12.5px">Subjek email: <b style="color:var(--ink-2)">${esc(r.subjek)}</b></div>` : ''}<pre class="msg">${esc(r.text)}</pre><div class="btns"><a class="btn sm primary" href="${waLink(r.hp, r.text)}" target="_blank" rel="noopener" data-wa="${esc(r.ref || '')}">${ic('chat')} Kirim via WhatsApp</a><button type="button" class="btn sm" data-act="mail-send" data-ref="${esc(r.ref || '')}" data-to="${esc(r.email)}">${ic('mail')} Kirim via Email</button>${r.extra || ''}</div></div>`).join('') + '<p class="muted" style="margin:0;font-size:12px">WhatsApp terbuka dengan pesan yang sudah terisi, tinggal tekan kirim. Email dikirim langsung dari sistem ke alamat kandidat.</p>', 'Selesai', () => { after && after(); setTimeout(rerender, 50); });
+function sendModal(title, rows, after, warn) {
+  modal(title, (warn ? `<p class="alert" style="margin:0">${warn}</p>` : '') + rows.map(r => `<div class="sendbox"><div class="sb-h"><b>${esc(r.ke)}</b><span class="muted num">${esc(r.hp || 'no. WA kosong')} · ${esc(r.email || 'email kosong')}</span></div>${r.subjek ? `<div class="muted" style="font-size:12.5px">Subjek email: <b style="color:var(--ink-2)">${esc(r.subjek)}</b></div>` : ''}<pre class="msg">${esc(r.text)}</pre><div class="btns"><a class="btn sm primary" href="${waLink(r.hp, r.text)}" target="_blank" rel="noopener" data-wa="${esc(r.ref || '')}">${ic('chat')} Kirim via WhatsApp</a>${r.email ? `<a class="btn sm" href="${mailLink(r.email, r.subjek || title.replace(/<[^>]*>/g, ''), r.text)}" target="_blank" rel="noopener" data-mail="${esc(r.ref || '')}">${ic('mail')} Kirim via Email</a>` : `<button type="button" class="btn sm" disabled>${ic('mail')} Email belum diisi</button>`}${r.extra || ''}</div></div>`).join('') + '<p class="muted" style="margin:0;font-size:12px">WhatsApp dan Gmail terbuka dengan pesan yang sudah terisi, tinggal tekan kirim. Bila no. WA kosong, WhatsApp meminta memilih kontak.</p>', 'Selesai', () => { after && after(); setTimeout(rerender, 50); });
 }
 function markSent(ref, ch) {
   if (!ref) return;
   const [k, a, b] = ref.split(':');
+  if (k === 'k') krMarkSent(a, b, ch);
   if (k === 'i') { const c = CD(a), i = c && c.invites.find(x => x.id === b); if (i) { i[ch + 'At'] = Date.now(); addLog(c, `Mengirim undangan ${JENIS_INV[i.jenis]} via ${ch === 'wa' ? 'WhatsApp' : 'email'}`); } }
   if (k === 'o') { const c = CD(a); if (c && c.offer) { c.offer[ch + 'At'] = Date.now(); addLog(c, `Mengirim offering via ${ch === 'wa' ? 'WhatsApp' : 'email'}`); } }
   if (k === 'm') { const c = CD(a); if (c) addLog(c, `Mengirim pesan via ${ch === 'wa' ? 'WhatsApp' : 'email'}`, b || ''); }
@@ -373,11 +375,11 @@ function vTaJadwal() {
 function vTaKontrak(q) {
   if (!isHCGA()) return noAccess();
   const tab = q.tab || 'aksi';
-  const emps = S.users.filter(u => ['Probation', 'PKWT'].includes(u.statusKontrak) && u.akun !== 'nonaktif');
+  const emps = S.users.filter(u => ['Probation', 'PKWT'].includes(KT(u).statusKontrak) && u.akun !== 'nonaktif');
   const soon = emps.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; }).sort((a, b) => contractEnd(a).localeCompare(contractEnd(b)));
   let body = '';
-  if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${soon.map(u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${u.statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: u.statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] }))}</td><td class="r" style="width:110px"><a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Akan berakhir', empty('Tidak ada probation atau kontrak yang berakhir dalam 30 hari.'));
-  if (tab === 'data') body = fbar('kontrak', { status: false, dept: true, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="hide-sm">Company</th><th>Status</th><th class="hide-sm">Mulai</th><th>Berakhir</th><th></th></tr></thead><tbody>${S.users.filter(u => u.akun !== 'nonaktif').map(u => { const e = contractEnd(u); return `<tr><td>${userCell(u.id)}</td><td class="hide-sm">${esc(u.company || 'Momiasi Indonesia')}</td><td>${u.statusKontrak || 'PKWTT'}</td><td class="hide-sm num">${u.join ? fds(u.join) : '–'}</td><td class="num">${e ? fds(e) + ` <span class="s">${daysBetween(TODAY, e)} hari lagi</span>` : '<span class="faint">–</span>'}</td><td class="r"><button class="btn sm" data-act="kontrak-edit" data-id="${u.id}">Ubah</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
+  if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${soon.map(u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] }))}</td><td class="r" style="width:110px"><a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Akan berakhir', empty('Tidak ada probation atau kontrak yang berakhir dalam 30 hari.'));
+  if (tab === 'data') body = fbar('kontrak', { status: false, dept: true, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="hide-sm">Company</th><th>Status</th><th class="hide-sm">Mulai</th><th>Berakhir</th><th></th></tr></thead><tbody>${S.users.filter(u => u.akun !== 'nonaktif').map(u => { const e = contractEnd(u); return `<tr><td>${userCell(u.id)}</td><td class="hide-sm">${esc(u.company || 'Momiasi Indonesia')}</td><td>${KT(u).statusKontrak || '–'}</td><td class="hide-sm num">${fdy(KT(u).kontrakMulai || KT(u).join)}</td><td class="num">${e ? fds(e) + ` <span class="s">${daysBetween(TODAY, e)} hari lagi</span>` : '<span class="faint">–</span>'}</td><td class="r"><button class="btn sm" data-act="kontrak-edit" data-id="${u.id}">Ubah</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
   if (tab === 'selesai') { const done = S.reviews.filter(r => r.status === 'selesai'); body = card('Review selesai', done.length ? `<div class="list">${done.map(r => row({ href: `#/pr/${r.id}`, title: `${esc(user(r.userId).nama)} · ${r.jenis === 'probation' ? 'Probation' : 'PKWT'}`, sub: `Berakhir ${fd(r.akhir)} · ${r.keputusan ? esc(r.keputusan.hasil) : ''}`, right: '<span class="btn sm">Performance review</span>' })).join('')}</div>` : empty('Belum ada.')); }
   return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Probation & kontrak</h1><p class="muted">Pengingat H-30 · form evaluasi · agenda final via Google Calendar · hasil final · keputusan HC · report performance review.</p></div></div>
   <div class="tabs">${[['aksi', `Akan berakhir (${soon.length})`], ['data', 'Data kontrak'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/ta-kontrak?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>${body}`;
@@ -387,7 +389,7 @@ function vReview(uidv) {
   if (!u.id) return notFound();
   if (!(isHCGA() || u.atasan === me().id)) return noAccess();
   const r = reviewFor(u) || S.reviews.filter(x => x.userId === u.id).slice(-1)[0];
-  const e = contractEnd(u), jn = u.statusKontrak === 'Probation' ? 'probation' : 'pkwt';
+  const e = contractEnd(u), jn = KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt';
   const rr = r || { jenis: jn, reminders: [], log: [] };
   const hc = isHCGA();
   const step = (title, done, body, act) => `<div class="rstep ${done ? 'done' : ''}"><div class="rs-h"><span class="rs-dot"></span><b>${title}</b>${act ? `<span class="rs-act">${act}</span>` : ''}</div>${body ? `<div class="rs-b">${body}</div>` : ''}</div>`;
@@ -396,7 +398,7 @@ function vReview(uidv) {
   <div class="page-head"><div><div class="eyebrow">${jn === 'probation' ? 'Akhir masa probation' : 'Akhir kontrak PKWT'}</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · atasan ${esc(user(u.atasan).nama)} · berakhir ${e ? fd(e) : '–'}</p></div>${r && r.status === 'selesai' ? `<a class="btn primary" href="#/pr/${r.id}">${ic('file')} Performance review</a>` : ''}</div>
   ${stepLine(rvSteps(rr))}<div style="height:16px"></div>
   <section class="card"><div class="card-b rsteps">
-    ${step('1. Kirim pengingat ke atasan & karyawan', rr.reminders.length, rr.reminders.length ? `Terkirim ${rr.reminders.map(x => fdt(x.at)).join(', ')} · WhatsApp & email` : 'Template pengingat dikirim lewat WhatsApp & email.', hc ? `<button class="btn sm ${rr.reminders.length ? '' : 'primary'}" data-act="rv-remind" data-u="${u.id}">${rr.reminders.length ? 'Kirim ulang' : 'Kirim pengingat'}</button>` : '')}
+    ${step('1. Kirim pengingat ke atasan & karyawan', rr.reminders.length, rr.reminders.length ? `Terkirim ${rr.reminders.map(x => fdt(x.at)).join(', ')}` : 'Pengingat dikirim lewat WhatsApp atau email.', hc ? `<button class="btn sm ${rr.reminders.length ? '' : 'primary'}" data-act="rv-remind" data-u="${u.id}">${rr.reminders.length ? 'Kirim ulang' : 'Kirim pengingat'}</button>` : '')}
     ${jn === 'probation' ? step('2. Probation feedback (atasan)', r && r.pfb, r && r.pfb ? `Rata-rata <b>${f1(avg(r.pfb.s))}</b> / 10 · rekomendasi ${esc(r.pfb.keputusan)} · ${formLink(true, `#/pfb/${r.id}`, 'lihat')}` : `Tugas otomatis ke ${esc(user(u.atasan).nama)} mulai H-14.`) : step('2. Employment Contract Review (karyawan)', r && r.ecr, r && r.ecr ? `Rencana: <b>${esc(r.ecr.plan)}</b> · kepuasan rata-rata ${f1(avg(r.ecr.s))} / 10 · ${formLink(true, `#/ecr/${r.id}`, 'lihat')}` : 'Terbuka untuk karyawan setelah pengingat dikirim.')}
     ${step('3. Agenda final ' + (jn === 'probation' ? 'probation' : 'PKWT') + ' (presentasi)', r && r.agenda, r && r.agenda ? `${hariTgl(r.agenda.tgl)}, ${jam(r.agenda.jam)} · ${r.agenda.mode === 'Online' ? 'Google Meet' : esc(r.agenda.lokasi)} · Google Calendar: ${esc(u.nama)}, ${esc(user(u.atasan).nama)}${hc ? ' · <a href="' + gcalLink('Final ' + (jn === 'probation' ? 'Probation' : 'PKWT') + ' – ' + u.nama, r.agenda.tgl, r.agenda.jam, 60, r.agenda.mode === 'Online' ? 'Google Meet' : r.agenda.lokasi, [u.email, user(u.atasan).email]) + '" target="_blank" rel="noopener">buka di Google Calendar</a>' : ''}` : 'HC menjadwalkan presentasi & menandai karyawan dan atasan di Google Calendar.', hc ? `<button class="btn sm ${rr.reminders.length && !(r && r.agenda) ? 'primary' : ''}" data-act="rv-agenda" data-u="${u.id}">${r && r.agenda ? 'Ubah jadwal' : 'Jadwalkan'}</button>` : '')}
     ${step('4. Self-reflection (karyawan)', r && r.self, r && r.self ? `Diisi ${fdt(r.self.at)} · ${formLink(true, `#/self/${r.id}`, 'lihat')}` : 'Terbuka untuk karyawan setelah presentasi.')}
@@ -430,7 +432,7 @@ function vEcr(id) {
     return reviewHead(r, 'Employment Contract Review', `Diisi ${fdt(r.ecr.at)}`) + card('Kepuasan selama kontrak', scoreTable(F_ECR_SCALE, r.ecr.s, r.ecr.c)) + card('Refleksi & rencana', `<div class="card-b"><dl class="d">${F_ECR_OPEN.slice(0, 5).map((q, i) => `<dt>${esc(q)}</dt><dd>${esc(r.ecr.open[i])}</dd>`).join('')}<dt>Rencana setelah kontrak</dt><dd><b>${esc(r.ecr.plan)}</b></dd><dt>Alasan</dt><dd>${esc(r.ecr.alasan)}</dd><dt>Masukan untuk perusahaan</dt><dd>${esc(r.ecr.saran)}</dd></dl></div>`);
   }
   return reviewHead(r, 'Employment Contract Review', F_ECR_DESC) + `<form class="card" data-form="ecr" data-id="${r.id}" style="max-width:860px"><div class="card-b form">
-    <dl class="d"><dt>Nama lengkap</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Company</dt><dd>${esc(u.company || 'Momiasi Indonesia')}</dd><dt>Posisi</dt><dd>${esc(u.jabatan)}</dd><dt>Tanggal mulai kontrak</dt><dd>${u.kontrakMulai ? fd(u.kontrakMulai) : '–'}</dd><dt>Tanggal berakhir kontrak</dt><dd>${fd(r.akhir)}</dd></dl>
+    <dl class="d"><dt>Nama lengkap</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Company</dt><dd>${esc(u.company || 'Momiasi Indonesia')}</dd><dt>Posisi</dt><dd>${esc(u.jabatan)}</dd><dt>Tanggal mulai kontrak</dt><dd>${KT(u).kontrakMulai ? fd(KT(u).kontrakMulai) : '–'}</dd><dt>Tanggal berakhir kontrak</dt><dd>${fd(r.akhir)}</dd></dl>
     <div class="scalehint"><span>1 = sangat tidak puas</span><span>10 = sangat puas</span></div>
     ${scaleBlock('e', F_ECR_SCALE, true, 'Komentar atau catatan Anda')}
     ${F_ECR_OPEN.slice(0, 5).map((q, i) => `<div class="f"><label>${i + 6}. ${esc(q)}</label><textarea name="o${i}"></textarea></div>`).join('')}
@@ -490,8 +492,8 @@ function vPR(id) {
 function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Pengaturan TA</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Draf template di bawah masih buatan saya, silakan disesuaikan.</p></div></div>
-  <form data-form="tatpl">${Object.entries(S.taTpl).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
+  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Pengaturan TA</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
+  <form data-form="tatpl">${Object.entries(taTpls()).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
   <div class="cols"><div>${card('Aspek penilaian Interview HR', `<div class="card-b"><ol class="olist">${F_HR.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="muted" style="font-size:12.5px;margin:8px 0 0">Skala 1–10</p></div>`)}</div><div>${card('Lokasi interview', `<div class="card-b">${kv('Alamat kantor', KANTOR)}<a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KANTOR)}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`)}</div></div>`;
@@ -515,7 +517,7 @@ function vDashTAReal() {
     <div>${card('Pipeline kandidat', `<div class="card-b">${fun}</div>`, '', 'semua lowongan')}${card('Sumber kandidat', `<div class="card-b">${hbar(src, v => v + ' orang')}</div>`)}</div>
     <div>${card('Karyawan baru bergabung', `<div class="card-b">${colChart(m6.map((m, i) => ({ label: BLN[+m.slice(5) - 1], value: hires[i], tip: `${BULAN[+m.slice(5) - 1]}: ${hires[i]} orang` })), v => v + ' org', v => String(v))}</div>`, '', '6 bulan terakhir')}
       ${card('Interview terdekat', iv.length ? `<div class="list">${iv.map(x => row({ href: `#/kandidat/${x.c.id}`, tag: x.i.jenis === 'hr' ? 'HR' : 'User', title: esc(x.c.nama), sub: `${relDay(x.i.tgl)} ${jam(x.i.jam)} · ${esc(FP(x.c.fpkId).jabatan)}`, right: invPill(x.i.status) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-jadwal">Jadwal</a>')}
-      ${card('Probation & kontrak berakhir ≤ 30 hari', ending.length ? `<div class="list">${ending.map(u => row({ href: `#/review/${u.id}`, title: esc(u.nama), sub: `${u.statusKontrak} · berakhir ${fd(contractEnd(u))}`, right: stepLine(rvSteps(reviewFor(u) || { jenis: u.statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] })) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-kontrak">Kelola</a>')}</div>
+      ${card('Probation & kontrak berakhir ≤ 30 hari', ending.length ? `<div class="list">${ending.map(u => row({ href: `#/review/${u.id}`, title: esc(u.nama), sub: `${KT(u).statusKontrak} · berakhir ${fd(contractEnd(u))}`, right: stepLine(rvSteps(reviewFor(u) || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] })) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-kontrak">Kelola</a>')}</div>
   </div>
   ${card('Posisi terbuka', fpkTable(open))}`;
 }
@@ -546,7 +548,6 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
         c.invites.push(i); addLog(c, `Membuat undangan ${JENIS_INV[j]}`, `${hariTgl(i.tgl)} ${jam(i.jam)}`); i.iv.forEach(x => notify(x, `Jadwal ${JENIS_INV[j]}: ${c.nama}, ${relDay(i.tgl).toLowerCase()} ${jam(i.jam)}`, `#/kandidat/${c.id}`));
         const tp = S.taTpl[j], v = invVars(c, i); rows.push({ ke: `${c.nama} · ${jam(i.jam)}`, hp: c.hp, email: c.email, text: fillTpl(tp.wa, v), subjek: fillTpl(tp.subjek, v), ref: `i:${c.id}:${i.id}` }); t += gap; });
       save(); rerender(); setTimeout(() => sendModal(`Undangan ${JENIS_INV[j]} · ${ids.length} kandidat`, rows), 150); }); },
-  'mail-send': (d, el) => { markSent(d.ref, 'mail'); el.outerHTML = `<span class="pill teal">${ic('mail')} Email terkirim ke ${esc(d.to)}</span>`; toast('Email terkirim'); },
   'mclose-nav': d => { closeModal(); go(d.href2); },
   'fpk-approve': d => { const f = FP(d.id); modal(f.status === 'menunggu_ta' ? 'Terima FPK & mulai pencarian?' : 'Setujui FPK?', `<p style="margin:0">${esc(f.jabatan)} · ${esc(f.dept)} · ${f.jumlah} orang</p>${noteField('Catatan')}`, 'Setujui', fd => {
     addLog(f, f.status === 'menunggu_ta' ? 'Menerima FPK & memulai pencarian' : 'Menyetujui', fd.get('note'));
@@ -582,32 +583,28 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'cand-join': d => { const c = CD(d.id), f = FP(c.fpkId);
     modal('Proses bergabung', `<p style="margin:0">Sistem akan:</p><ul class="soon"><li>Membuat akun <b>${esc(c.nama)}</b> (${esc(c.email)}) dan mengirim undangan login</li><li>Mengisi data kontrak: ${c.offer.statusPeg}, mulai ${fd(c.offer.mulai)}, probation 3 bulan</li><li>Memulai onboarding LnD (pretest & daftar tugas) dengan mentor ${esc(user(f.userId).nama)}</li></ul>`, 'Proses', () => {
       const id = 'u' + uid(), mulai = c.offer.mulai;
-      S.users.push({ id, nama: c.nama, posisi: 'Staff', level: f.level, jabatan: f.jabatan, dept: f.dept, atasan: f.userId, email: c.email, akun: 'undangan', role: 'karyawan', company: f.company || 'Momiasi Indonesia', statusKontrak: 'Probation', join: mulai, kontrakMulai: mulai, probAkhir: addDays(mulai, 90), kontrakAkhir: c.offer.statusPeg === 'PKWT' ? addDays(mulai, c.offer.durasi * 30) : null });
+      S.users.push({ id, nama: c.nama, posisi: 'Staff', level: f.level, jabatan: f.jabatan, dept: f.dept, atasan: f.userId, email: c.email, akun: 'undangan', role: 'karyawan', company: f.company || 'Momiasi Indonesia', hp: c.hp || '' });
+      Object.assign(krEnsure(user(id)), { statusKontrak: 'Probation', join: mulai, kontrakMulai: mulai, probAkhir: addDays(mulai, 90), kontrakAkhir: c.offer.statusPeg === 'PKWT' ? addDays(mulai, c.offer.durasi * 30) : null });
       c.userId = id; c.stage = 'bergabung'; addLog(c, 'Memproses bergabung');
       S.onb.push({ id: 'o' + uid(), userId: id, join: mulai, status: 'berjalan', pre: null, pemaparanAt: null, post: null, tasks: S.onbTmpl.map(k => ({ ...k, status: 'belum', note: '', file: '' })), log: [] });
       notify(f.userId, `${c.nama} bergabung ${fd(mulai)}, Anda sebagai mentor onboarding`, '#/lnd-tim');
       if (S.cands.filter(x => x.fpkId === f.id && x.stage === 'bergabung').length >= f.jumlah) { f.status = 'terpenuhi'; addLog(f, 'FPK terpenuhi'); }
       rerender(); toast('Akun dibuat & onboarding dimulai'); }); },
-  'kontrak-edit': d => { const u = user(d.id); modal(`Data kontrak · ${esc(u.nama)}`, `<div class="fgrid"><div class="f"><label>Company</label><select name="company">${opts(COMPANIES, u.company || COMPANIES[0])}</select></div><div class="f"><label>Status</label><select name="st">${opts(['Probation', 'PKWT', 'PKWTT'], u.statusKontrak || 'PKWTT')}</select></div><div class="f"><label>Tanggal mulai</label><input type="date" name="mulai" value="${u.kontrakMulai || u.join || ''}"></div><div class="f"><label>Akhir probation</label><input type="date" name="prob" value="${u.probAkhir || ''}"></div><div class="f"><label>Akhir kontrak PKWT</label><input type="date" name="akhir" value="${u.kontrakAkhir || ''}"></div></div>`, 'Simpan', fd => { Object.assign(u, { company: fd.get('company'), statusKontrak: fd.get('st'), kontrakMulai: fd.get('mulai'), probAkhir: fd.get('prob') || null, kontrakAkhir: fd.get('akhir') || null }); rerender(); toast('Data kontrak disimpan'); }); },
-  'rv-remind': d => { const u = user(d.u), r = ensureReview(u), a = user(u.atasan), jl = jenisL(r);
-    const v = { nama: u.nama, posisi: u.jabatan, akhir: fdl(r.akhir), jenis: jl, batas: fdl(addDays(TODAY, 7)), atasan: a.nama };
-    sendModal('Pengingat ' + jl + ' · ' + u.nama, [
-      { ke: `${u.nama} (karyawan)`, hp: u.hp || '081200000000', email: u.email, text: fillTpl(S.taTpl.kontrak_karyawan.wa, { ...v, link: fakeLink((r.jenis === 'pkwt' ? 'ecr/' : 'tugas/') + r.id) }) },
-      { ke: `${a.nama} (atasan)`, hp: a.hp || '081200000001', email: a.email, text: fillTpl(S.taTpl.kontrak_atasan.wa, { ...v, link: fakeLink('review/' + u.id) }) }
-    ], () => { r.reminders.push({ at: Date.now(), ke: ['atasan', 'karyawan'] }); addLog(r, 'Mengirim pengingat ' + jl); if (r.jenis === 'pkwt') notify(u.id, `Kontrak Anda berakhir ${fd(r.akhir)}. Isi Employment Contract Review.`, `#/ecr/${r.id}`); else notify(a.id, `Probation ${u.nama} berakhir ${fd(r.akhir)}. Isi probation feedback.`, `#/pfb/${r.id}`); notify(a.id, `Pengingat: ${jl} ${u.nama} berakhir ${fd(r.akhir)}`, `#/review/${u.id}`); rerender(); toast('Pengingat tercatat'); }); },
+  'kontrak-edit': d => { const k = krEnsure(user(d.id)); ACT['kr-edit']({ id: k.id }); },
+  'rv-remind': d => remindModal(krEnsure(user(d.u))),
   'rv-agenda': d => { const u = user(d.u), r = ensureReview(u), a = user(u.atasan);
     modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div><div class="f"><label>Jam</label><select name="jam">${timeOpts(r.agenda?.jam || '10:00', 8 * 60, 17 * 60)}</select></div><div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Event Google Calendar dibuat dengan peserta ${esc(u.nama)} & ${esc(a.nama)}.</p>`, 'Jadwalkan', fd => {
       r.agenda = { tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('lokasi'), at: Date.now() }; addLog(r, 'Menjadwalkan agenda final', `${hariTgl(r.agenda.tgl)} ${jam(r.agenda.jam)}`);
       [u.id, a.id].forEach(x => notify(x, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} (Google Calendar)`, x === u.id ? '#/lnd-tugas' : `#/review/${u.id}`)); rerender(); toast('Agenda dibuat di Google Calendar'); }); },
-  'rv-decide': d => { const u = user(d.u), r = reviewFor(u), prob = r.jenis === 'probation';
+  'rv-decide': d => { const u = user(d.u), r = reviewFor(u), k = krEnsure(u), prob = r.jenis === 'probation';
     modal('Keputusan HC', `<div class="f"><label>Keputusan</label><select name="h">${opts(prob ? ['Lulus probation', 'Perpanjang probation', 'Tidak lulus'] : ['Perpanjang kontrak', 'Diangkat karyawan tetap (PKWTT)', 'Tidak diperpanjang'])}</select></div><div class="f"><label>Durasi (bulan, bila diperpanjang)</label><input type="number" name="dur" value="12" min="0"></div>${noteField('Catatan')}<p class="muted" style="margin:0;font-size:12.5px">Rekomendasi atasan: ${esc(r.perf.rek)} · ${esc(r.perf.catatan)}</p>`, 'Simpan keputusan', fd => {
       const h = fd.get('h'), dur = +fd.get('dur') || 0;
       r.keputusan = { hasil: h, durasi: /Perpanjang/.test(h) ? dur : 0, catatan: fd.get('note').trim(), at: Date.now() }; r.status = 'selesai'; addLog(r, 'Menetapkan keputusan', h);
-      if (h === 'Lulus probation') { u.statusKontrak = u.kontrakAkhir ? 'PKWT' : 'PKWTT'; }
-      if (h === 'Perpanjang probation') u.probAkhir = addDays(r.akhir, dur * 30 || 30);
-      if (h === 'Perpanjang kontrak') { u.kontrakMulai = addDays(r.akhir, 1); u.kontrakAkhir = addDays(r.akhir, dur * 30); }
-      if (/PKWTT/.test(h)) { u.statusKontrak = 'PKWTT'; u.kontrakAkhir = null; }
-      if (/Tidak/.test(h)) u.statusKontrak = 'Berakhir';
+      if (h === 'Lulus probation') { k.statusKontrak = k.kontrakAkhir ? 'PKWT' : 'PKWTT'; }
+      if (h === 'Perpanjang probation') k.probAkhir = addDays(r.akhir, dur * 30 || 30);
+      if (h === 'Perpanjang kontrak') { k.kontrakMulai = addDays(r.akhir, 1); k.kontrakAkhir = addDays(r.akhir, dur * 30); }
+      if (/PKWTT/.test(h)) { k.statusKontrak = 'PKWTT'; k.kontrakAkhir = null; }
+      if (/Tidak/.test(h)) k.statusKontrak = 'Berakhir';
       notify(u.atasan, `Keputusan ${prob ? 'probation' : 'kontrak'} ${u.nama}: ${h}`, `#/pr/${r.id}`);
       save(); go(`#/pr/${r.id}`); toast('Keputusan disimpan · report siap diunduh'); }); }
 };
@@ -658,5 +655,5 @@ const TA_FORMS = {
     r.self = { a, at: Date.now() }; addLog(r, 'Mengisi self-reflection'); save(); go('#/lnd-tugas'); toast('Self-reflection terkirim'); },
   perf: (fd, f) => { const r = RV(f.dataset.id); if (!fd.get('positif').trim() || !fd.get('catatan').trim()) { $('#formErr').innerHTML = '<div class="alert">Isi hal positif dan catatan tambahan (rekomendasi durasi & kompensasi).</div>'; return; }
     r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHCGA(`Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
-  tatpl: fd => { Object.keys(S.taTpl).forEach(k => { S.taTpl[k].subjek = fd.get(k + '_subjek'); S.taTpl[k].wa = fd.get(k + '_wa'); }); rerender(); toast('Template disimpan'); }
+  tatpl: fd => { S.taTpl = taTpls(); Object.keys(S.taTpl).forEach(k => { S.taTpl[k].subjek = fd.get(k + '_subjek'); S.taTpl[k].wa = fd.get(k + '_wa'); }); rerender(); toast('Template disimpan'); }
 };

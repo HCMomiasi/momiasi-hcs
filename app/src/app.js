@@ -11,7 +11,7 @@ function navHtml(cur, counts) {
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
     const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length : 0;
-    h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}</a>`;
+    h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${k === 'ta-reminder' && remTodo().length ? `<span class="cnt">${remTodo().length}</span>` : ''}</a>`;
   });
   return h;
 }
@@ -37,7 +37,7 @@ function renderShell(cur, title) {
   $('#persona').value = S.persona;
 }
 
-const TITLES = { beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
+const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
 let layarTimer = null;
 
 function render() {
@@ -86,6 +86,8 @@ function render() {
   else if (p0 === 'kandidat') html = vCandDetail(p1);
   else if (p0 === 'ta-jadwal') html = vTaJadwal();
   else if (p0 === 'ta-kontrak') html = vTaKontrak(q);
+  else if (p0 === 'ta-reminder') html = vTaReminder(q);
+  else if (p0 === 'karyawan') html = p1 ? vKaryawanDetail(p1) : vKaryawan(q);
   else if (p0 === 'ta-set') html = vTaSet();
   else if (p0 === 'review') html = vReview(p1);
   else if (p0 === 'hrscore') html = vHrScore(p1);
@@ -526,7 +528,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, ASET_ACT, LND_ACT, TA_ACT);
+Object.assign(ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
 Object.assign(FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
@@ -561,6 +563,7 @@ function exportCsv(k, ym) {
 /* ===== events ===== */
 document.addEventListener('click', e => {
   const wa = e.target.closest('a[data-wa]'); if (wa && wa.dataset.wa && !wa.classList.contains('sent')) { markSent(wa.dataset.wa, 'wa'); wa.classList.add('sent'); wa.insertAdjacentHTML('beforeend', ' ✓'); }
+  const ml = e.target.closest('a[data-mail]'); if (ml && ml.dataset.mail && !ml.classList.contains('sent')) { markSent(ml.dataset.mail, 'mail'); ml.classList.add('sent'); ml.insertAdjacentHTML('beforeend', ' ✓'); }
   const a = e.target.closest('[data-act]');
   if (a) { e.preventDefault(); e.stopPropagation(); ACT[a.dataset.act] && ACT[a.dataset.act](a.dataset, a); return; }
   const n = e.target.closest('[data-nid]');

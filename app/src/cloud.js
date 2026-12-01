@@ -6,9 +6,10 @@ const CFG = window.__HCS_CLOUD__;
 const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
-const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', reviews: 'reviews', notifs: 'notifs' };
+const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', notifs: 'notifs' };
 const SETK = ['rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi'];
 const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
+krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
 let SNAP = {}, SESSION = null, BUSY = 0, PUB = null;
 S = blank();
 
@@ -64,7 +65,7 @@ async function push() {
           const { error } = await sb.from(t).insert({ id: o.id, data: o }); if (error) throw error;
           S.notifs = S.notifs.filter(x => x !== o); continue;
         } else {
-          const q = o.id in snap ? sb.from(t).update({ data: o }).eq('id', o.id) : sb.from(t).insert({ id: o.id, data: o });
+          const q = o.id in snap ? sb.from(t).update({ data: o }).eq('id', o.id) : k === 'karyawan' ? sb.from(t).upsert({ id: o.id, data: o }) : sb.from(t).insert({ id: o.id, data: o });
           const { data, error } = await q.select('data').maybeSingle();
           if (error) throw error;
           if (!data) throw new Error('Anda tidak berhak mengubah data ini');

@@ -72,7 +72,7 @@ function vHome() {
     ${w('Karyawan baru bergabung', '6 bulan', hires)}
     ${w('Sumber kandidat', '', src)}
     ${w('Status permintaan karyawan (FPK)', `${S.fpk.length} FPK`, fpkSeg)}
-    ${w('Probation & kontrak berakhir', '≤ 30 hari', ending.length ? `<div class="list mini">${ending.map(x => row({ href: isHCGA() ? `#/review/${x.id}` : '#/lnd-tim', title: esc(x.nama), sub: `${x.statusKontrak} · ${fds(contractEnd(x))} · ${daysBetween(TODAY, contractEnd(x))} hari lagi`, right: '' })).join('')}</div>` : empty('Tidak ada.'), true)}
+    ${w('Probation & kontrak berakhir', '≤ 30 hari', ending.length ? `<div class="list mini">${ending.map(x => row({ href: isHCGA() ? `#/review/${x.id}` : '#/lnd-tim', title: esc(x.nama), sub: `${KT(x).statusKontrak} · ${fds(contractEnd(x))} · ${daysBetween(TODAY, contractEnd(x))} hari lagi`, right: '' })).join('')}</div>` : empty('Tidak ada.'), true)}
   </div>`)}
   ${sec('lnd', 'grad', 'Learning & Development', isHCGA() ? '#/dash-lnd' : '', `<div class="dgrid">
     ${w('Training per bulan', '6 bulan', trMonth)}

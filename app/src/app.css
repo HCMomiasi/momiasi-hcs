@@ -739,3 +739,7 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .file.drive{border-style:dashed}
 .adminbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:12.5px}
 .adminbar .muted{margin-right:auto;text-transform:uppercase;letter-spacing:.06em;font-size:11px}
+
+.kbar{height:6px;border-radius:3px;background:var(--gray-bg);overflow:hidden;margin-top:12px}
+.kbar i{display:block;height:100%;border-radius:3px}
+.note-line{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;padding:9px 12px;margin-bottom:14px;font-size:13.5px;background:var(--surface)}
