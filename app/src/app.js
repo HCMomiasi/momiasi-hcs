@@ -505,7 +505,6 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (b.konsumsi.jenis === 'none') b.konsumsi.porsi = 0;
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: me().id, status: 'menunggu_hcga', log: [] });
     addLog(b, 'Mengajukan'); S.roomb.push(b);
     notifyHCGA(`${me().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
@@ -528,7 +527,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
 Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },

@@ -40,7 +40,10 @@ const CA_JENIS = ['Uang saku (daily allowance)', 'Kekurangan transportasi', 'Tra
 const PERSONA = { karyawan: 'u1', timkoor: 'u16', baru: 'u12', koor: 'u6', atasan: 'u2', direktur: 'u9', admin: 'u15', superadmin: 'u3', driver: 'u4' };
 const ROLES = { karyawan: 'Karyawan', atasan: 'Atasan', admin: 'Admin', superadmin: 'Super Admin' };
 const PLABEL = { karyawan: 'Karyawan', timkoor: 'Karyawan · tim koordinator', baru: 'Karyawan baru', koor: 'Koordinator', atasan: 'Atasan · Manager', direktur: 'Direktur', admin: 'Admin', superadmin: 'Super Admin', driver: 'Driver' };
-const KONSUMSI = { none: 'Tidak perlu', snack: 'Snack & minum', makan: 'Makan siang' };
+const KONSUMSI = { snack: 'Snack & minum', makan: 'Makan siang' };
+/* bisa lebih dari satu: items [{ j, porsi }]. Data lama hanya punya jenis + porsi. */
+const konsItems = k => !k || k.jenis === 'none' ? [] : k.items || [{ j: k.jenis, porsi: k.porsi }];
+const konsTeks = k => konsItems(k).map(x => `${KONSUMSI[x.j]} ${x.porsi} porsi`).join(' + ') || 'Tidak perlu';
 
 const ST = {
   menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HCGA', 'amber'],
@@ -144,7 +147,7 @@ function seed() {
     b('b2', 'r2', 'u8', d(0), '10:30', '12:00', 'Brainstorm campaign Desember', 8, 'disetujui', { checkinAt: now - 1 * H, konsumsi: { jenis: 'snack', porsi: 8, catatan: '' } }),
     b('b3', 'r1', 'u1', d(0), fromMin(ceil15), fromMin(Math.min(ceil15 + 60, 21 * 60)), 'Review naskah artikel bulan Desember', 3, 'disetujui'),
     b('b4', 'r2', 'u11', d(0), '14:00', '15:30', 'Meeting partner brand susu formula', 6, 'disetujui', { konsumsi: { jenis: 'makan', porsi: 6, catatan: '1 vegetarian' } }),
-    b('b5', 'r2', 'u7', d(1), '11:00', '13:00', 'Presentasi report Q4 ke manajemen', 8, 'menunggu_hcga', { konsumsi: { jenis: 'makan', porsi: 8, catatan: '' } }),
+    b('b5', 'r2', 'u7', d(1), '11:00', '13:00', 'Presentasi report Q4 ke manajemen', 8, 'menunggu_hcga', { konsumsi: { jenis: 'snack+makan', porsi: 8, items: [{ j: 'snack', porsi: 8 }, { j: 'makan', porsi: 6 }], catatan: '' } }),
     b('b6', 'r1', 'u10', d(1), '15:00', '16:00', 'Interview kandidat partnership', 3, 'menunggu_hcga'),
     b('b7', 'r1', 'u6', d(2), '10:00', '11:30', 'Review edit video series', 4, 'disetujui')
   ];

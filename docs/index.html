@@ -775,6 +775,28 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .apst .btn{margin-top:4px}
 .apok{color:var(--brand);font-weight:600}.apx{color:var(--red);font-weight:600}.apnow{color:var(--amber);font-weight:600}
 .t.alur select{height:34px;min-width:150px;max-width:220px}
+/* ===== pemilih jam & konsumsi ===== */
+.jam{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
+.jamhs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.jamh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.jamh b{font-size:16px;color:var(--ink);font-weight:600}
+.jamh.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
+.jamg{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:start;padding:6px 0}
+.jamg>span{font-size:12.5px;color:var(--muted);padding-top:8px}
+.jamg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.jamc{height:36px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;padding:0}
+.jamc:hover:not(:disabled){border-color:var(--brand)}
+.jamc:disabled{color:var(--faint);cursor:not-allowed;background:transparent;border-color:transparent}
+.jamc.pakai:disabled{text-decoration:line-through}
+.jamc.isi{background:var(--brand-soft);border-color:var(--brand-soft);color:var(--brand-ink)}
+.jamc.ujung,.jamc.ujung:disabled{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;text-decoration:none}
+.kons{display:flex;gap:8px;align-items:stretch}
+.kons>label{flex:1}
+.kporsi{flex:none;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.kporsi[hidden]{display:none}
+.choice .kporsi label{border:0;padding:0;background:none;display:block}
+.kporsi input{width:72px;margin:0}
+@media (max-width:600px){.jamg{grid-template-columns:1fr;gap:4px}.jamg>span{padding-top:0}.jamg>div{grid-template-columns:repeat(6,1fr);gap:5px}.jamc{height:42px;font-size:13px}}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -876,7 +898,10 @@ const CA_JENIS = ['Uang saku (daily allowance)', 'Kekurangan transportasi', 'Tra
 const PERSONA = { karyawan: 'u1', timkoor: 'u16', baru: 'u12', koor: 'u6', atasan: 'u2', direktur: 'u9', admin: 'u15', superadmin: 'u3', driver: 'u4' };
 const ROLES = { karyawan: 'Karyawan', atasan: 'Atasan', admin: 'Admin', superadmin: 'Super Admin' };
 const PLABEL = { karyawan: 'Karyawan', timkoor: 'Karyawan · tim koordinator', baru: 'Karyawan baru', koor: 'Koordinator', atasan: 'Atasan · Manager', direktur: 'Direktur', admin: 'Admin', superadmin: 'Super Admin', driver: 'Driver' };
-const KONSUMSI = { none: 'Tidak perlu', snack: 'Snack & minum', makan: 'Makan siang' };
+const KONSUMSI = { snack: 'Snack & minum', makan: 'Makan siang' };
+/* bisa lebih dari satu: items [{ j, porsi }]. Data lama hanya punya jenis + porsi. */
+const konsItems = k => !k || k.jenis === 'none' ? [] : k.items || [{ j: k.jenis, porsi: k.porsi }];
+const konsTeks = k => konsItems(k).map(x => `${KONSUMSI[x.j]} ${x.porsi} porsi`).join(' + ') || 'Tidak perlu';
 
 const ST = {
   menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HCGA', 'amber'],
@@ -980,7 +1005,7 @@ function seed() {
     b('b2', 'r2', 'u8', d(0), '10:30', '12:00', 'Brainstorm campaign Desember', 8, 'disetujui', { checkinAt: now - 1 * H, konsumsi: { jenis: 'snack', porsi: 8, catatan: '' } }),
     b('b3', 'r1', 'u1', d(0), fromMin(ceil15), fromMin(Math.min(ceil15 + 60, 21 * 60)), 'Review naskah artikel bulan Desember', 3, 'disetujui'),
     b('b4', 'r2', 'u11', d(0), '14:00', '15:30', 'Meeting partner brand susu formula', 6, 'disetujui', { konsumsi: { jenis: 'makan', porsi: 6, catatan: '1 vegetarian' } }),
-    b('b5', 'r2', 'u7', d(1), '11:00', '13:00', 'Presentasi report Q4 ke manajemen', 8, 'menunggu_hcga', { konsumsi: { jenis: 'makan', porsi: 8, catatan: '' } }),
+    b('b5', 'r2', 'u7', d(1), '11:00', '13:00', 'Presentasi report Q4 ke manajemen', 8, 'menunggu_hcga', { konsumsi: { jenis: 'snack+makan', porsi: 8, items: [{ j: 'snack', porsi: 8 }, { j: 'makan', porsi: 6 }], catatan: '' } }),
     b('b6', 'r1', 'u10', d(1), '15:00', '16:00', 'Interview kandidat partnership', 3, 'menunggu_hcga'),
     b('b7', 'r1', 'u6', d(2), '10:00', '11:30', 'Review edit video series', 4, 'disetujui')
   ];
@@ -1463,7 +1488,7 @@ function vBerandaHCGA(mode) {
       ${card('CA belum diselesaikan', caOpen.length ? `<div class="list">${caOpen.map(t => row({ href: `#/dinas/${t.id}`, title: `${esc(user(t.userId).nama)} · ${esc(t.tujuan)}`, sub: `${t.no} · pulang ${fds(t.pulang)} · ${Math.max(0, daysBetween(t.pulang, TODAY))} hari lalu`, right: `<span class="num">${rp(t.ca)}</span>` })).join('')}</div>` : empty('Tidak ada CA yang menggantung.'))}</div>
     <div>${card('Mobil hari ini', carsToday.length ? `<div class="list">${carsToday.map(c => carRow(c, true)).join('')}</div>` : empty('Tidak ada perjalanan mobil hari ini.'), '<a class="link" href="#/mobil">Semua</a>')}
       ${card('Ruang meeting hari ini', roomsToday.length ? `<div class="list">${roomsToday.map(b => roomRow(b, true)).join('')}</div>` : empty('Belum ada booking hari ini.'), '<a class="link" href="#/ruang">Status</a>')}
-      ${konsumsi.length ? card('Konsumsi disiapkan hari ini', `<div class="list">${konsumsi.map(b => row({ href: `#/ruang/${b.id}`, title: `${KONSUMSI[b.konsumsi.jenis]} · ${b.konsumsi.porsi} porsi`, sub: `${room(b.roomId).nama} · ${jam(b.mulai)} · ${esc(b.judul)}${b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}` })).join('')}</div>`) : ''}</div>
+      ${konsumsi.length ? card('Konsumsi disiapkan hari ini', `<div class="list">${konsumsi.map(b => row({ href: `#/ruang/${b.id}`, title: `${konsTeks(b.konsumsi)}`, sub: `${room(b.roomId).nama} · ${jam(b.mulai)} · ${esc(b.judul)}${b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}` })).join('')}</div>`) : ''}</div>
   </div>`;
 }
 
@@ -1984,6 +2009,7 @@ function vRuang(q) {
 function vRuangForm(q) {
   const rId = q.room || 'r1', d = q.date || TODAY;
   let st = q.start;
+  if (st) st = fromMin(Math.floor(toMin(st) / 30) * 30);
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&d=${d}">${ic('left')} Ruang meeting</a>
@@ -1995,14 +2021,15 @@ function vRuangForm(q) {
         <div class="f full"><label>Judul meeting</label><input type="text" name="judul" placeholder="mis. Review campaign Desember" required></div>
         <div class="f"><label>Tanggal</label><input type="date" name="tanggal" value="${d}" min="${TODAY}"></div>
         <div class="f"><label>Jumlah peserta</label><input type="number" name="peserta" value="3" min="1"></div>
-        <div class="f"><label>Mulai</label><select name="mulai">${timeOpts(st, G0, G1 - 15)}</select></div>
-        <div class="f"><label>Selesai</label><select name="selesai">${timeOpts(en, G0 + 15, G1)}</select></div>
       </div>
+      <input type="hidden" name="mulai" value="${st}"><input type="hidden" name="selesai" value="${en}">
+      <div class="f"><label>Jam</label><div class="jam" id="jam" data-aktif="mulai"></div></div>
       <div id="avail"></div>
     </fieldset>
     <fieldset class="fs"><div class="fs-t">Konsumsi</div>
-      <div class="choice">${Object.entries(KONSUMSI).map(([k, l], i) => `<label><input type="radio" name="konsumsi" value="${k}" ${i === 0 ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>
-      <div class="fgrid" data-k hidden><div class="f"><label>Jumlah porsi</label><input type="number" name="porsi" min="1" value="3"></div><div class="f"><label>Catatan konsumsi</label><input type="text" name="kcatatan" placeholder="mis. 1 vegetarian, tanpa kacang"></div></div>
+      <div class="choice">${Object.entries(KONSUMSI).map(([k, l]) => `<div class="kons"><label><input type="checkbox" name="konsumsi" value="${k}"><span><b>${l}</b></span></label><div class="kporsi" data-kp="${k}" hidden><label for="kp-${k}">Porsi</label><input type="number" id="kp-${k}" name="porsi_${k}" min="1" value="3"></div></div>`).join('')}</div>
+      <span class="hint" style="font-size:12.5px;color:var(--muted)">Boleh pilih lebih dari satu. Kosongkan bila tidak perlu.</span>
+      <div data-kc hidden><div class="f"><label>Catatan konsumsi</label><input type="text" name="kcatatan" placeholder="mis. 1 vegetarian, tanpa kacang"></div></div>
     </fieldset>
     <fieldset class="fs"><div class="fs-t">Google Calendar</div>
       <label class="check"><input type="checkbox" name="gcal" checked> Buat event & kirim undangan ke peserta</label>
@@ -2012,12 +2039,50 @@ function vRuangForm(q) {
     <div class="form-foot"><a class="btn" href="#/ruang?v=kalender&d=${d}">Batal</a><button class="btn primary">Kirim ke HCGA</button></div>
   </div></form>`;
 }
+function konsFromForm(f) {
+  const items = [...f.querySelectorAll('[name=konsumsi]:checked')].map(x => ({ j: x.value, porsi: +f.elements['porsi_' + x.value].value || 0 }));
+  return items.length ? { jenis: items.map(x => x.j).join('+'), porsi: Math.max(...items.map(x => x.porsi)), items, catatan: f.elements.kcatatan.value.trim() } : { jenis: 'none', porsi: 0, catatan: '' };
+}
+/* pemilih jam: tombol waktu per 30 menit; jam terpakai & sudah lewat tidak bisa dipilih */
+const JAM_GRUP = [['Pagi', 0, 12], ['Siang', 12, 15], ['Sore', 15, 18], ['Malam', 18, 24]];
+function jamInfo(f) {
+  const roomId = (f.querySelector('[name=roomId]:checked') || {}).value, d = f.elements.tanggal.value;
+  const busy = roomConflicts(roomId, d, fromMin(G0), fromMin(G1)).map(x => ({ a: toMin(x.mulai), b: toMin(x.selesai), x })).sort((p, q) => p.a - q.a);
+  const lewat = m => d === TODAY && m < nowMin() - 15;
+  const pakai = m => busy.find(z => m >= z.a && m < z.b);
+  const batas = m => Math.min(G1, ...busy.filter(z => z.a >= m).map(z => z.a)); // jam selesai paling akhir bila mulai jam m
+  const bisaMulai = m => m < G1 && !lewat(m) && !pakai(m) && batas(m) - m >= 30;
+  return { pakai, lewat, batas, bisaMulai };
+}
+function jamHtml(f) {
+  const { pakai, lewat, batas, bisaMulai } = jamInfo(f), el = $('#jam'), aktif = el.dataset.aktif;
+  const a = toMin(f.elements.mulai.value), b = toMin(f.elements.selesai.value);
+  const head = [['mulai', 'Mulai', a], ['selesai', 'Selesai', b]].map(([k, l, v]) => `<button type="button" class="jamh ${aktif === k ? 'on' : ''}" data-act="jam-aktif" data-k="${k}" aria-pressed="${aktif === k}"><span>${l}</span><b class="num">${jam(fromMin(v))}</b></button>`).join('');
+  const chip = m => {
+    const ok = aktif === 'mulai' ? bisaMulai(m) : m > a && m <= batas(a), z = pakai(m);
+    const tip = ok ? '' : aktif === 'mulai' ? (z ? `Dipakai: ${z.x.judul}` : lewat(m) ? 'Sudah lewat' : '') : m > batas(a) ? 'Terhalang booking lain' : '';
+    return `<button type="button" class="jamc num ${m === a || m === b ? 'ujung' : m > a && m < b ? 'isi' : ''} ${z ? 'pakai' : ''}" data-act="jam-pick" data-m="${m}" ${ok ? '' : 'disabled'} ${tip ? `title="${esc(tip)}"` : ''}>${jam(fromMin(m))}</button>`;
+  };
+  const all = []; for (let m = G0; m <= G1; m += 30) all.push(m);
+  el.innerHTML = `<div class="jamhs">${head}</div>${JAM_GRUP.map(([l, p, q]) => { const ms = all.filter(m => m >= p * 60 && m < q * 60); return ms.length ? `<div class="jamg"><span>${l}</span><div>${ms.map(chip).join('')}</div></div>` : ''; }).join('')}`;
+}
+const RUANG_ACT = {
+  'jam-aktif': (d, el) => { $('#jam').dataset.aktif = d.k; jamHtml(el.closest('form')); },
+  'jam-pick': (d, el) => {
+    const f = el.closest('form'), box = $('#jam'), m = +d.m;
+    if (box.dataset.aktif === 'mulai') { f.elements.mulai.value = fromMin(m); f.elements.selesai.value = fromMin(Math.min(m + 60, jamInfo(f).batas(m))); box.dataset.aktif = 'selesai'; }
+    else f.elements.selesai.value = fromMin(m);
+    liveRuang(f, { target: f.elements.mulai });
+    const fokus = box.querySelector(`[data-m="${m}"]:not([disabled])`) || box.querySelector('.jamh.on'); if (fokus) fokus.focus({ preventScroll: true });
+  }
+};
 function ruangFromForm(f) {
   const g = n => f.elements[n] ? f.elements[n].value : '';
-  return { roomId: (f.querySelector('[name=roomId]:checked') || {}).value, judul: g('judul').trim(), tanggal: g('tanggal'), peserta: +g('peserta') || 0, mulai: g('mulai'), selesai: g('selesai'), konsumsi: { jenis: (f.querySelector('[name=konsumsi]:checked') || {}).value, porsi: +g('porsi') || 0, catatan: g('kcatatan').trim() }, gcal: f.elements.gcal.checked, tamu: g('tamu').trim() };
+  return { roomId: (f.querySelector('[name=roomId]:checked') || {}).value, judul: g('judul').trim(), tanggal: g('tanggal'), peserta: +g('peserta') || 0, mulai: g('mulai'), selesai: g('selesai'), konsumsi: konsFromForm(f), gcal: f.elements.gcal.checked, tamu: g('tamu').trim() };
 }
 function ruangErrors(b) {
   const e = [], r = room(b.roomId);
+  if (konsItems(b.konsumsi).some(x => x.porsi < 1)) e.push('Jumlah porsi konsumsi minimal 1.');
   if (toMin(b.selesai) <= toMin(b.mulai)) e.push('Jam selesai harus setelah jam mulai.');
   if (b.peserta > r.kap) e.push(`${r.nama} maksimal ${r.kap} orang. ${b.peserta <= 10 ? 'Coba Ruang Meeting 2.' : ''}`);
   if (b.tanggal === TODAY && toMin(b.mulai) < nowMin() - 15) e.push('Jam mulai sudah lewat.');
@@ -2026,10 +2091,13 @@ function ruangErrors(b) {
   return e;
 }
 function liveRuang(f, e) {
+  if (!e) { const i = jamInfo(f), m0 = toMin(f.elements.mulai.value); let m = m0; if (!i.bisaMulai(m)) { for (m = G0; m < G1 && !i.bisaMulai(m); m += 30); } if (m < G1) { f.elements.mulai.value = fromMin(m); f.elements.selesai.value = fromMin(Math.min(m + 60, i.batas(m))); } }
   const b = ruangFromForm(f);
-  if (e && e.target.name === 'mulai' && toMin(b.selesai) <= toMin(b.mulai)) { f.elements.selesai.value = fromMin(Math.min(toMin(b.mulai) + 60, G1)); b.selesai = f.elements.selesai.value; }
-  if (e && e.target.name === 'peserta' && b.konsumsi.jenis !== 'none') f.elements.porsi.value = b.peserta;
-  f.querySelector('[data-k]').hidden = b.konsumsi.jenis === 'none';
+  if (e && e.target.name === 'peserta') f.querySelectorAll('[name^=porsi_]').forEach(x => { if (!x.dataset.diubah) x.value = b.peserta || 1; });
+  if (e && /^porsi_/.test(e.target.name)) e.target.dataset.diubah = 1;
+  f.querySelectorAll('[data-kp]').forEach(x => { x.hidden = !f.querySelector(`[name=konsumsi][value=${x.dataset.kp}]`).checked; });
+  jamHtml(f);
+  f.querySelector('[data-kc]').hidden = b.konsumsi.jenis === 'none';
   f.querySelector('[data-g]').hidden = !b.gcal;
   const err = b.judul || e ? ruangErrors(b) : [];
   $('#avail').innerHTML = err.length ? `<div class="alert">${err.join('<br>')}</div>` : `<div class="alert info">${room(b.roomId).nama} tersedia ${fd(b.tanggal)}, ${jam(b.mulai)}–${jam(b.selesai)}.</div>`;
@@ -2046,7 +2114,7 @@ function vRuangDetail(id) {
   let act = '';
   if (isHCGA() && b.status === 'menunggu_hcga') {
     const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui');
-    act = `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>${c.length ? `Perhatian: bentrok dengan "${esc(c[0].judul)}".` : 'Slot tersedia.'}${b.konsumsi.jenis !== 'none' ? ` Termasuk konsumsi ${KONSUMSI[b.konsumsi.jenis].toLowerCase()} ${b.konsumsi.porsi} porsi.` : ''}</p></div><div class="btns"><button class="btn danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></div>`;
+    act = `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>${c.length ? `Perhatian: bentrok dengan "${esc(c[0].judul)}".` : 'Slot tersedia.'}${b.konsumsi.jenis !== 'none' ? ` Termasuk konsumsi: ${konsTeks(b.konsumsi).toLowerCase()}.` : ''}</p></div><div class="btns"><button class="btn danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></div>`;
   } else if (b.userId === m.id && st === 'checkin') {
     act = `<div class="act"><div><b>Silakan check-in</b><p>Batas check-in ${jam(fromMin(toMin(b.mulai) + 15))}. Lewat dari itu booking hangus dan ruangan dilepas.</p></div><button class="btn primary" data-act="room-checkin" data-id="${b.id}">Check-in sekarang</button></div>`;
   } else if (b.userId === m.id && ['menunggu_hcga', 'disetujui'].includes(st)) {
@@ -2055,7 +2123,7 @@ function vRuangDetail(id) {
   return `<a class="back" href="#/ruang?v=kalender&d=${b.tanggal}">${ic('left')} Ruang meeting</a>
   <div class="page-head"><div><div class="eyebrow num">${b.no}</div><h1>${esc(b.judul)}</h1><p class="muted">${r.nama} · ${fd(b.tanggal)} · ${jam(b.mulai)}–${jam(b.selesai)}</p></div>${pill(st)}</div>
   ${act}
-  <div class="cols-main"><div>${card('Detail booking', `<div class="card-b"><dl class="d"><dt>Pemesan</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Ruangan</dt><dd>${r.nama} · maks. ${r.kap} orang</dd><dt>Waktu</dt><dd>${fd(b.tanggal)}, ${jam(b.mulai)}–${jam(b.selesai)}</dd><dt>Peserta</dt><dd>${b.peserta} orang</dd><dt>Konsumsi</dt><dd>${KONSUMSI[b.konsumsi.jenis]}${b.konsumsi.jenis !== 'none' ? ` · ${b.konsumsi.porsi} porsi${b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}` : ''}</dd><dt>Google Calendar</dt><dd>${b.gcal ? (b.status === 'disetujui' ? 'Event dibuat, undangan terkirim' : 'Dibuat setelah disetujui') : 'Tidak'}${b.tamu ? `<br><span class="muted">${esc(b.tamu)}</span>` : ''}</dd><dt>Check-in</dt><dd>${b.checkinAt ? fdt(b.checkinAt) : st === 'hangus' ? '<span style="color:var(--red)">Tidak check-in, booking hangus</span>' : 'Belum'}</dd></dl></div>`)}</div>
+  <div class="cols-main"><div>${card('Detail booking', `<div class="card-b"><dl class="d"><dt>Pemesan</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Ruangan</dt><dd>${r.nama} · maks. ${r.kap} orang</dd><dt>Waktu</dt><dd>${fd(b.tanggal)}, ${jam(b.mulai)}–${jam(b.selesai)}</dd><dt>Peserta</dt><dd>${b.peserta} orang</dd><dt>Konsumsi</dt><dd>${konsTeks(b.konsumsi)}${b.konsumsi.jenis !== 'none' && b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}</dd><dt>Google Calendar</dt><dd>${b.gcal ? (b.status === 'disetujui' ? 'Event dibuat, undangan terkirim' : 'Dibuat setelah disetujui') : 'Tidak'}${b.tamu ? `<br><span class="muted">${esc(b.tamu)}</span>` : ''}</dd><dt>Check-in</dt><dd>${b.checkinAt ? fdt(b.checkinAt) : st === 'hangus' ? '<span style="color:var(--red)">Tidak check-in, booking hangus</span>' : 'Belum'}</dd></dl></div>`)}</div>
   <div>${card('Riwayat', `<div class="card-b">${timeline(b.log)}</div>`)}</div></div>`;
 }
 
@@ -2111,7 +2179,7 @@ function vPersetujuan(q) {
   if (tab === 'training') body = trTable(lndPending().hc, true);
   if (tab === 'fpk') body = fpkTable(taPending().hc);
   if (tab === 'piagam') { const pg = lndPending().piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
-  if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : `${KONSUMSI[b.konsumsi.jenis]}<span class="s">${b.konsumsi.porsi} porsi</span>`}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
+  if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
   return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan HCGA.</p></div></div>
   <div class="tabs">${tabs.map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>
   ${fbar('appr', { dept: true })}
@@ -2353,7 +2421,7 @@ function applyDateWords() { const w = DATE_WORDS[LANG]; [[HARI, w.HARI], [HARIL,
 
 Object.keys(EN).forEach(k => { if (/^[A-Z][a-z]/.test(k)) { const lk = k[0].toLowerCase() + k.slice(1); if (EN[lk] == null) EN[lk] = EN[k][0].toLowerCase() + EN[k].slice(1); } });
 Object.assign(EN, { 'ringkasan seluruh modul HC': 'overview of all HC modules', 'Perlu tindakan': 'Needs action', 'CA dinas': 'Trip CA', 'jam kerja, 4 minggu': 'working hours, 4 weeks', 'kandidat dalam proses': 'candidates in process', 'offering diterima': 'offers accepted', 'Budget training': 'Training budget', 'onboarding berjalan': 'onboarding in progress', 'CA perjalanan dinas': 'Trip CA', 'Status perjalanan dinas': 'Trip status', 'Ruang meeting saat ini': 'Meeting rooms now', 'Status permintaan karyawan (FPK)': 'Hiring request status', 'Probation & kontrak berakhir': 'Probation & contracts ending', 'karyawan baru': 'new employees', 'terpakai dari alokasi': 'used of allocation', 'Penilaian 360°': '360° evaluations', 'Dinas tim': 'Team trips', 'Training tim': 'Team training', 'Kontrak ≤ 30 hari': 'Contracts ≤ 30 days', 'hari lagi': 'days left', '6 bulan': '6 months', '4 minggu': '4 weeks', 'berjalan': 'ongoing', 'Undang via WA & Email': 'Invite via WhatsApp & Email', 'Undang terpilih via WA & Email': 'Invite selected via WhatsApp & Email', 'kandidat dipilih': 'candidates selected', 'Undang': 'Invite', 'Kirim via Email': 'Send via Email', 'Email terkirim ke': 'Email sent to', 'Subjek email': 'Email subject', 'Pesan lain': 'Other message', 'Lanjut': 'Continue', 'Buat undangan': 'Create invitations', 'Jarak antar kandidat': 'Gap between candidates', 'Jam mulai': 'Start time', 'Pilih jenis undangan. Pesan dibuat dari template dan dikirim lewat WhatsApp & email.': 'Choose the invitation type. The message is generated from a template and sent via WhatsApp & email.', 'Jadwal, lokasi & link konfirmasi kehadiran': 'Schedule, location & attendance confirmation link', 'Bersama atasan pengaju FPK': 'With the requesting manager', 'Kirim ulang penawaran': 'Resend the offer', 'Tulis pesan sendiri, mis. minta dokumen tambahan': 'Write your own message, e.g. ask for documents', 'Semua status': 'All statuses', 'Semua divisi': 'All divisions', 'Cari nama, nomor, tujuan…': 'Search name, number, destination…', 'Cari nama atau email…': 'Search name or email…', 'Cari judul training atau peserta…': 'Search training or participant…', 'Cari karyawan atau training…': 'Search employee or training…', 'Cari karyawan…': 'Search employee…', 'Cari tugas…': 'Search tasks…', 'Cari jabatan, nomor FPK, pengaju…': 'Search title, request no., requester…', 'Cari nama kandidat, posisi, sumber…': 'Search candidate, position, source…', 'Cari kandidat, posisi, interviewer…': 'Search candidate, position, interviewer…', 'ditampilkan': 'shown', 'data': 'items', 'Tidak ada data yang cocok.': 'No matching items.', 'Hapus filter': 'Clear filters', 'Tanggal permintaan FPK': 'Request date', 'Tanggal permintaan': 'Request date', 'Menunggu HC Manager': 'Waiting for HC Manager', 'Menunggu TA': 'Waiting for TA', 'Menunggu persetujuan HC Manager': 'Waiting for HC Manager approval', 'FPK masuk ke TA': 'Request received by TA', 'Terima & mulai pencarian': 'Accept & start sourcing', 'Diajukan atasan': 'Submitted by manager', 'HC Manager': 'HC Manager', 'Tampilan layar': 'Room display', '(atasan)': '(manager)', 'Pengingat kontrak (karyawan)': 'Contract reminder (employee)', 'Pengingat kontrak (atasan)': 'Contract reminder (manager)', 'Undangan Interview HR': 'HR interview invitation', 'Undangan Interview User': 'User interview invitation', 'Perjalanan antar kota di Pulau Jawa': 'Intercity travel within Java', 'Perjalanan di luar pulau': 'Travel to other islands', 'Kunci jawaban pretest/posttest onboarding belum diatur, jadi nilai tes baru belum bisa dihitung.': 'The onboarding pretest/posttest answer key is not set yet, so new test scores cannot be calculated.', 'Atur kunci jawaban': 'Set the answer key', 'berangkat di': 'departing in', 'tidak termasuk tiket & hotel': 'excluding tickets & hotel', 'diajukan di': 'requested in', 'Utilisasi = jam terpakai (sudah check-in) ÷': 'Utilization = hours used (checked in) ÷', 'hari kerja × 9 jam': 'working days × 9 hours', 'Berlaku untuk shooting di luar kota, event, seminar, atau awarding. Nominal per hari.': 'Applies to out-of-town shoots, events, seminars, or awards. Amount per day.', 'Berlaku untuk visit vendor, gudang, shooting di Bandung, meeting client. Nominal per hari kunjungan.': 'Applies to vendor & warehouse visits, Bandung shoots, client meetings. Amount per visit day.', 'Jumlah': 'Quantity', 'Buka di Google Maps': 'Open in Google Maps', 'Tampil juga di form User Interview Feedback.': 'Also shown in the User Interview Feedback form.', 'Tugas hari ini': 'Tasks today', 'Trip bulan ini': 'Trips this month', 'Jarak bulan ini': 'Distance this month', 'Cari hotel terdekat': 'Find nearby hotels', 'Titik di peta': 'Map pin', 'Belum ada': 'None yet' });
-Object.assign(EN, {"Alur approval": "Approval flow", "Alur persetujuan": "Approval flow", "Tahap akhir": "Final stage", "per level pengaju": "by requester level", "Simpan alur": "Save flow", "Lapis 1": "Layer 1", "Lapis 2": "Layer 2", "Lapis 3": "Layer 3", "Atasan langsung": "Direct manager", "Hasil per karyawan": "Result per employee", "Orang tertentu": "Specific person", "Ikut garis atasan pengaju": "Follows the requester's reporting line", "Belum giliran": "Not their turn yet", "Tidak diproses": "Not processed", "Pembelian aset menunggu Anda": "Asset purchases waiting for you", "Pengajuan tim Anda yang menunggu keputusan.": "Your team's requests waiting for a decision.", "Setujui pengajuan aset?": "Approve asset request?", "Approver baru": "New approver", "Alur disimpan, berlaku untuk pengajuan baru": "Flow saved, applies to new requests", "Approver diganti": "Approver replaced", "Menyetujui pembelian aset sebelum HC": "Approve asset purchases before HC", "Atur alur approval": "Manage approval flow", "bila ditunjuk": "if assigned", "Semua lapis kosong berarti pengajuan langsung ke HCGA. Koordinator, Manager, dan Direktur dicari dari garis atasan pengaju; lapis yang tidak ada orangnya dilewati. Perubahan berlaku untuk pengajuan baru.": "If every layer is empty, requests go straight to HCGA. Coordinator, Manager and Director are found along the requester's reporting line; layers with nobody are skipped. Changes apply to new requests.", "orang tidak melalui semua lapis": "people skip some layers", "di garis atasannya": "in their reporting line", "Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.": "Once approved, GA buys the item and hands it to you.", "Koordinator": "Coordinator", "Administrasi": "Administration", "Data karyawan": "Employee data", "Reminder kontrak": "Contract reminders", "diteruskan ke": "forwarded to", "dilewati": "skipped"});
+Object.assign(EN, {"Pagi": "Morning", "Siang": "Midday", "Sore": "Afternoon", "Malam": "Evening", "Boleh pilih lebih dari satu. Kosongkan bila tidak perlu.": "You can pick more than one. Leave empty if not needed.", "Sudah lewat": "Already passed", "Terhalang booking lain": "Blocked by another booking", "Jam": "Time", "Alur approval": "Approval flow", "Alur persetujuan": "Approval flow", "Tahap akhir": "Final stage", "per level pengaju": "by requester level", "Simpan alur": "Save flow", "Lapis 1": "Layer 1", "Lapis 2": "Layer 2", "Lapis 3": "Layer 3", "Atasan langsung": "Direct manager", "Hasil per karyawan": "Result per employee", "Orang tertentu": "Specific person", "Ikut garis atasan pengaju": "Follows the requester's reporting line", "Belum giliran": "Not their turn yet", "Tidak diproses": "Not processed", "Pembelian aset menunggu Anda": "Asset purchases waiting for you", "Pengajuan tim Anda yang menunggu keputusan.": "Your team's requests waiting for a decision.", "Setujui pengajuan aset?": "Approve asset request?", "Approver baru": "New approver", "Alur disimpan, berlaku untuk pengajuan baru": "Flow saved, applies to new requests", "Approver diganti": "Approver replaced", "Menyetujui pembelian aset sebelum HC": "Approve asset purchases before HC", "Atur alur approval": "Manage approval flow", "bila ditunjuk": "if assigned", "Semua lapis kosong berarti pengajuan langsung ke HCGA. Koordinator, Manager, dan Direktur dicari dari garis atasan pengaju; lapis yang tidak ada orangnya dilewati. Perubahan berlaku untuk pengajuan baru.": "If every layer is empty, requests go straight to HCGA. Coordinator, Manager and Director are found along the requester's reporting line; layers with nobody are skipped. Changes apply to new requests.", "orang tidak melalui semua lapis": "people skip some layers", "di garis atasannya": "in their reporting line", "Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.": "Once approved, GA buys the item and hands it to you.", "Koordinator": "Coordinator", "Administrasi": "Administration", "Data karyawan": "Employee data", "Reminder kontrak": "Contract reminders", "diteruskan ke": "forwarded to", "dilewati": "skipped"});
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const EN_LONG = Object.keys(EN).filter(k => k.length >= 3 && EN[k] !== k && !/^[a-z][a-z-]*$/.test(k) && !['Desember', 'November', 'Oktober', 'September', 'Agustus', 'Juli', 'Juni', 'Mei', 'April', 'Maret', 'Februari', 'Januari', 'Konten', 'Head', 'Staff'].includes(k)).sort((a, b) => b.length - a.length);
 const EN_RE = new RegExp('(^|[^A-Za-z0-9À-ÿ])(' + EN_LONG.map(reEsc).join('|') + ')(?=$|[^A-Za-z0-9À-ÿ])', 'g');
@@ -4934,7 +5002,6 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (b.konsumsi.jenis === 'none') b.konsumsi.porsi = 0;
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: me().id, status: 'menunggu_hcga', log: [] });
     addLog(b, 'Mengajukan'); S.roomb.push(b);
     notifyHCGA(`${me().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
@@ -4957,7 +5024,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
 Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
