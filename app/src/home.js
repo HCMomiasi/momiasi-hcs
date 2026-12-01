@@ -41,7 +41,7 @@ function vHome() {
   const chips = (isHCGA() ? [
     ['Dinas', p.dinas.length + p.pesan.length + p.settle.length, '#/persetujuan?tab=dinas'], ['Mobil', p.mobil.length, '#/persetujuan?tab=mobil'], ['Ruang', p.ruang.length, '#/persetujuan?tab=ruang'], ['Aset', p.aset.length, '#/persetujuan?tab=aset'],
     ['FPK', T.hc.length, '#/persetujuan?tab=fpk'], ['Training', L.hc.length, '#/persetujuan?tab=training'], ['Piagam', L.piagam.length, '#/persetujuan?tab=piagam'], ['Kontrak ≤ 30 hari', ending.length, '#/ta-kontrak']
-  ] : [['Dinas tim', p.atasan.length, '#/persetujuan'], ['FPK', T.dir.length, '#/persetujuan'], ['Training tim', L.atasan.length, '#/persetujuan']]).filter(c => c[1]);
+  ] : [['Dinas tim', p.atasan.length, '#/persetujuan'], ['FPK', T.dir.length, '#/persetujuan'], ['Aset tim', p.asetAtasan.length, '#/persetujuan'], ['Training tim', L.atasan.length, '#/persetujuan']]).filter(c => c[1]);
 
   const sec = (cls, icon, title, href, body) => `<section class="hsec ${cls}"><div class="hsec-h"><span class="hico">${ic(icon)}</span><h2>${title}</h2>${href ? `<a class="link" href="${href}">Buka dashboard →</a>` : ''}</div>${body}</section>`;
   const w = (title, sub, body, wide) => `<div class="card hw ${wide ? 'wide' : ''}"><div class="card-h"><h2>${title}${sub ? ` <span class="sub">${sub}</span>` : ''}</h2></div><div class="card-b">${body}</div></div>`;

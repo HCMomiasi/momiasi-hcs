@@ -37,9 +37,9 @@ const KEG = {
 };
 const MODA = ['Pesawat', 'Kereta', 'Travel', 'Bus', 'Kapal laut', 'Mobil kantor', 'Lainnya', 'Tidak perlu tiket'];
 const CA_JENIS = ['Uang saku (daily allowance)', 'Kekurangan transportasi', 'Transport lokal', 'Konsumsi / entertain klien', 'Lainnya'];
-const PERSONA = { karyawan: 'u1', baru: 'u12', atasan: 'u2', direktur: 'u9', admin: 'u15', superadmin: 'u3', driver: 'u4' };
+const PERSONA = { karyawan: 'u1', timkoor: 'u16', baru: 'u12', koor: 'u6', atasan: 'u2', direktur: 'u9', admin: 'u15', superadmin: 'u3', driver: 'u4' };
 const ROLES = { karyawan: 'Karyawan', atasan: 'Atasan', admin: 'Admin', superadmin: 'Super Admin' };
-const PLABEL = { karyawan: 'Karyawan', baru: 'Karyawan baru', atasan: 'Atasan · Manager', direktur: 'Direktur', admin: 'Admin', superadmin: 'Super Admin', driver: 'Driver' };
+const PLABEL = { karyawan: 'Karyawan', timkoor: 'Karyawan · tim koordinator', baru: 'Karyawan baru', koor: 'Koordinator', atasan: 'Atasan · Manager', direktur: 'Direktur', admin: 'Admin', superadmin: 'Super Admin', driver: 'Driver' };
 const KONSUMSI = { none: 'Tidak perlu', snack: 'Snack & minum', makan: 'Makan siang' };
 
 const ST = {
@@ -76,11 +76,11 @@ function seed() {
     { id: 'u12', nama: 'Putri Anggraini', posisi: 'Staff', jabatan: 'Content Creator', dept: 'Branding', atasan: 'u2', email: 'putri.anggraini@momiasi.id', akun: 'aktif' },
     { id: 'u13', nama: 'Bayu Saputra', posisi: 'Staff', jabatan: 'Admin SCM', dept: 'SCM', atasan: 'u14', email: 'bayu.saputra@momiasi.id', akun: 'aktif' },
     { id: 'u15', nama: 'Lina Marlina', posisi: 'Staff', jabatan: 'HC & GA Officer', dept: 'HCGA', atasan: 'u3', email: 'lina.marlina@momiasi.id', akun: 'aktif' },
-    { id: 'u16', nama: 'Rangga Pramudya', posisi: 'Staff', jabatan: 'Graphic Designer', dept: 'Branding', atasan: 'u2', email: 'rangga.pramudya@momiasi.id', akun: 'aktif' },
+    { id: 'u16', nama: 'Rangga Pramudya', posisi: 'Staff', jabatan: 'Graphic Designer', dept: 'Branding', atasan: 'u6', email: 'rangga.pramudya@momiasi.id', akun: 'aktif' },
     { id: 'u14', nama: 'Rudi Hartanto', posisi: 'Head', jabatan: 'Head of SCM', dept: 'SCM', atasan: 'u9', email: 'rudi.hartanto@momiasi.id', akun: 'aktif' }
   ];
 
-  const ROLE_SEED = { u2: 'atasan', u8: 'atasan', u9: 'atasan', u11: 'atasan', u14: 'atasan', u3: 'superadmin', u15: 'admin' };
+  const ROLE_SEED = { u2: 'atasan', u6: 'atasan', u8: 'atasan', u9: 'atasan', u11: 'atasan', u14: 'atasan', u3: 'superadmin', u15: 'admin' };
   users.forEach(u => { u.role = ROLE_SEED[u.id] || 'karyawan'; });
   const LV = { u2: 'Manager', u3: 'Manager', u6: 'Koordinator', u8: 'Manager', u9: 'Direktur', u10: 'Officer', u11: 'Manager', u14: 'Manager', u15: 'Officer' };
   const KT = { u1: ['PKWT', -337, null, 28], u6: ['PKWT', -245, null, 120], u7: ['PKWT', -19, null, 345], u10: ['PKWT', -345, null, 20], u12: ['Probation', -2, 88, 363], u13: ['Probation', -24, 66, 341], u15: ['PKWT', -165, null, 200], u16: ['Probation', -80, 10, 285] };
@@ -204,7 +204,7 @@ function seed() {
   ];
 
   return {
-    v: 11, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
+    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard' }
@@ -224,7 +224,7 @@ function seed() {
       { moda: 'Kereta', ket: 'Perjalanan antar kota di Pulau Jawa', z1: 'Ekonomi', z2: 'Ekonomi', z3: 'Bisnis' },
       { moda: 'Pesawat', ket: 'Perjalanan di luar pulau', z1: 'Ekonomi', z2: 'Ekonomi', z3: 'Ekonomi' }
     ],
-    delegasi: null,
+    delegasi: null, alur: alurDefault(),
     seq: { PD: 26, BM: 45, RM: 120, PA: 18, AST: 31, TR: 33, PGM: 5, FPK: 11 }
   };
 }
@@ -232,7 +232,7 @@ function seed() {
 const KEY = 'momiasi-ga-proto';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
-if (!S || S.v !== 11) S = seed();
+if (!S || S.v !== 12) S = seed();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */

@@ -6,7 +6,7 @@ function parse() {
 }
 function navHtml(cur, counts) {
   let last = undefined, h = '';
-  NAV[S.persona].forEach(([k, l, i, g]) => {
+  navOf().forEach(([k, l, i, g]) => {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
@@ -22,12 +22,12 @@ function renderShell(cur, title) {
   $('#who').innerHTML = `<span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
-  const items = NAV[S.persona].filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
+  const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
   let b = '';
   if (items.length > 1) {
-    const vis = items.length > 4 && NAV[S.persona].length > 5 ? items.slice(0, 4) : items;
+    const vis = items.length > 4 && navOf().length > 5 ? items.slice(0, 4) : items;
     b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
-    if (items.length > 5 || NAV[S.persona].length > items.length) b += `<button data-act="more" class="${cur === 'karyawan' || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
+    if (items.length > 5 || navOf().length > items.length) b += `<button data-act="more" class="${cur === 'karyawan' || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
   }
   $('#bnav').innerHTML = b;
   $('#bnav').style.display = b ? '' : 'none';
@@ -63,7 +63,7 @@ function render() {
     return;
   }
   document.body.classList.remove('bare');
-  const allowed = NAV[S.persona].map(x => x[0]);
+  const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
   const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'];
   let html;
@@ -385,7 +385,7 @@ function adminBar(p0, p1) {
   if (back) back.insertAdjacentHTML('afterend', bar); else $('#view').insertAdjacentHTML('afterbegin', bar);
 }
 // field yang diatur lewat alurnya sendiri (status, approval, log, lampiran) tidak ikut diedit langsung
-const ADM_SKIP = /^(id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
+const ADM_SKIP = /^(id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
 const ADM_LABEL = { tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
 const admLabel = k => ADM_LABEL[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 function admInput(k, v) {
@@ -514,7 +514,7 @@ const FORMS = {
   delegasi: fd => {
     if (fd.get('sampai') < fd.get('mulai')) { toast('Tanggal selesai harus setelah tanggal mulai'); return; }
     S.delegasi = { from: me().id, to: fd.get('to'), mulai: fd.get('mulai'), sampai: fd.get('sampai') };
-    notify(fd.get('to'), `${me().nama} mendelegasikan approval dinas ke Anda (${fds(fd.get('mulai'))}–${fds(fd.get('sampai'))})`, '#/persetujuan');
+    notify(fd.get('to'), `${me().nama} mendelegasikan approval ke Anda (${fds(fd.get('mulai'))}–${fds(fd.get('sampai'))})`, '#/persetujuan');
     rerender(); toast('Delegasi disimpan');
   },
   tarif: fd => {
@@ -528,8 +528,8 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
-Object.assign(FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
+Object.assign(ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,

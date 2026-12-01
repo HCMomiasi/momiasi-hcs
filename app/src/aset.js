@@ -1,6 +1,6 @@
 /* ===== PEMBELIAN ASET ===== */
 const ASET_KAT = ['Elektronik & IT', 'Peralatan shooting', 'Furnitur', 'Perlengkapan kantor', 'Lainnya'];
-const ASET_STEPS = ['Diajukan', 'Persetujuan HCGA', 'Proses beli', 'Dipesan', 'Diterima GA', 'Diserahkan', 'Selesai'];
+const ASET_STEPS = ['Diajukan', 'HCGA', 'Proses beli', 'Dipesan', 'Diterima GA', 'Diserahkan', 'Selesai'];
 const ASET_IDX = { menunggu_hcga: 1, proses_beli: 2, dipesan: 3, diterima: 4, diserahkan: 5, selesai: 7 };
 
 function asetSeed(d, now, L, mo) {
@@ -19,6 +19,8 @@ function asetSeed(d, now, L, mo) {
         beli: { vendor: 'Distributor resmi', total: 13250000, order: 'PO-0931', eta: d(-22), files: ['invoice-laptop.pdf'] }, terima: { kode: 'AST-2610-027', kondisi: 'Baik', at: now - 22 * D } }),
     a('a6', '012', 'u2', 'Kamera mirrorless kedua', 'Peralatan shooting', d(30), 1, 18000000, '', 'Backup kamera untuk shooting outdoor.', 'ditolak', { log: [L('u2', 'Mengajukan', 8 * D), L('u3', 'Menolak', 7 * D, 'Budget capex Q4 sudah terpakai. Ajukan ulang di Januari.')] }),
     a('a7', '018', 'u1', 'Headset dengan mic', 'Elektronik & IT', d(7), 1, 450000, 'https://www.tokopedia.com/', 'Untuk interview narasumber via online.', 'menunggu_hcga', { log: [L('u1', 'Mengajukan', 1 * H)] }),
+    a('a10', '019', 'u16', 'Pen tablet', 'Elektronik & IT', d(10), 1, 1350000, 'https://www.tokopedia.com/', 'Untuk ilustrasi konten, unit lama tidak terdeteksi.', 'menunggu_atasan', { appr: [{ s: 'lv:Koordinator', uid: 'u6' }, { s: 'lv:Manager', uid: 'u2' }], log: [L('u16', 'Mengajukan', 2 * H)] }),
+    a('a11', '020', 'u1', 'Softbox portable', 'Peralatan shooting', d(12), 1, 875000, '', 'Foto produk di luar studio.', 'menunggu_atasan', { appr: [{ s: 'lv:Manager', uid: 'u2' }], log: [L('u1', 'Mengajukan', 3 * H)] }),
     a('a8', '011', 'u11', 'Lemari arsip besi', 'Furnitur', d(-12), 1, 2300000, '', 'Penyimpanan kontrak partnership.', 'selesai',
       { log: [L('u11', 'Mengajukan', 20 * D), L('u3', 'Menyetujui', 19 * D)], beli: { vendor: 'Toko furnitur kantor', total: 2250000, order: 'NB-118', eta: d(-14), files: [] }, terima: { kode: 'AST-2611-024', kondisi: 'Baik', at: now - 14 * D } }),
     a('a9', '010', 'u3', 'Dispenser air & kulkas pantry', 'Perlengkapan kantor', d(-16), 1, 3800000, '', 'Penggantian unit pantry lantai 2.', 'selesai',
@@ -31,27 +33,28 @@ function asetByKat(ym) {
 const asetTotal = a => a.beli?.total || a.harga * a.qty;
 
 function asetRow(a, who) {
-  return row({ href: `#/aset/${a.id}`, tag: 'Aset', title: `${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}`, sub: `${who ? esc(user(a.userId).nama) + ' · ' : ''}dibutuhkan ${fds(a.tanggal)} · ${a.no}`, right: pill(a.status) });
+  return row({ href: `#/aset/${a.id}`, tag: 'Aset', title: `${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}`, sub: `${who ? esc(user(a.userId).nama) + ' · ' : ''}dibutuhkan ${fds(a.tanggal)} · ${a.no}`, right: apprPill(a) });
 }
 function asetTable(list, who) {
   if (!list.length) return empty('Belum ada pengajuan.');
   return `<div class="tw"><table class="t"><thead><tr><th>No.</th>${who ? '<th>Pemohon</th>' : ''}<th>Barang</th><th class="r hide-sm">Qty</th><th class="r hide-sm">Nilai</th><th class="hide-sm">Dibutuhkan</th><th>Status</th></tr></thead><tbody>${list.map(a =>
-    `<tr class="click" data-href="#/aset/${a.id}"><td class="num">${a.no}</td>${who ? `<td>${userCell(a.userId)}</td>` : ''}<td>${esc(a.nama)}<span class="s">${esc(a.kategori)}</span></td><td class="r num hide-sm">${a.qty}</td><td class="r num hide-sm">${rp(asetTotal(a))}${a.beli ? '' : '<span class="s">estimasi</span>'}</td><td class="num hide-sm">${fds(a.tanggal)}</td><td>${pill(a.status)}</td></tr>`).join('')}</tbody></table></div>`;
+    `<tr class="click" data-href="#/aset/${a.id}"><td class="num">${a.no}</td>${who ? `<td>${userCell(a.userId)}</td>` : ''}<td>${esc(a.nama)}<span class="s">${esc(a.kategori)}</span></td><td class="r num hide-sm">${a.qty}</td><td class="r num hide-sm">${rp(asetTotal(a))}${a.beli ? '' : '<span class="s">estimasi</span>'}</td><td class="num hide-sm">${fds(a.tanggal)}</td><td>${apprPill(a)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function vAsetList(q) {
   const all = (isHCGA() ? S.aset : S.aset.filter(a => a.userId === me().id)).slice().sort((a, b) => b.no.localeCompare(a.no));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(a => !['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), selesai: all.filter(a => ['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pembelian aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Disetujui dan dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
+  return `<div class="page-head"><div><h1>Pembelian aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
   <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('aset', { dept: isHCGA() })}
   <section class="card">${asetTable(g[f], isHCGA())}</section>`;
 }
 
 function vAsetForm() {
+  const alur = alurUntuk(me(), 'aset');
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
-  <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur: Anda mengajukan → HCGA menyetujui → GA membeli → barang diserahkan ke Anda.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label for="anama">Nama barang</label><input type="text" id="anama" name="nama" placeholder="mis. Monitor 24 inch IPS" required></div>
@@ -63,7 +66,7 @@ function vAsetForm() {
       <div class="f full"><label for="akep">Keperluan</label><textarea id="akep" name="keperluan" placeholder="Untuk apa barang ini dan kenapa dibutuhkan" required></textarea></div>
     </div>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/aset">Batal</a><button class="btn primary">Kirim ke HCGA</button></div></div></div>
+    <div class="form-foot"><a class="btn" href="#/aset">Batal</a><button class="btn primary">Kirim ke ${alur.length ? esc(user(alur[0].uid).nama.split(' ')[0]) : 'HCGA'}</button></div></div></div>
     <aside class="card sum"><div class="card-h"><h2>Ringkasan</h2></div><div class="card-b" id="asum"></div></aside>
   </form>`;
 }
@@ -73,12 +76,17 @@ function liveAset(f) {
 }
 
 function asetStepper(a) {
-  const idx = ASET_IDX[a.status] ?? 0, bad = a.status === 'ditolak' ? 1 : -1;
-  return `<ol class="steps">${ASET_STEPS.map((s, i) => { let c = bad >= 0 ? (i < bad ? 'done' : i === bad ? 'bad' : '') : (i < idx ? 'done' : i === idx ? 'cur' : ''); return `<li class="${c}">${i === bad ? 'Ditolak HCGA' : s}</li>`; }).join('')}</ol>`;
+  const ap = a.appr || [], k = ap.length, tolak = ap.findIndex(x => x.tolak);
+  const steps = [ASET_STEPS[0], ...ap.map(x => esc(user(x.uid).nama.split(' ').slice(0, 2).join(' '))), ...ASET_STEPS.slice(1)];
+  const idx = a.status === 'menunggu_atasan' ? 1 + ap.filter(x => x.at).length : a.status in ASET_IDX ? ASET_IDX[a.status] + k : 0, bad = a.status === 'ditolak' ? (tolak >= 0 ? 1 + tolak : 1 + k) : -1;
+  return `<ol class="steps">${steps.map((s, i) => { let c = bad >= 0 ? (i < bad ? 'done' : i === bad ? 'bad' : '') : (i < idx ? 'done' : i === idx ? 'cur' : ''); return `<li class="${c}">${i === bad ? 'Ditolak ' + s : s}</li>`; }).join('')}</ol>`;
 }
-
 function asetAction(a) {
   const m = me();
+  if (apprBoleh(a, m.id)) { const x = apprNow(a), i = a.appr.indexOf(x), n = a.appr[i + 1];
+    return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Perkiraan ${rp(a.harga * a.qty)} · dibutuhkan ${fd(a.tanggal)}. Setelah disetujui, diteruskan ke ${n ? esc(user(n.uid).nama) : 'HCGA'}.${x.uid !== m.id ? ` Anda menyetujui sebagai delegasi ${esc(user(x.uid).nama)}.` : ''}</p></div><div class="btns"><button class="btn danger" data-act="appr-tolak" data-id="${a.id}">Tolak</button><button class="btn primary" data-act="appr-ok" data-id="${a.id}">Setujui</button></div></div>`; }
+  if (a.status === 'menunggu_atasan') { const x = apprNow(a);
+    return `<div class="act"><div><b>Menunggu persetujuan ${esc(user(x.uid).nama)}</b><p>${a.userId === m.id ? 'Anda akan mendapat notifikasi saat ada keputusan.' : `Lapis ${a.appr.indexOf(x) + 1} dari ${a.appr.length}, setelah itu HCGA.`}</p></div>${a.userId === m.id ? `<button class="btn danger" data-act="aset-cancel" data-id="${a.id}">Batalkan</button>` : ''}</div>`; }
   if (isHCGA() && a.status === 'menunggu_hcga') return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Perkiraan ${rp(a.harga * a.qty)} · dibutuhkan ${fd(a.tanggal)}.</p></div><div class="btns"><button class="btn danger" data-act="aset-reject" data-id="${a.id}">Tolak</button><button class="btn primary" data-act="aset-approve" data-id="${a.id}">Setujui</button></div></div>`;
   if (isHCGA() && a.status === 'proses_beli') return `<form class="act block" data-form="aset-beli" data-id="${a.id}"><b>Catat pembelian</b><p>Isi setelah barang dipesan atau dibayar.</p>
     <div class="fgrid" style="margin-top:14px"><div class="f"><label>Toko / vendor</label><input type="text" name="vendor" placeholder="mis. Tokopedia · Toko resmi" required></div><div class="f"><label>Total harga realisasi</label><input type="number" name="total" min="0" step="1000" value="${a.harga * a.qty || ''}"></div>
@@ -96,16 +104,16 @@ function asetAction(a) {
 function vAsetDetail(id) {
   const a = S.aset.find(x => x.id === id);
   if (!a) return notFound();
-  if (!(isHCGA() || a.userId === me().id)) return noAccess();
+  if (!(isHCGA() || a.userId === me().id || apprTerlibat(a, me().id))) return noAccess();
   const u = user(a.userId);
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
-  <div class="page-head"><div><div class="eyebrow num">${a.no}</div><h1>${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}</h1><p class="muted">${esc(u.nama)} · ${esc(a.kategori)} · dibutuhkan ${fd(a.tanggal)}</p></div>${pill(a.status)}</div>
+  <div class="page-head"><div><div class="eyebrow num">${a.no}</div><h1>${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}</h1><p class="muted">${esc(u.nama)} · ${esc(a.kategori)} · dibutuhkan ${fd(a.tanggal)}</p></div>${apprPill(a)}</div>
   ${asetStepper(a)}${asetAction(a)}
   <div class="cols-main"><div>
   ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan)} · ${esc(u.dept)}</dd><dt>Nama barang</dt><dd>${esc(a.nama)}</dd><dt>Kategori</dt><dd>${esc(a.kategori)}</dd><dt>Jumlah</dt><dd>${a.qty} unit</dd><dt>Perkiraan harga</dt><dd class="num">${a.harga ? `${rp(a.harga)} × ${a.qty} = <b>${rp(a.harga * a.qty)}</b>` : '–'}</dd><dt>Tanggal dibutuhkan</dt><dd>${fd(a.tanggal)}</dd><dt>Link barang</dt><dd>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link.replace(/^https?:\/\//, '').slice(0, 60))} ↗</a>` : '–'}</dd><dt>Keperluan</dt><dd>${esc(a.keperluan)}</dd></dl></div>`)}
   ${a.beli ? card('Pembelian', `<div class="card-b"><dl class="d"><dt>Toko / vendor</dt><dd>${esc(a.beli.vendor)}</dd><dt>Total realisasi</dt><dd class="num"><b>${rp(a.beli.total)}</b>${a.harga ? ` <span class="muted">(estimasi ${rp(a.harga * a.qty)})</span>` : ''}</dd>${a.beli.order ? `<dt>No. order</dt><dd class="num">${esc(a.beli.order)}</dd>` : ''}<dt>Estimasi tiba</dt><dd>${fd(a.beli.eta)}</dd>${a.beli.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${a.beli.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`) : ''}
   ${a.terima ? card('Penerimaan & aset', `<div class="card-b"><dl class="d"><dt>Kode aset</dt><dd class="num"><b>${esc(a.terima.kode)}</b></dd><dt>Kondisi</dt><dd>${esc(a.terima.kondisi)}</dd><dt>Diterima GA</dt><dd>${fdt(a.terima.at)}</dd>${a.serahAt ? `<dt>Diserahkan</dt><dd>${fdt(a.serahAt)}</dd>` : ''}${a.konfirmAt ? `<dt>Dikonfirmasi karyawan</dt><dd>${fdt(a.konfirmAt)}</dd>` : ''}</dl></div>`) : ''}
-  </div><div>${card('Riwayat', `<div class="card-b">${timeline(a.log)}</div>`)}</div></div>`;
+  </div><div>${apprCard(a)}${card('Riwayat', `<div class="card-b">${timeline(a.log)}</div>`)}</div></div>`;
 }
 
 const ASET_ACT = {
@@ -129,9 +137,11 @@ const ASET_FORMS = {
     if (!a.keperluan) err.push('Keperluan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: me().id, status: 'menunggu_hcga', log: [] });
+    const appr = alurUntuk(me(), 'aset');
+    if (appr.length) Object.assign(a, { appr, status: 'menunggu_atasan' });
     addLog(a, 'Mengajukan'); S.aset.push(a);
-    notifyHCGA(`${me().nama} mengajukan pembelian ${a.nama}`, `#/aset/${a.id}`);
-    save(); go(`#/aset/${a.id}`); toast('Terkirim ke HCGA');
+    apprKabari(a, `${me().nama} mengajukan pembelian ${a.nama}`);
+    save(); go(`#/aset/${a.id}`); toast(`Terkirim ke ${appr.length ? user(appr[0].uid).nama : 'HCGA'}`);
   },
   'aset-beli': (fd, f) => {
     const a = S.aset.find(x => x.id === f.dataset.id);
