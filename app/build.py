@@ -15,6 +15,7 @@ art = html
 art = re.sub(r'<!doctype html>\s*<html[^>]*>\s*<head>', '', art, flags=re.I)
 art = re.sub(r'<meta charset="utf-8">\s*<meta name="viewport"[^>]*>', '', art)
 art = re.sub(r'<link rel="stylesheet" href="https://cdnjs[^>]*>\s*<script src="https://cdnjs[^>]*></script>', '', art)
+art = re.sub(r'<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*', '', art)
 art = art.replace('</head>\n<body>', '').replace('</body>\n</html>', '')
 art = art.replace('<script>\nconst LOGO_SRC', '<script>\nwindow.__HCS_ARTIFACT__ = true;\nconst LOGO_SRC', 1)
 (root / 'artifact').mkdir(exist_ok=True)
@@ -45,5 +46,8 @@ chtml = chtml.replace('/*JS*/', 'window.__HCS_CLOUD__ = ' + __import__('json').d
 out = root.parent / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'index.html').write_text(chtml)
+(out / 'assets').mkdir(exist_ok=True)
+for f in ['favicon-32.png', 'favicon-192.png', 'apple-touch-icon.png']:
+    (out / 'assets' / f).write_bytes((root / 'assets' / f).read_bytes())
 (out / '.nojekyll').write_text('')
 print('cloud', len(chtml)//1024, 'KB')
