@@ -9,6 +9,9 @@ create unique index karyawan_user_uq on public.karyawan(user_id) where user_id i
 create trigger touch before insert or update on public.karyawan for each row execute function public.tg_touch();
 
 alter table public.karyawan enable row level security;
+revoke all on public.karyawan from anon;
+grant select, insert, update, delete on public.karyawan to authenticated;
+grant all on public.karyawan to service_role;
 create policy kr_sel on public.karyawan for select to authenticated
   using ((select public.is_hc()) or user_id = (select auth.uid()) or public.is_manager_of(user_id));
 create policy kr_ins on public.karyawan for insert to authenticated with check ((select public.is_hc()));
