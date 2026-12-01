@@ -760,25 +760,22 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .apst .btn{margin-top:4px}
 .apok{color:var(--brand);font-weight:600}.apx{color:var(--red);font-weight:600}.apnow{color:var(--amber);font-weight:600}
 .t.alur select{height:34px;min-width:150px;max-width:220px}
-/* ===== pemilih jam & konsumsi ===== */
-.jam{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
-.jamhs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.jamh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
-.jamh b{font-size:16px;color:var(--ink);font-weight:600}
-.jamh.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-ink)}
-.jamg{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:start;padding:6px 0}
-.jamg>span{font-size:12.5px;color:var(--muted);padding-top:8px}
-.jamg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
-.jamc{height:36px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer;padding:0}
-.jamc:hover:not(:disabled){border-color:var(--brand)}
-.jamc:disabled{color:var(--faint);cursor:not-allowed;background:transparent;border-color:transparent}
-.jamc.pakai:disabled{text-decoration:line-through}
-.jamc.isi{background:var(--brand-soft);border-color:var(--brand-soft);color:var(--brand-ink)}
-.jamc.ujung,.jamc.ujung:disabled{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;text-decoration:none}
+/* ===== isian waktu (jam : menit) & konsumsi ===== */
+.wkt{display:flex;align-items:center;gap:8px}
+.wkt>span{color:var(--muted);font-weight:600}
+.wcb{position:relative;flex:1;min-width:0}
+.f .wcb .wcbi{width:100%;padding-right:34px;font-size:15px}
+.wcbt{position:absolute;right:1px;top:1px;bottom:1px;width:32px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.wcbt svg{width:15px;height:15px}
+.wcbl{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:212px;overflow-y:auto;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.wcbl[hidden]{display:none}
+.wcbl li{padding:8px 10px;border-radius:6px;cursor:pointer;font-size:14px}
+.wcbl li:hover{background:var(--brand-soft)}
+.wcbl li.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
 .kons{display:flex;gap:8px;align-items:stretch}
 .kons>label{flex:1}
 .kporsi{flex:none;display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
 .kporsi[hidden]{display:none}
 .choice .kporsi label{border:0;padding:0;background:none;display:block}
 .kporsi input{width:72px;margin:0}
-@media (max-width:600px){.jamg{grid-template-columns:1fr;gap:4px}.jamg>span{padding-top:0}.jamg>div{grid-template-columns:repeat(6,1fr);gap:5px}.jamc{height:42px;font-size:13px}}
+@media (max-width:600px){.f .wcb .wcbi{font-size:16px}.wcbl li{padding:11px 10px}}

@@ -18,6 +18,7 @@ const IC = {
   print: '<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/>',
   file: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/>',
   dl: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
   logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
@@ -767,7 +768,6 @@ function vRuang(q) {
 function vRuangForm(q) {
   const rId = q.room || 'r1', d = q.date || TODAY;
   let st = q.start;
-  if (st) st = fromMin(Math.floor(toMin(st) / 30) * 30);
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&d=${d}">${ic('left')} Ruang meeting</a>
@@ -779,9 +779,10 @@ function vRuangForm(q) {
         <div class="f full"><label>Judul meeting</label><input type="text" name="judul" placeholder="mis. Review campaign Desember" required></div>
         <div class="f"><label>Tanggal</label><input type="date" name="tanggal" value="${d}" min="${TODAY}"></div>
         <div class="f"><label>Jumlah peserta</label><input type="number" name="peserta" value="3" min="1"></div>
+        ${wktField('mulai', 'Mulai', st)}
+        ${wktField('selesai', 'Selesai', en)}
       </div>
-      <input type="hidden" name="mulai" value="${st}"><input type="hidden" name="selesai" value="${en}">
-      <div class="f"><label>Jam</label><div class="jam" id="jam" data-aktif="mulai"></div></div>
+      <div class="hint" id="terpakai" style="font-size:12.5px;color:var(--muted)"></div>
       <div id="avail"></div>
     </fieldset>
     <fieldset class="fs"><div class="fs-t">Konsumsi</div>
@@ -801,39 +802,53 @@ function konsFromForm(f) {
   const items = [...f.querySelectorAll('[name=konsumsi]:checked')].map(x => ({ j: x.value, porsi: +f.elements['porsi_' + x.value].value || 0 }));
   return items.length ? { jenis: items.map(x => x.j).join('+'), porsi: Math.max(...items.map(x => x.porsi)), items, catatan: f.elements.kcatatan.value.trim() } : { jenis: 'none', porsi: 0, catatan: '' };
 }
-/* pemilih jam: tombol waktu per 30 menit; jam terpakai & sudah lewat tidak bisa dipilih */
-const JAM_GRUP = [['Pagi', 0, 12], ['Siang', 12, 15], ['Sore', 15, 18], ['Malam', 18, 24]];
-function jamInfo(f) {
-  const roomId = (f.querySelector('[name=roomId]:checked') || {}).value, d = f.elements.tanggal.value;
-  const busy = roomConflicts(roomId, d, fromMin(G0), fromMin(G1)).map(x => ({ a: toMin(x.mulai), b: toMin(x.selesai), x })).sort((p, q) => p.a - q.a);
-  const lewat = m => d === TODAY && m < nowMin() - 15;
-  const pakai = m => busy.find(z => m >= z.a && m < z.b);
-  const batas = m => Math.min(G1, ...busy.filter(z => z.a >= m).map(z => z.a)); // jam selesai paling akhir bila mulai jam m
-  const bisaMulai = m => m < G1 && !lewat(m) && !pakai(m) && batas(m) - m >= 30;
-  return { pakai, lewat, batas, bisaMulai };
+/* isian waktu: kotak jam & menit terpisah, bisa diketik atau dipilih dari daftar */
+const WKT_MENIT = ['00', '15', '30', '45'];
+const wktJam = () => { const r = []; for (let h = G0 / 60; h <= G1 / 60; h++) r.push(pad(h)); return r; };
+function wktField(n, label, val) {
+  const [h, m] = val.split(':');
+  const box = (k, v, l, list) => `<div class="wcb"><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" class="wcbi num" name="${n}_${k}" value="${v}" data-wkt="${n}" role="combobox" aria-expanded="false" aria-controls="cb-${n}-${k}" aria-label="${label}, ${l}"><button type="button" class="wcbt" data-act="cb-buka" tabindex="-1" aria-hidden="true">${ic('down')}</button><ul class="wcbl" id="cb-${n}-${k}" role="listbox" hidden>${list.map(x => `<li role="option" data-act="cb-pilih" data-v="${x}" class="num">${x}</li>`).join('')}</ul></div>`;
+  return `<div class="f"><label>${label}</label><input type="hidden" name="${n}" value="${val}"><div class="wkt">${box('j', h, 'jam', wktJam())}<span aria-hidden="true">:</span>${box('m', m, 'menit', WKT_MENIT)}</div></div>`;
 }
-function jamHtml(f) {
-  const { pakai, lewat, batas, bisaMulai } = jamInfo(f), el = $('#jam'), aktif = el.dataset.aktif;
-  const a = toMin(f.elements.mulai.value), b = toMin(f.elements.selesai.value);
-  const head = [['mulai', 'Mulai', a], ['selesai', 'Selesai', b]].map(([k, l, v]) => `<button type="button" class="jamh ${aktif === k ? 'on' : ''}" data-act="jam-aktif" data-k="${k}" aria-pressed="${aktif === k}"><span>${l}</span><b class="num">${jam(fromMin(v))}</b></button>`).join('');
-  const chip = m => {
-    const ok = aktif === 'mulai' ? bisaMulai(m) : m > a && m <= batas(a), z = pakai(m);
-    const tip = ok ? '' : aktif === 'mulai' ? (z ? `Dipakai: ${z.x.judul}` : lewat(m) ? 'Sudah lewat' : '') : m > batas(a) ? 'Terhalang booking lain' : '';
-    return `<button type="button" class="jamc num ${m === a || m === b ? 'ujung' : m > a && m < b ? 'isi' : ''} ${z ? 'pakai' : ''}" data-act="jam-pick" data-m="${m}" ${ok ? '' : 'disabled'} ${tip ? `title="${esc(tip)}"` : ''}>${jam(fromMin(m))}</button>`;
-  };
-  const all = []; for (let m = G0; m <= G1; m += 30) all.push(m);
-  el.innerHTML = `<div class="jamhs">${head}</div>${JAM_GRUP.map(([l, p, q]) => { const ms = all.filter(m => m >= p * 60 && m < q * 60); return ms.length ? `<div class="jamg"><span>${l}</span><div>${ms.map(chip).join('')}</div></div>` : ''; }).join('')}`;
+const wktBaca = (f, n) => { const h = f.elements[n + '_j'].value.trim(), m = f.elements[n + '_m'].value.trim(); return /^\d{1,2}$/.test(h) && /^\d{1,2}$/.test(m) && +m < 60 && +h * 60 + +m >= G0 && +h * 60 + +m <= G1 ? `${pad(+h)}:${pad(+m)}` : ''; };
+function wktSet(f, n, v) { f.elements[n].value = v; const [h, m] = v.split(':'); f.elements[n + '_j'].value = h; f.elements[n + '_m'].value = m; }
+function cbTutup(kecuali) { document.querySelectorAll('.wcbl:not([hidden])').forEach(l => { if (l !== kecuali) { l.hidden = true; l.parentNode.querySelector('.wcbi').setAttribute('aria-expanded', 'false'); } }); }
+function cbTandai(inp) {
+  const l = inp.parentNode.querySelector('.wcbl'), v = inp.value.trim(); let on = null;
+  [...l.children].forEach(x => { const c = v !== '' && +x.dataset.v === +v; x.classList.toggle('on', c); x.setAttribute('aria-selected', c); if (c) on = x; });
+  if (on) l.scrollTop = on.offsetTop - l.clientHeight / 2 + 16;
+}
+function cbBuka(inp) { const l = inp.parentNode.querySelector('.wcbl'); cbTutup(l); l.hidden = false; inp.setAttribute('aria-expanded', 'true'); cbTandai(inp); }
+function cbSelesai(inp) { // rapikan 9 -> 09 & hitung ulang
+  if (/^\d$/.test(inp.value)) inp.value = '0' + inp.value;
+  liveRuang(inp.form, { target: inp });
 }
 const RUANG_ACT = {
-  'jam-aktif': (d, el) => { $('#jam').dataset.aktif = d.k; jamHtml(el.closest('form')); },
-  'jam-pick': (d, el) => {
-    const f = el.closest('form'), box = $('#jam'), m = +d.m;
-    if (box.dataset.aktif === 'mulai') { f.elements.mulai.value = fromMin(m); f.elements.selesai.value = fromMin(Math.min(m + 60, jamInfo(f).batas(m))); box.dataset.aktif = 'selesai'; }
-    else f.elements.selesai.value = fromMin(m);
-    liveRuang(f, { target: f.elements.mulai });
-    const fokus = box.querySelector(`[data-m="${m}"]:not([disabled])`) || box.querySelector('.jamh.on'); if (fokus) fokus.focus({ preventScroll: true });
-  }
+  'cb-buka': (d, el) => { const inp = el.parentNode.querySelector('.wcbi'), buka = el.parentNode.querySelector('.wcbl').hidden; inp.focus(); if (buka) cbBuka(inp); else cbTutup(); },
+  'cb-pilih': (d, el) => { const inp = el.closest('.wcb').querySelector('.wcbi'); inp.value = d.v; cbTutup(); cbSelesai(inp); inp.focus({ preventScroll: true }); cbTutup(); }
 };
+document.addEventListener('focusin', e => { if (e.target.matches('.wcbi')) e.target.select(); else if (!e.target.closest('.wcb')) cbTutup(); });
+document.addEventListener('mousedown', e => { if (e.target.closest('.wcbl')) e.preventDefault(); else if (!e.target.closest('.wcb')) cbTutup(); });
+document.addEventListener('click', e => { if (e.target.matches('.wcbi')) cbBuka(e.target); });
+document.addEventListener('focusout', e => { if (e.target.matches('.wcbi')) { const inp = e.target; if (!inp.isConnected) return; setTimeout(() => { if (inp.isConnected && document.activeElement !== inp) { const l = inp.parentNode.querySelector('.wcbl'); if (!inp.parentNode.contains(document.activeElement)) { l.hidden = true; inp.setAttribute('aria-expanded', 'false'); } cbSelesai(inp); } }, 0); } });
+document.addEventListener('input', e => {
+  if (!e.target.matches('.wcbi')) return;
+  const inp = e.target; inp.value = inp.value.replace(/\D/g, '');
+  cbTandai(inp);
+  if (inp.value.length === 2 && inp.name.endsWith('_j')) { const n = inp.form.elements[inp.dataset.wkt + '_m']; cbTutup(); n.focus(); }
+}, true);
+document.addEventListener('keydown', e => {
+  if (!e.target.matches('.wcbi')) return;
+  const inp = e.target, l = inp.parentNode.querySelector('.wcbl'), it = [...l.children];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (l.hidden) cbBuka(inp);
+    let k = it.findIndex(x => +x.dataset.v === +inp.value);
+    if (k < 0) { k = it.findIndex(x => +x.dataset.v > +inp.value); if (e.key === 'ArrowDown') k = (k < 0 ? it.length : k) - 1; else if (k < 0) k = it.length; }
+    k = Math.max(0, Math.min(it.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1)));
+    inp.value = it[k].dataset.v; inp.select(); cbTandai(inp); liveRuang(inp.form, { target: inp });
+  } else if (e.key === 'Enter') { e.preventDefault(); cbTutup(); cbSelesai(inp); }
+  else if (e.key === 'Escape' && !l.hidden) { e.stopPropagation(); cbTutup(); }
+});
 function ruangFromForm(f) {
   const g = n => f.elements[n] ? f.elements[n].value : '';
   return { roomId: (f.querySelector('[name=roomId]:checked') || {}).value, judul: g('judul').trim(), tanggal: g('tanggal'), peserta: +g('peserta') || 0, mulai: g('mulai'), selesai: g('selesai'), konsumsi: konsFromForm(f), gcal: f.elements.gcal.checked, tamu: g('tamu').trim() };
@@ -841,6 +856,7 @@ function ruangFromForm(f) {
 function ruangErrors(b) {
   const e = [], r = room(b.roomId);
   if (konsItems(b.konsumsi).some(x => x.porsi < 1)) e.push('Jumlah porsi konsumsi minimal 1.');
+  if (!b.mulai || !b.selesai) return [...e, `Isi jam antara ${jam(fromMin(G0))} dan ${jam(fromMin(G1))}, menit 00–59.`];
   if (toMin(b.selesai) <= toMin(b.mulai)) e.push('Jam selesai harus setelah jam mulai.');
   if (b.peserta > r.kap) e.push(`${r.nama} maksimal ${r.kap} orang. ${b.peserta <= 10 ? 'Coba Ruang Meeting 2.' : ''}`);
   if (b.tanggal === TODAY && toMin(b.mulai) < nowMin() - 15) e.push('Jam mulai sudah lewat.');
@@ -849,12 +865,21 @@ function ruangErrors(b) {
   return e;
 }
 function liveRuang(f, e) {
-  if (!e) { const i = jamInfo(f), m0 = toMin(f.elements.mulai.value); let m = m0; if (!i.bisaMulai(m)) { for (m = G0; m < G1 && !i.bisaMulai(m); m += 30); } if (m < G1) { f.elements.mulai.value = fromMin(m); f.elements.selesai.value = fromMin(Math.min(m + 60, i.batas(m))); } }
+  const w = e && e.target.dataset && e.target.dataset.wkt, x = f.elements;
+  if (w && e.type === 'input' && e.target.value.length < 2) return; // masih mengetik
+  if (w) {
+    const v = wktBaca(f, w), lama = x[w].value, dur = lama && x.selesai.value ? toMin(x.selesai.value) - toMin(x.mulai.value) : 60;
+    x[w].value = v;
+    if (w === 'selesai') f.dataset.selesaiDiubah = 1;
+    // jam mulai digeser: jam selesai ikut, selama belum diatur sendiri atau jadi terbalik
+    if (w === 'mulai' && v && v !== lama && (!f.dataset.selesaiDiubah || toMin(x.selesai.value || '00:00') <= toMin(v))) wktSet(f, 'selesai', fromMin(Math.min(toMin(v) + (dur > 0 ? dur : 60), G1)));
+  }
   const b = ruangFromForm(f);
+  const pakai = roomConflicts(b.roomId, b.tanggal, fromMin(G0), fromMin(G1)).sort((p, q) => p.mulai.localeCompare(q.mulai));
+  $('#terpakai').textContent = pakai.length ? `Sudah dipesan: ${pakai.map(p => `${jam(p.mulai)}–${jam(p.selesai)}`).join(', ')}` : '';
   if (e && e.target.name === 'peserta') f.querySelectorAll('[name^=porsi_]').forEach(x => { if (!x.dataset.diubah) x.value = b.peserta || 1; });
   if (e && /^porsi_/.test(e.target.name)) e.target.dataset.diubah = 1;
   f.querySelectorAll('[data-kp]').forEach(x => { x.hidden = !f.querySelector(`[name=konsumsi][value=${x.dataset.kp}]`).checked; });
-  jamHtml(f);
   f.querySelector('[data-kc]').hidden = b.konsumsi.jenis === 'none';
   f.querySelector('[data-g]').hidden = !b.gcal;
   const err = b.judul || e ? ruangErrors(b) : [];
