@@ -755,6 +755,7 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .kbar{height:6px;border-radius:3px;background:var(--gray-bg);overflow:hidden;margin-top:12px}
 .kbar i{display:block;height:100%;border-radius:3px}
 .note-line{border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;padding:9px 12px;margin-bottom:14px;font-size:13.5px;background:var(--surface)}
+.f input:disabled,.f select:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -3938,7 +3939,7 @@ function krForm(k) {
   <div class="f"><label>Jabatan</label><input type="text" name="jabatan" value="${esc(x.jabatan || '')}"${dis(lock)}></div><div class="f"><label>Level</label><select name="level"${dis(lock)}>${opts(LEVELS, x.level)}</select></div>
   <div class="f"><label>Divisi</label><select name="dept"${dis(lock)}>${opts([['', 'Pilih…'], ...[...new Set([...DIVISI, x.dept].filter(Boolean))].map(d => [d, d])], x.dept || '')}</select></div><div class="f"><label>Perusahaan</label><select name="company">${opts(COMPANIES, x.company)}</select></div>
   <div class="f full"><label>Atasan</label><select name="atasan"${dis(lock)}>${opts([['', 'Belum ada'], ...S.users.filter(a => a.akun === 'aktif' && a.posisi !== 'Driver' && a.id !== c.userId).map(a => [a.id, `${a.nama} · ${a.jabatan || a.dept}`])], x.atasan || '')}</select></div>
-  <div class="f"><label>Email</label><input type="email" name="email" value="${esc(x.email || '')}"${dis(u)}></div><div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" value="${esc(x.hp || '')}" placeholder="08…"></div>
+  <div class="f"><label>Email</label><input type="email" name="email" value="${esc(x.email || '')}"${dis(u)}></div><div class="f"><label>No. WhatsApp</label><input type="text" inputmode="tel" name="hp" value="${esc(x.hp || '')}" placeholder="08…"></div>
   <div class="f"><label>Status kepegawaian</label><select name="statusKontrak">${opts([['', 'Belum diisi'], ...PEG.map(s => [s, s])], c.statusKontrak || '')}</select></div><div class="f"><label>Tanggal join</label><input type="date" name="join" value="${c.join || ''}"></div>
   <div class="f"><label>Awal kontrak</label><input type="date" name="kontrakMulai" value="${c.kontrakMulai || ''}"></div><div class="f"><label>Akhir kontrak</label><input type="date" name="kontrakAkhir" value="${c.kontrakAkhir || ''}"></div>
   <div class="f"><label>Akhir probation</label><input type="date" name="probAkhir" value="${c.probAkhir || ''}"><span class="hint">Isi bila status Probation</span></div></div>`;
@@ -4283,12 +4284,12 @@ function renderShell(cur, title) {
   $('#who').innerHTML = `<span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
-  const items = NAV[S.persona].filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]));
+  const items = NAV[S.persona].filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
   let b = '';
   if (items.length > 1) {
     const vis = items.length > 4 && NAV[S.persona].length > 5 ? items.slice(0, 4) : items;
     b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
-    if (items.length > 5 || NAV[S.persona].length > items.length) b += `<button data-act="more" class="${items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
+    if (items.length > 5 || NAV[S.persona].length > items.length) b += `<button data-act="more" class="${cur === 'karyawan' || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
   }
   $('#bnav').innerHTML = b;
   $('#bnav').style.display = b ? '' : 'none';
