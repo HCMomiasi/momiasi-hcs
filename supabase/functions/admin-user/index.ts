@@ -1,7 +1,7 @@
 // Momiasi HCS · kelola akun karyawan (butuh service role, jadi di server).
 // Aksi: create (buat akun + profil, kembalikan link aktivasi), link (link aktivasi / reset password baru),
 //       approve / reject (pendaftaran mandiri berstatus 'menunggu'),
-//       ban / unban (nonaktifkan login). Pemanggil wajib HCGA aktif; ubah peran & ban hanya Super Admin.
+//       ban / unban (nonaktifkan login), mfa-reset (hapus OTP akun yang HP-nya hilang). Pemanggil wajib HCGA aktif; ubah peran & ban hanya Super Admin.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
@@ -16,6 +16,10 @@ Deno.serve(async req => {
     if (!user) return out({ error: 'Sesi berakhir, silakan login ulang' }, 401);
     const { data: me } = await admin.from('profiles').select('role, akun').eq('id', user.id).single();
     if (!me || me.akun !== 'aktif' || !['admin', 'superadmin'].includes(me.role)) return out({ error: 'Hanya HCGA yang boleh mengelola akun' }, 403);
+    // sesi HC wajib sudah lolos OTP (token yang sudah diverifikasi getUser di atas)
+    let aal = '';
+    try { aal = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch (_) { /* token tidak terbaca */ }
+    if (aal !== 'aal2') return out({ error: 'Masuk ulang dan masukkan kode OTP dulu' }, 403);
     const sup = me.role === 'superadmin';
     const { action, profile, id, redirectTo } = await req.json();
     const link = async (email: string) => {
@@ -58,6 +62,14 @@ Deno.serve(async req => {
       const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: 'none' });
       if (error) return out({ error: error.message }, 400);
       return out({ profile: p });
+    }
+    if (action === 'mfa-reset') {
+      if (!sup) return out({ error: 'Hanya Super Admin' }, 403);
+      if (id === user.id) return out({ error: 'OTP akun sendiri direset oleh Super Admin lain' }, 400);
+      const { data: f, error } = await admin.auth.admin.mfa.listFactors({ userId: id });
+      if (error) return out({ error: error.message }, 400);
+      for (const x of f.factors) { const r = await admin.auth.admin.mfa.deleteFactor({ id: x.id, userId: id }); if (r.error) return out({ error: r.error.message }, 400); }
+      return out({ ok: true, dihapus: f.factors.length });
     }
     if (action === 'ban' || action === 'unban') {
       if (!sup) return out({ error: 'Hanya Super Admin' }, 403);

@@ -794,6 +794,20 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .choice .kporsi label{border:0;padding:0;background:none;display:block}
 .kporsi input{width:72px;margin:0}
 @media (max-width:600px){.f .wcb .wcbi{font-size:16px}.wcbl li{padding:11px 10px}}
+/* ===== OTP ===== */
+.authbox.wide{width:480px}
+.otpstep{margin:0 0 16px;padding:0;list-style:none;counter-reset:o}
+.otpstep>li{position:relative;padding:0 0 18px 36px;counter-increment:o}
+.otpstep>li::before{content:counter(o);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
+.otpstep>li>b{display:block;font-weight:600}
+.otpstep>li>span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.otpstep .f{margin-top:10px}
+.otpqr{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.otpqr img,.otpqr-ph{width:168px;height:168px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;box-sizing:border-box}
+.otpqr-ph{display:grid;place-items:center;color:#999;font-weight:700;letter-spacing:.2em}
+.otpqr>div{flex:1;min-width:160px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.otpsec{font-size:13px;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;user-select:all}
+.otpk{font-size:24px!important;letter-spacing:.35em;text-align:center;height:52px!important}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -2291,7 +2305,7 @@ function vPengaturan(q) {
   if (tab === 'karyawan') {
     const akunPill = a => a === 'aktif' ? '<span class="pill teal">Aktif</span>' : a === 'undangan' ? '<span class="pill amber">Undangan terkirim</span>' : a === 'menunggu' ? '<span class="pill amber">Menunggu persetujuan</span>' : '<span class="pill gray">Nonaktif</span>';
     const nA = S.users.filter(u => u.akun === 'aktif').length, nU = S.users.filter(u => u.akun === 'undangan').length;
-    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th>Posisi</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td><select data-act-change="user-posisi" data-id="${u.id}" style="height:32px;width:auto">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi)}</select></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
+    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th>Posisi</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td><select data-act-change="user-posisi" data-id="${u.id}" style="height:32px;width:auto">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi)}</select></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) + (perluOtp(u) && isSuper() && u.id !== me().id ? `<button class="btn sm ghost" data-act="otp-reset" data-id="${u.id}">Reset OTP</button>` : '') : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
   }
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
@@ -2308,6 +2322,7 @@ function vPengaturan(q) {
       ['Kelola onboarding, progres training, penilaian 360°, bank soal & template LnD', N, N, Y, Y],
       ['Dashboard modul & laporan', N, N, Y, Y],
       ['Kelola karyawan, akun & peran', N, N, N, Y],
+      ['Wajib kode OTP saat masuk', N, N, Y, Y],
       ['Ubah tarif, kebijakan & data ruang meeting', N, N, N, Y]
     ];
     body = `<div class="alert info" style="margin-bottom:16px">Peran diatur per karyawan di tab <a href="#/pengaturan?tab=karyawan">Karyawan & peran</a>. Persetujuan atasan selalu mengikuti kolom <b>Atasan</b> masing-masing karyawan. Driver memakai peran Karyawan dengan posisi Driver, dan otomatis mendapat tampilan Jadwal saya.</div>` + card('Hak akses per peran', `<div class="tw"><table class="t matrix"><thead><tr><th>Akses</th>${Object.values(ROLES).map(r => `<th class="c">${r}<span class="s">${S.users.filter(u => ROLES[u.role] === r).length} orang</span></th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="c">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
@@ -2770,6 +2785,63 @@ const APPR_FORMS = {
     S.alur = out; rerender(); toast('Alur disimpan, berlaku untuk pengajuan baru');
   }
 };
+
+/* ===== OTP (verifikasi 2 langkah) =====
+   Wajib untuk akun yang bisa melihat data seluruh karyawan: Admin, Super Admin, dan HCGA Manager.
+   Prototype hanya meniru alurnya (kode 6 angka apa pun diterima); versi online memakai TOTP Supabase
+   dan server menolak akses HC dari sesi yang belum lolos OTP. */
+const perluOtp = u => !!u && (['admin', 'superadmin'].includes(u.role) || u.jabatan === 'HCGA Manager');
+let OTP = { uid: null, mode: 'masuk', qr: '', secret: '', factorId: '' };   // mode: pasang | masuk
+const kodeInput = () => `<div class="f"><label for="otpkode">Kode 6 angka</label><input id="otpkode" name="kode" class="otpk num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="000000" autofocus></div>`;
+function vOtp() {
+  const u = user(OTP.uid);
+  if (!OTP.uid || !u.id) return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div><h1 style="margin-top:22px">Sesi berakhir</h1><p class="muted">Silakan masuk lagi.</p><a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
+  const keluar = `<a class="link" href="#" data-act="otp-keluar" style="text-align:center">Keluar</a>`;
+  if (OTP.mode === 'pasang') return `<div class="auth"><form class="authbox wide" data-form="otp" novalidate>
+    <div class="lw" style="width:150px">${LOGO()}</div>
+    <h1 style="margin-top:22px">Aktifkan verifikasi 2 langkah</h1>
+    <p class="muted" style="margin:4px 0 18px">Akun ${esc(ROLES[u.role] || 'HC')} bisa membuka data seluruh karyawan, jadi selain password, masuk juga butuh kode dari HP Anda. Cukup diatur sekali.</p>
+    <ol class="otpstep">
+      <li><b>Pasang aplikasi authenticator di HP</b><span>Google Authenticator atau Microsoft Authenticator, gratis di Play Store / App Store.</span></li>
+      <li><b>Pindai kode QR ini dari aplikasi</b><span>Tekan tombol + lalu "Scan a QR code".</span>
+        <div class="otpqr">${OTP.qr ? `<img src="${esc(OTP.qr)}" alt="Kode QR untuk aplikasi authenticator" width="168" height="168">` : '<div class="otpqr-ph">Contoh<br>kode QR</div>'}
+        <div><span class="muted" style="font-size:12.5px">Tidak bisa memindai? Ketik kunci ini di aplikasi:</span><code class="otpsec" data-noi18n>${esc((OTP.secret || '').replace(/(.{4})/g, '$1 ').trim())}</code><button type="button" class="btn sm" data-act="otp-salin">Salin kunci</button></div></div></li>
+      <li><b>Masukkan kode 6 angka yang muncul di aplikasi</b>${kodeInput()}</li>
+    </ol>
+    <div id="formErr"></div>
+    <div class="form"><button class="btn primary" style="height:42px">Aktifkan & masuk</button>${keluar}</div>
+  </form></div>`;
+  return `<div class="auth"><form class="authbox" data-form="otp" novalidate>
+    <div class="lw" style="width:150px">${LOGO()}</div>
+    <h1 style="margin-top:22px">Masukkan kode verifikasi</h1>
+    <p class="muted" style="margin:4px 0 18px">Buka aplikasi authenticator di HP Anda, lalu ketik 6 angka untuk Momiasi HCS (${esc(u.email)}).</p>
+    <div class="form">${kodeInput()}<div id="formErr"></div>
+    <button class="btn primary" style="height:42px">Masuk</button>
+    <p class="muted" style="text-align:center;margin:4px 0 0;font-size:13px">HP hilang atau ganti HP? Minta Super Admin lain menekan <b>Reset OTP</b> di akun Anda.</p>${keluar}</div>
+  </form></div>`;
+}
+const otpErr = m => { const el = $('#formErr'); if (el) el.innerHTML = `<div class="alert">${m}</div>`; };
+const otpKode = fd => (fd.get('kode') || '').replace(/\D/g, '');
+/* prototype: tiru alur (kode apa pun yang 6 angka) */
+let otpMulai = u => {
+  S.otp = S.otp || {};
+  OTP = { uid: u.id, mode: S.otp[u.id] ? 'masuk' : 'pasang', qr: '', secret: 'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP'.replace(/ /g, ''), factorId: '' };
+  go('#/otp');
+};
+let otpCek = async kode => {
+  if (kode.length !== 6) return otpErr('Kode harus 6 angka.');
+  const u = user(OTP.uid);
+  S.otp[u.id] = S.otp[u.id] || Date.now();
+  S.persona = u.role === 'superadmin' ? 'superadmin' : 'admin'; S.meId = u.id; S.loggedIn = true; OTP.uid = null; save(); go('#/'); toast(`Selamat datang, ${u.nama.split(' ')[0]}`);
+};
+let otpReset = async u => { if (S.otp) delete S.otp[u.id]; rerender(); toast(`OTP ${u.nama} direset. Saat masuk berikutnya, ia akan diminta memindai QR baru.`); };
+const OTP_ACT = {
+  'otp-keluar': () => { OTP.uid = null; ACT.logout(); },
+  'otp-salin': () => { const s = OTP.secret || ''; navigator.clipboard?.writeText(s).then(() => toast('Kunci disalin'), () => toast('Salin manual kunci di atas')); },
+  'otp-reset': d => { const u = user(d.id); modal(`Reset OTP ${esc(u.nama)}?`, `<p style="margin:0">Pakai ini bila HP ${esc(u.nama.split(' ')[0])} hilang atau ganti HP. Saat masuk berikutnya, ia diminta memindai kode QR baru. Pastikan permintaan ini benar dari orangnya (telepon atau tanya langsung).</p>`, 'Reset OTP', () => { otpReset(u); }, true); }
+};
+const OTP_FORMS = { otp: async fd => { const b = $('#view form, #bare form')?.querySelector('button.primary'); if (b) b.disabled = true; try { await otpCek(otpKode(fd)); } finally { if (b && b.isConnected) b.disabled = false; } } };
+document.addEventListener('input', e => { if (e.target.id === 'otpkode') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) e.target.form.requestSubmit(); } });
 
 /* ===================== LEARNING & DEVELOPMENT ===================== */
 const OT_ST = { belum: ['Belum mulai', 'gray'], proses: ['Dikerjakan', 'blue'], menunggu: ['Menunggu acc', 'amber'], revisi: ['Perlu revisi', 'red'], selesai: ['Selesai', 'teal'] };
@@ -4566,11 +4638,11 @@ function render() {
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
-  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar', 'konfirmasi', 'offer'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
-  if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar') {
+  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar', 'otp', 'konfirmasi', 'offer'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
+  if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar' || p0 === 'otp') {
     document.body.classList.add('bare');
-    $('#bare').innerHTML = p0 === 'login' ? vLogin(q) : p0 === 'daftar' ? (p1 === 'terkirim' ? vDaftarSent() : vDaftar()) : vAktivasi(q);
-    document.title = (p0 === 'daftar' ? 'Daftar' : 'Masuk') + ' · Momiasi HCS';
+    $('#bare').innerHTML = p0 === 'otp' ? vOtp() : p0 === 'login' ? vLogin(q) : p0 === 'daftar' ? (p1 === 'terkirim' ? vDaftarSent() : vDaftar()) : vAktivasi(q);
+    document.title = (p0 === 'daftar' ? 'Daftar' : p0 === 'otp' ? 'Verifikasi' : 'Masuk') + ' · Momiasi HCS';
     return;
   }
   if (['sppd', 'layar', 'piagam', 'konfirmasi', 'offer', 'pr'].includes(p0)) {
@@ -4928,6 +5000,7 @@ const FORMS = {
     if (!u) return err('Email belum terdaftar. Hubungi HCGA.');
     if (u.akun === 'undangan') return err('Akun belum diaktifkan. Cek email undangan dari HCGA.');
     if (u.akun === 'nonaktif') return err('Akun ini sudah dinonaktifkan.');
+    if (perluOtp(u)) return otpMulai(u);
     S.persona = u.role === 'superadmin' ? 'superadmin' : u.role === 'admin' ? 'admin' : u.posisi === 'Driver' ? 'driver' : u.role === 'atasan' ? 'atasan' : 'karyawan';
     S.meId = u.id; S.loggedIn = true; save(); go('#/'); toast(`Selamat datang, ${u.nama.split(' ')[0]}`);
   },
@@ -5046,8 +5119,8 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
-Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
+Object.assign(ACT, OTP_ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(FORMS, OTP_FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,
@@ -5383,10 +5456,40 @@ async function enter(first) {
   if (!u) { await sb.auth.signOut(); SESSION = null; return authErr('Akun belum terdaftar di Momiasi HCS. Hubungi HCGA.'); }
   if (u.akun === 'nonaktif') { await sb.auth.signOut(); SESSION = null; S = blank(); return authErr('Akun ini sudah dinonaktifkan.'); }
   if (u.akun === 'undangan') return go('#/aktivasi');
+  if (perluOtp(u)) {   // akun HC: sesi harus lolos OTP; sebelum itu server memperlakukannya seperti karyawan biasa
+    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error || data.currentLevel !== 'aal2') { S.loggedIn = false; return otpMulai(u); }
+  }
   startRealtime();
   go(location.hash && !/^#\/(login|aktivasi)?$/.test(location.hash) ? location.hash : '#/');
   if (first) toast(`Selamat datang, ${u.nama.split(' ')[0]}`);
 }
+otpMulai = async u => {
+  OTP = { uid: u.id, mode: 'masuk', qr: '', secret: '', factorId: '' };
+  try {
+    const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
+    const ok = (data.totp || []).find(f => f.status === 'verified');
+    if (ok) OTP.factorId = ok.id;
+    else {
+      for (const f of (data.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Momiasi HCS ' + new Date().toISOString().slice(0, 16) }); if (r.error) throw r.error;
+      const q = r.data.totp.qr_code || '', m = /^data:image\/svg\+xml;utf-8,/.exec(q);   // SVG mentah → base64 supaya karakter # di dalamnya tidak memotong gambar
+      Object.assign(OTP, { mode: 'pasang', factorId: r.data.id, qr: m ? 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(q.slice(m[0].length)))) : q, secret: r.data.totp.secret });
+    }
+  } catch (e) { OTP.uid = null; go('#/login'); setTimeout(() => authErr('Verifikasi 2 langkah belum bisa disiapkan: ' + esc(e.message || String(e))), 50); return; }
+  if (location.hash === '#/otp') render(); else go('#/otp');
+};
+otpCek = async kode => {
+  if (kode.length !== 6) return otpErr('Kode harus 6 angka.');
+  otpErr('Memeriksa…');
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: OTP.factorId, code: kode });
+  if (error) { const k = $('#otpkode'); if (k) { k.value = ''; k.focus(); } return otpErr(/invalid|expired/i.test(error.message) ? 'Kode salah atau sudah berganti. Ketik kode terbaru dari aplikasi.' : /rate|many/i.test(error.message) ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' : esc(error.message)); }
+  const pasang = OTP.mode === 'pasang'; OTP.uid = null;
+  SESSION = (await sb.auth.getSession()).data.session;
+  await enter(true);
+  if (pasang) toast('Verifikasi 2 langkah aktif. Simpan aplikasi authenticator di HP Anda.');
+};
+otpReset = async u => { try { await fn('mfa-reset', { id: u.id }); toast(`OTP ${u.nama} direset. Saat masuk berikutnya, ia diminta memindai QR baru.`); } catch (e) { toast(e.message); } };
 const FORMS_CLOUD = {
   login: async fd => {
     const email = (fd.get('email') || '').trim().toLowerCase(), password = fd.get('password') || '';
