@@ -32,9 +32,13 @@ const IC = {
   chat: '<path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4A8 8 0 1 1 20 12z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  screen: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>'
+  screen: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.6M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>'
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+/* kolom password + tombol lihat/sembunyikan */
+const pwIn = attrs => `<div class="pwf"><input type="password" ${attrs}><button type="button" class="pwt" data-act="pw-lihat" aria-label="Lihat password" title="Lihat password" aria-pressed="false">${ic('eye')}</button></div>`;
 const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 
 const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', sys: 'Sistem' };
@@ -1087,7 +1091,7 @@ function vLogin(q) {
     <div class="lw" style="width:150px">${LOGO()}</div>
     <h1 style="margin-top:22px">Masuk</h1><p class="muted" style="margin:4px 0 20px">Momiasi HCS · Human Capital System</p>
     <div class="form"><div class="f"><label for="lemail">Email kantor</label><input type="email" id="lemail" name="email" placeholder="nama@momiasi.id" autocomplete="username"></div>
-    <div class="f"><label for="lpass">Password</label><input type="password" id="lpass" name="password" autocomplete="current-password"></div>
+    <div class="f"><label for="lpass">Password</label>${pwIn('id="lpass" name="password" autocomplete="current-password"')}</div>
     <div id="formErr"></div>
     <button class="btn primary" style="height:42px">Masuk</button>
     <a class="link" href="#" data-act="forgot" style="text-align:center">Lupa password?</a>
@@ -1101,8 +1105,8 @@ function vAktivasi(q) {
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
     <h1 style="margin-top:22px">Aktifkan akun</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
-    <div class="form"><div class="f"><label>Password baru</label><input type="password" name="p1" autocomplete="new-password"><span class="hint">Minimal 8 karakter.</span></div>
-    <div class="f"><label>Ulangi password</label><input type="password" name="p2" autocomplete="new-password"></div>
+    <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
+    <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div>
     <button class="btn primary" style="height:42px">Aktifkan & masuk</button></div>
   </form></div>`;
@@ -1134,8 +1138,8 @@ function vDaftar() {
     <div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
     <div class="fgrid"><div class="f"><label>Company</label><select name="company">${opts(COMPANIES)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts(DIVISI)}</select></div></div>
     <div class="f"><label>Jabatan</label><input type="text" name="jabatan" placeholder="mis. Content Writer" required></div>
-    <div class="f"><label>Password</label><input type="password" name="p1" autocomplete="new-password"><span class="hint">Minimal 8 karakter.</span></div>
-    <div class="f"><label>Ulangi password</label><input type="password" name="p2" autocomplete="new-password"></div>
+    <div class="f"><label>Password</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
+    <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div>
     <button class="btn primary" style="height:42px">Kirim pendaftaran</button>
     <a class="link" href="#/login" style="text-align:center">Sudah punya akun? Masuk</a></div></form></div>`;

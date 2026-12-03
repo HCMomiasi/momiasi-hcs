@@ -238,8 +238,8 @@ vAktivasi = () => {
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
     <h1 style="margin-top:22px">${u.akun === 'undangan' ? 'Aktifkan akun' : 'Buat password baru'}</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
-    <div class="form"><div class="f"><label>Password baru</label><input type="password" name="p1" autocomplete="new-password"><span class="hint">Minimal 8 karakter.</span></div>
-    <div class="f"><label>Ulangi password</label><input type="password" name="p2" autocomplete="new-password"></div>
+    <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
+    <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div><button class="btn primary" style="height:42px">Simpan & masuk</button></div></form></div>`;
 };
 const authErr = m => { const el = $('#formErr'); if (el) el.innerHTML = `<div class="alert">${m}</div>`; };

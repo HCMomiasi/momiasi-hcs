@@ -169,6 +169,7 @@ const C = id => S.cars.find(x => x.id === id);
 const B = id => S.roomb.find(x => x.id === id);
 
 const ACT = {
+  'pw-lihat': (d, b) => { const i = b.previousElementSibling, lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; const t = lihat ? 'Sembunyikan password' : 'Lihat password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', lihat); b.setAttribute('aria-label', t); b.title = t; i.focus(); const n = i.value.length; i.setSelectionRange(n, n); },
   mclose: closeModal,
   print: () => IS_ARTIFACT ? toast(NO_FILE_MSG) : window.print(),
   more: () => $('#drawer').classList.add('open'),

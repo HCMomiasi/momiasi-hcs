@@ -793,3 +793,11 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .otpqr>div{flex:1;min-width:160px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .otpsec{font-size:13px;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;user-select:all}
 .otpk{font-size:24px!important;letter-spacing:.35em;text-align:center;height:52px!important}
+/* password: tombol lihat/sembunyikan */
+.pwf{position:relative;display:flex}
+.pwf input{flex:1;min-width:0;padding-right:44px}
+.pwt{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;background:none;border-radius:8px;color:var(--muted);cursor:pointer}
+.pwt:hover{color:var(--ink);background:var(--surface-2)}
+.pwt:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+.pwt .i{width:18px;height:18px}
+.pwf input::-ms-reveal{display:none}
