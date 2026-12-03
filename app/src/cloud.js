@@ -103,6 +103,13 @@ hapusData = async (k, id) => {
   if (!data?.length) throw new Error('Data tidak bisa dihapus (hanya Admin HC)');
   S[k] = S[k].filter(x => x.id !== id); delete (SNAP[k] || {})[id];
 };
+gantiEmail = async (email, password) => {
+  if (!password) throw new Error('Masukkan password Anda saat ini');
+  const { data, error } = await sb.functions.invoke('ganti-email', { body: { email, password } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  await sb.auth.refreshSession();
+  const u = me(); u.email = data.email; if (SNAP.users && SNAP.users[u.id]) SNAP.users[u.id] = JSON.stringify(u);
+};
 async function fn(action, body = {}) {
   const { data, error } = await sb.functions.invoke('admin-user', { body: { action, redirectTo: BASE + '?aktivasi=1', ...body } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
@@ -311,6 +318,7 @@ const FORMS_CLOUD = {
 FORMS_CLOUD.daftar = async (fd, f) => {
   const g = k => (fd.get(k) || '').trim();
   if (g('nama').length < 3 || !g('jabatan')) return authErr('Isi nama lengkap dan jabatan.');
+  if (cekEmail(g('email'))) return authErr(esc(cekEmail(g('email'))));
   if ((fd.get('p1') || '').length < 8) return authErr('Password minimal 8 karakter.');
   if (fd.get('p1') !== fd.get('p2')) return authErr('Password tidak sama.');
   const btn = f.querySelector('button.primary'); btn.disabled = true; authErr('Mengirim…');
@@ -333,9 +341,10 @@ const FORMS0 = { ...FORMS }; Object.assign(FORMS, FORMS_CLOUD);
 const ACT0 = { ...ACT };
 Object.assign(ACT, {
   logout: async () => { stopRealtime(); await sb.auth.signOut(); SESSION = null; S = blank(); SNAP = {}; go('#/login'); },
-  forgot: () => modal('Lupa password', '<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut. Jika tidak masuk dalam beberapa menit, minta link reset ke HCGA.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div>', 'Kirim link', fd => {
+  forgot: () => modal('Lupa password', '<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut. Jika tidak masuk dalam beberapa menit, minta link reset ke HCGA.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div><div id="lupaErr"></div>', 'Kirim link', fd => {
     const email = (fd.get('email') || '').trim().toLowerCase(); if (!email) return false;
-    sb.auth.resetPasswordForEmail(email, { redirectTo: BASE + '?aktivasi=1' }).then(({ error }) => toast(error ? (/rate/i.test(error.message) ? 'Terlalu banyak permintaan. Minta link reset ke HCGA.' : error.message) : 'Jika email terdaftar, link reset sudah dikirim'));
+    if (cekEmail(email)) { $('#lupaErr').innerHTML = `<div class="alert">${esc(cekEmail(email))}</div>`; return false; }
+    sb.auth.resetPasswordForEmail(email, { redirectTo: BASE + '?aktivasi=1' }).then(({ error }) => toast(error ? (/rate/i.test(error.message) ? 'Terlalu banyak permintaan. Minta link reset ke HCGA.' : error.message) : 'Jika email terdaftar, link reset dikirim. Tidak masuk dalam 5 menit? Minta link ke HCGA lewat WhatsApp.'));
   }),
   'invite-view': async d => {
     const u = user(d.id); toast('Membuat link…');
@@ -346,6 +355,7 @@ Object.assign(ACT, {
       sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: baru ? 'Akun Momiasi HCS Anda' : 'Reset password Momiasi HCS', text }]);
     } catch (e) { toast(e.message); }
   },
+  'reset-link': d => ACT['invite-view'](d),
   'akun-off': d => { const u = user(d.id); modal(`Nonaktifkan akun ${esc(u.nama)}?`, '<p style="margin:0">Karyawan tidak bisa login lagi. Riwayat pengajuannya tetap tersimpan untuk laporan.</p>', 'Nonaktifkan', () => {
     fn('ban', { id: u.id }).then(() => { u.akun = 'nonaktif'; rerender(); toast('Akun dinonaktifkan'); }).catch(e => toast(e.message)); }, true); },
   'akun-on': d => { const u = user(d.id); fn('unban', { id: u.id }).then(() => { u.akun = 'aktif'; rerender(); toast('Akun diaktifkan kembali'); }).catch(e => toast(e.message)); },

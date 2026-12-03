@@ -234,7 +234,7 @@ const KR_ACT = {
       const idn = { nama: lock ? x.nama : g('nama'), jabatan: lock ? x.jabatan : g('jabatan'), level: lock ? x.level : g('level'), dept: lock ? x.dept : g('dept'), company: g('company'), atasan: lock ? x.atasan : g('atasan') || null, hp: g('hp') };
       if (!idn.nama || !idn.jabatan) { toast('Isi nama dan jabatan'); return false; }
       const email = u ? null : g('email').toLowerCase();
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Email tidak valid'); return false; }
+      if (email && cekEmail(email)) { toast(cekEmail(email)); return false; }
       if (email && S.karyawan.some(o => o !== k && kd(o).email.toLowerCase() === email)) { toast('Email ini sudah dipakai karyawan lain'); return false; }
       const v = Object.fromEntries(KONTRAK_KEYS.map(n => [n, g(n) || null])), er = krCheck(v);
       if (er) { toast(er); return false; }

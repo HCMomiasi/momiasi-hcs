@@ -34,7 +34,7 @@ cj['ta.js'] = sub(cj['ta.js'], "const id = 'u' + uid()", "const id = crypto.rand
 cj['app.js'] = sub(cj['app.js'], "id: 'u' + uid()", "id: crypto.randomUUID()", 2)
 cj['app.js'] = sub(cj['app.js'], "['login', 'aktivasi', 'layar', 'daftar', 'otp'].includes(p0)", "['login', 'aktivasi', 'layar', 'daftar', 'otp', 'konfirmasi', 'offer'].includes(p0)")
 cj['app.js'] = sub(cj['app.js'], "toast(`Undangan terkirim ke ${email}`)", "toast(`Akun ${email} dibuat · kirim link aktivasi lewat tombol Undangan`)")
-cj['app.js'] = sub(cj['app.js'], "toast(`${n} karyawan diimport, undangan terkirim`)", "toast(`${n} karyawan diimport · kirim link aktivasi lewat tombol Undangan`)")
+cj['app.js'] = sub(cj['app.js'], "toast(`${n} karyawan diimport, undangan terkirim` +", "toast(`${n} karyawan diimport · kirim link aktivasi lewat tombol Undangan` +")
 cj['app.js'] = sub(cj['app.js'], "Sistem membuat akun & mengirim email undangan ke semua karyawan sekaligus.", "Sistem membuat akun semua karyawan sekaligus; link aktivasi dikirim per orang lewat WhatsApp / email.")
 tail = "$('#persona').innerHTML = Object.keys(PERSONA)"
 i = cj['app.js'].index(tail); cj['app.js'] = cj['app.js'][:i]

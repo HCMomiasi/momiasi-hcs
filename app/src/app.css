@@ -184,7 +184,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13.5px}
 .f>label,.f>.lb{font-size:13px;font-weight:550;color:var(--ink-2)}
 .f .hint{font-size:12px;color:var(--muted)}
 .f .err{font-size:12px;color:var(--red)}
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],select,textarea{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:var(--surface);width:100%;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],select,textarea{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:var(--surface);width:100%;min-width:0}
 textarea{height:auto;min-height:76px;padding:8px 10px;resize:vertical;line-height:1.45}
 input:focus,select:focus,textarea:focus{outline:2px solid #9FD3C5;outline-offset:0;border-color:var(--brand)}
 input[readonly]{background:var(--surface-2);color:var(--muted)}
@@ -801,3 +801,18 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .pwt:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .pwt .i{width:18px;height:18px}
 .pwf input::-ms-reveal{display:none}
+/* akun saya */
+.mebtn{display:flex;gap:10px;align-items:center;min-width:0;flex:1;border:0;background:none;padding:4px;margin:-4px;border-radius:8px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.mebtn:hover{background:var(--surface-2)}
+.mebtn:focus-visible{outline:2px solid var(--brand);outline-offset:0}
+.metop{display:none}
+.metop .av{width:28px;height:28px;font-size:11px}
+@media (max-width:860px){.metop{display:inline-flex}}
+.akn{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line-2)}
+.akn .av{width:40px;height:40px;font-size:14px}
+.akn b{display:block;font-weight:600}
+.akn .muted{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akn .btn{margin-left:auto;flex:none}
+.akn-now{padding:9px 12px;border-radius:8px;background:var(--surface-2);font-size:14px;overflow-wrap:anywhere}
+.akn-ganti{border:0;padding:0;margin:4px 0 0;display:flex;flex-direction:column;gap:12px;min-width:0}
+.akn-ganti legend{font-weight:600;font-size:14px;padding:0;margin-bottom:10px}

@@ -19,7 +19,7 @@ function renderShell(cur, title) {
   $('#prefs').innerHTML = prefControls();
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
-  $('#who').innerHTML = `<span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
+  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya"><span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
   const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
@@ -35,6 +35,7 @@ function renderShell(cur, title) {
   const un = S.notifs.filter(n => n.userId === u.id && !n.read).length;
   $('#bellDot').innerHTML = un ? `<span class="dot">${un}</span>` : '';
   $('#persona').value = S.persona;
+  $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
 }
 
 const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
@@ -168,7 +169,32 @@ const T = id => S.trips.find(x => x.id === id);
 const C = id => S.cars.find(x => x.id === id);
 const B = id => S.roomb.find(x => x.id === id);
 
+/* ganti email sendiri (prototype); versi cloud menimpa lewat cloud.js */
+let gantiEmail = async (email, pw) => {
+  const u = me();
+  if (!pw) throw new Error('Masukkan password Anda saat ini');
+  if (S.users.some(x => x.id !== u.id && x.email === email)) throw new Error('Email ini sudah dipakai akun lain');
+  const lama = u.email; u.email = email;
+  notifyHCGA(`${u.nama} mengganti email login dari ${lama} ke ${email}`, '#/pengaturan?tab=karyawan'); save();
+};
 const ACT = {
+  'akun-saya': () => {
+    const u = me();
+    modal('Akun saya', `<div class="akn"><span class="av">${initials(u.nama)}</span><div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
+      <div class="f"><label>Email login sekarang</label><div class="akn-now num" data-noi18n>${esc(u.email)}</div></div>
+      <fieldset class="akn-ganti"><legend>Ganti email login</legend>
+        <div class="f"><label for="aknMail">Email baru</label><input type="email" id="aknMail" name="email" autocomplete="email" placeholder="nama@gmail.com"></div>
+        <div class="f"><label for="aknPw">Password saat ini</label>${pwIn('id="aknPw" name="pw" autocomplete="current-password"')}<span class="hint">Untuk memastikan ini benar-benar Anda. Setelah diganti, masuk berikutnya pakai email baru dengan password yang sama.</span></div>
+        <div id="aknErr"></div></fieldset>`, 'Simpan email baru', fd => {
+      const email = (fd.get('email') || '').trim().toLowerCase(), err = m => { $('#aknErr').innerHTML = m ? `<div class="alert">${esc(m)}</div>` : ''; };
+      if (!email) { err('Isi email baru.'); return false; }
+      if (cekEmail(email)) { err(cekEmail(email)); return false; }
+      if (email === me().email) { err('Email baru sama dengan email sekarang.'); return false; }
+      const btn = $('#modal .mf .btn:last-child'); btn.disabled = true; err('');
+      gantiEmail(email, fd.get('pw') || '').then(() => { closeModal(); rerender(); toast(`Email login diganti ke ${email}`); }, e => { btn.disabled = false; err(e.message); });
+      return false;
+    });
+  },
   'pw-lihat': (d, b) => { const i = b.previousElementSibling, lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; const t = lihat ? 'Sembunyikan password' : 'Lihat password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', lihat); b.setAttribute('aria-label', t); b.title = t; i.focus(); const n = i.value.length; i.setSelectionRange(n, n); },
   mclose: closeModal,
   print: () => IS_ARTIFACT ? toast(NO_FILE_MSG) : window.print(),
@@ -331,11 +357,14 @@ const ACT = {
     }, true);
   },
   'akun-on': d => { user(d.id).akun = 'aktif'; rerender(); toast('Akun diaktifkan kembali'); },
+  'reset-link': d => { const u = user(d.id), link = `${location.href.split('#')[0]}#/aktivasi?u=${u.id}`;
+    sendModal(`Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat halaman Momiasi HCS dengan email ${u.email}.\n\nTim HCGA Momiasi` }]); },
   'invite-view': d => { const u = user(d.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: Akun Momiasi HCS (Human Capital System) Anda</div><p>Halo ${esc(u.nama.split(' ')[0])},</p><p>HCGA sudah membuatkan akun untuk Anda di Momiasi HCS (Human Capital System): tempat mengajukan perjalanan dinas, booking mobil & ruang meeting, pembelian aset, dan layanan HC lainnya.</p><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p><p class="muted" style="font-size:12px">Link berlaku 7 hari.</p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
   'mclose-go': d => { closeModal(); S.loggedIn = false; save(); go(d.href2); },
   'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Posisi (tarif)</label><select name="posisi">${opts(['Staff', 'Lead/Koor', 'Head', 'Driver'])}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
     const nama = fd.get('nama').trim(), email = fd.get('email').trim().toLowerCase();
-    if (!nama || !/^[^@\s]+@[^@\s]+$/.test(email)) { toast('Nama dan email wajib diisi dengan benar'); return false; }
+    if (!nama) { toast('Nama wajib diisi'); return false; }
+    if (cekEmail(email)) { toast(cekEmail(email)); return false; }
     if (S.users.some(u => u.email === email)) { toast('Email sudah terdaftar'); return false; }
     S.users.push({ id: 'u' + uid(), nama, email, jabatan: fd.get('jabatan').trim() || '-', posisi: fd.get('posisi'), dept: fd.get('dept').trim() || '-', atasan: fd.get('atasan') || null, akun: 'undangan', role: fd.get('role') || 'karyawan' });
     rerender(); toast(`Undangan terkirim ke ${email}`);
@@ -348,8 +377,8 @@ const ACT = {
       const head = rows.shift().map(h => h.toLowerCase());
       const ix = k => head.indexOf(k);
       let n = 0;
-      rows.forEach(r => { const email = (r[ix('email')] || '').toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: 'u' + uid(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', posisi: r[ix('posisi')] || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
-      rerender(); toast(`${n} karyawan diimport, undangan terkirim`);
+      const salah = []; rows.forEach(r => { const email = (r[ix('email')] || '').trim().toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; if (cekEmail(email)) { salah.push(email); return; } const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: 'u' + uid(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', posisi: r[ix('posisi')] || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
+      rerender(); toast(`${n} karyawan diimport, undangan terkirim` + (salah.length ? `. ${salah.length} baris dilewati karena email salah ketik: ${salah.slice(0, 3).join(', ')}${salah.length > 3 ? ', …' : ''}` : ''));
     });
   }),
   tpl: () => { if (IS_ARTIFACT) return toast(NO_FILE_MSG); const csv = '\ufeffnama;email;jabatan;posisi;departemen;email_atasan;peran\r\nContoh Nama;contoh.nama@momiasi.id;Content Writer;Staff;Branding;dimas.hakim@momiasi.id;Karyawan\r\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'template-karyawan.csv'; document.body.appendChild(a); a.click(); a.remove(); },
@@ -426,7 +455,7 @@ const FORMS = {
     const g = k => (fd.get(k) || '').trim(), err = m => { $('#formErr').innerHTML = `<div class="alert">${m}</div>`; };
     const email = g('email').toLowerCase();
     if (g('nama').length < 3 || !g('jabatan')) return err('Isi nama lengkap dan jabatan.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Email tidak valid.');
+    if (cekEmail(email)) return err(esc(cekEmail(email)));
     if ((fd.get('p1') || '').length < 8) return err('Password minimal 8 karakter.');
     if (fd.get('p1') !== fd.get('p2')) return err('Password tidak sama.');
     if (S.users.some(u => u.email === email)) return err('Email ini sudah terdaftar.');

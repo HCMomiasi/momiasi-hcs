@@ -199,7 +199,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13.5px}
 .f>label,.f>.lb{font-size:13px;font-weight:550;color:var(--ink-2)}
 .f .hint{font-size:12px;color:var(--muted)}
 .f .err{font-size:12px;color:var(--red)}
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],select,textarea{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:var(--surface);width:100%;min-width:0}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],select,textarea{height:38px;border:1px solid var(--line);border-radius:7px;padding:0 10px;background:var(--surface);width:100%;min-width:0}
 textarea{height:auto;min-height:76px;padding:8px 10px;resize:vertical;line-height:1.45}
 input:focus,select:focus,textarea:focus{outline:2px solid #9FD3C5;outline-offset:0;border-color:var(--brand)}
 input[readonly]{background:var(--surface-2);color:var(--muted)}
@@ -816,6 +816,21 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .pwt:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
 .pwt .i{width:18px;height:18px}
 .pwf input::-ms-reveal{display:none}
+/* akun saya */
+.mebtn{display:flex;gap:10px;align-items:center;min-width:0;flex:1;border:0;background:none;padding:4px;margin:-4px;border-radius:8px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.mebtn:hover{background:var(--surface-2)}
+.mebtn:focus-visible{outline:2px solid var(--brand);outline-offset:0}
+.metop{display:none}
+.metop .av{width:28px;height:28px;font-size:11px}
+@media (max-width:860px){.metop{display:inline-flex}}
+.akn{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line-2)}
+.akn .av{width:40px;height:40px;font-size:14px}
+.akn b{display:block;font-weight:600}
+.akn .muted{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.akn .btn{margin-left:auto;flex:none}
+.akn-now{padding:9px 12px;border-radius:8px;background:var(--surface-2);font-size:14px;overflow-wrap:anywhere}
+.akn-ganti{border:0;padding:0;margin:4px 0 0;display:flex;flex-direction:column;gap:12px;min-width:0}
+.akn-ganti legend{font-weight:600;font-size:14px;padding:0;margin-bottom:10px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -835,6 +850,7 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
       <span class="sp"></span>
       <span id="prefs" class="btns" style="gap:6px;flex-wrap:nowrap"></span>
       <button class="ibtn" data-act="bell" aria-label="Notifikasi"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellDot"></span></button>
+      <button class="ibtn metop" id="meTop" data-act="akun-saya" aria-label="Akun saya" title="Akun saya"></button>
       <div class="npanel" id="npanel"><div class="nh"><b>Notifikasi</b><button class="btn sm ghost" data-act="readall">Tandai dibaca</button></div><div class="nl" id="nlist"></div></div>
     </header>
     <main id="view"></main>
@@ -1190,6 +1206,29 @@ function dueState(s) {
   if (!s) return null;
   const n = daysBetween(TODAY, s);
   return n < 0 ? 'red' : n <= 30 ? 'amber' : null;
+}
+
+/* ===== cek email: tolak format salah & salah ketik umum (gmail.con, gmial.com, …) =====
+   Salinan yang sama ada di supabase/functions/_shared/email.ts — ubah keduanya bersamaan. */
+const EMAIL_DOMAIN = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.id', 'ymail.com', 'hotmail.com', 'outlook.com', 'outlook.co.id', 'live.com', 'icloud.com', 'momiasi.id', 'momiasi.com', 'littlemommies.id'];
+const EMAIL_TLD_SALAH = ['con', 'cmo', 'cm', 'cpm', 'comm', 'coom', 'ocm', 'vom', 'xom', 'om', 'c', 'co.od', 'id.co', 'og', 'ogr', 'nett', 'nte'];
+function jarakEdit(a, b) {
+  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } }
+  return d[b.length];
+}
+/** '' bila email wajar; selain itu pesan kesalahan yang bisa langsung ditampilkan. */
+function cekEmail(raw) {
+  const e = String(raw || '').trim().toLowerCase();
+  if (!e) return 'Email wajib diisi.';
+  if (!/^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e) || /\.\.|^\.|\.@|@-|-\./.test(e)) return 'Format email tidak valid. Contoh: nama@gmail.com';
+  const [lokal, dom] = e.split('@');
+  if (EMAIL_DOMAIN.includes(dom)) return '';
+  const saran = (d => d && `${lokal}@${d}`)(EMAIL_DOMAIN.map(d => [d, jarakEdit(dom, d)]).filter(([d, n]) => n <= 2 && dom.length >= 6 && d.split('.')[0] !== dom).sort((a, b) => a[1] - b[1])[0]?.[0]);
+  if (saran) return `Sepertinya ada salah ketik. Maksud Anda ${saran}?`;
+  const tld = dom.split('.').slice(1).join('.'), akhir = dom.split('.').pop();
+  if (EMAIL_TLD_SALAH.includes(akhir) || EMAIL_TLD_SALAH.includes(tld)) return `Akhiran ".${akhir}" sepertinya salah ketik (misalnya .com). Periksa lagi email Anda.`;
+  return '';
 }
 
 /* ===== charts (HTML/CSS, single brand hue; tooltips via data-tip) ===== */
@@ -2317,7 +2356,7 @@ function vPengaturan(q) {
   if (tab === 'karyawan') {
     const akunPill = a => a === 'aktif' ? '<span class="pill teal">Aktif</span>' : a === 'undangan' ? '<span class="pill amber">Undangan terkirim</span>' : a === 'menunggu' ? '<span class="pill amber">Menunggu persetujuan</span>' : '<span class="pill gray">Nonaktif</span>';
     const nA = S.users.filter(u => u.akun === 'aktif').length, nU = S.users.filter(u => u.akun === 'undangan').length;
-    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th>Posisi</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td><select data-act-change="user-posisi" data-id="${u.id}" style="height:32px;width:auto">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi)}</select></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) + (perluOtp(u) && isSuper() && u.id !== me().id ? `<button class="btn sm ghost" data-act="otp-reset" data-id="${u.id}">Reset OTP</button>` : '') : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
+    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th>Posisi</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td><select data-act-change="user-posisi" data-id="${u.id}" style="height:32px;width:auto">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi)}</select></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) + (perluOtp(u) && isSuper() && u.id !== me().id ? `<button class="btn sm ghost" data-act="otp-reset" data-id="${u.id}">Reset OTP</button>` : '') : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
   }
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
@@ -4424,7 +4463,7 @@ const KR_ACT = {
       const idn = { nama: lock ? x.nama : g('nama'), jabatan: lock ? x.jabatan : g('jabatan'), level: lock ? x.level : g('level'), dept: lock ? x.dept : g('dept'), company: g('company'), atasan: lock ? x.atasan : g('atasan') || null, hp: g('hp') };
       if (!idn.nama || !idn.jabatan) { toast('Isi nama dan jabatan'); return false; }
       const email = u ? null : g('email').toLowerCase();
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Email tidak valid'); return false; }
+      if (email && cekEmail(email)) { toast(cekEmail(email)); return false; }
       if (email && S.karyawan.some(o => o !== k && kd(o).email.toLowerCase() === email)) { toast('Email ini sudah dipakai karyawan lain'); return false; }
       const v = Object.fromEntries(KONTRAK_KEYS.map(n => [n, g(n) || null])), er = krCheck(v);
       if (er) { toast(er); return false; }
@@ -4622,7 +4661,7 @@ function renderShell(cur, title) {
   $('#prefs').innerHTML = prefControls();
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
-  $('#who').innerHTML = `<span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
+  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya"><span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
   const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
@@ -4638,6 +4677,7 @@ function renderShell(cur, title) {
   const un = S.notifs.filter(n => n.userId === u.id && !n.read).length;
   $('#bellDot').innerHTML = un ? `<span class="dot">${un}</span>` : '';
   $('#persona').value = S.persona;
+  $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
 }
 
 const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
@@ -4771,7 +4811,32 @@ const T = id => S.trips.find(x => x.id === id);
 const C = id => S.cars.find(x => x.id === id);
 const B = id => S.roomb.find(x => x.id === id);
 
+/* ganti email sendiri (prototype); versi cloud menimpa lewat cloud.js */
+let gantiEmail = async (email, pw) => {
+  const u = me();
+  if (!pw) throw new Error('Masukkan password Anda saat ini');
+  if (S.users.some(x => x.id !== u.id && x.email === email)) throw new Error('Email ini sudah dipakai akun lain');
+  const lama = u.email; u.email = email;
+  notifyHCGA(`${u.nama} mengganti email login dari ${lama} ke ${email}`, '#/pengaturan?tab=karyawan'); save();
+};
 const ACT = {
+  'akun-saya': () => {
+    const u = me();
+    modal('Akun saya', `<div class="akn"><span class="av">${initials(u.nama)}</span><div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
+      <div class="f"><label>Email login sekarang</label><div class="akn-now num" data-noi18n>${esc(u.email)}</div></div>
+      <fieldset class="akn-ganti"><legend>Ganti email login</legend>
+        <div class="f"><label for="aknMail">Email baru</label><input type="email" id="aknMail" name="email" autocomplete="email" placeholder="nama@gmail.com"></div>
+        <div class="f"><label for="aknPw">Password saat ini</label>${pwIn('id="aknPw" name="pw" autocomplete="current-password"')}<span class="hint">Untuk memastikan ini benar-benar Anda. Setelah diganti, masuk berikutnya pakai email baru dengan password yang sama.</span></div>
+        <div id="aknErr"></div></fieldset>`, 'Simpan email baru', fd => {
+      const email = (fd.get('email') || '').trim().toLowerCase(), err = m => { $('#aknErr').innerHTML = m ? `<div class="alert">${esc(m)}</div>` : ''; };
+      if (!email) { err('Isi email baru.'); return false; }
+      if (cekEmail(email)) { err(cekEmail(email)); return false; }
+      if (email === me().email) { err('Email baru sama dengan email sekarang.'); return false; }
+      const btn = $('#modal .mf .btn:last-child'); btn.disabled = true; err('');
+      gantiEmail(email, fd.get('pw') || '').then(() => { closeModal(); rerender(); toast(`Email login diganti ke ${email}`); }, e => { btn.disabled = false; err(e.message); });
+      return false;
+    });
+  },
   'pw-lihat': (d, b) => { const i = b.previousElementSibling, lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; const t = lihat ? 'Sembunyikan password' : 'Lihat password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', lihat); b.setAttribute('aria-label', t); b.title = t; i.focus(); const n = i.value.length; i.setSelectionRange(n, n); },
   mclose: closeModal,
   print: () => IS_ARTIFACT ? toast(NO_FILE_MSG) : window.print(),
@@ -4934,11 +4999,14 @@ const ACT = {
     }, true);
   },
   'akun-on': d => { user(d.id).akun = 'aktif'; rerender(); toast('Akun diaktifkan kembali'); },
+  'reset-link': d => { const u = user(d.id), link = `${location.href.split('#')[0]}#/aktivasi?u=${u.id}`;
+    sendModal(`Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat halaman Momiasi HCS dengan email ${u.email}.\n\nTim HCGA Momiasi` }]); },
   'invite-view': d => { const u = user(d.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: Akun Momiasi HCS (Human Capital System) Anda</div><p>Halo ${esc(u.nama.split(' ')[0])},</p><p>HCGA sudah membuatkan akun untuk Anda di Momiasi HCS (Human Capital System): tempat mengajukan perjalanan dinas, booking mobil & ruang meeting, pembelian aset, dan layanan HC lainnya.</p><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p><p class="muted" style="font-size:12px">Link berlaku 7 hari.</p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
   'mclose-go': d => { closeModal(); S.loggedIn = false; save(); go(d.href2); },
   'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Posisi (tarif)</label><select name="posisi">${opts(['Staff', 'Lead/Koor', 'Head', 'Driver'])}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
     const nama = fd.get('nama').trim(), email = fd.get('email').trim().toLowerCase();
-    if (!nama || !/^[^@\s]+@[^@\s]+$/.test(email)) { toast('Nama dan email wajib diisi dengan benar'); return false; }
+    if (!nama) { toast('Nama wajib diisi'); return false; }
+    if (cekEmail(email)) { toast(cekEmail(email)); return false; }
     if (S.users.some(u => u.email === email)) { toast('Email sudah terdaftar'); return false; }
     S.users.push({ id: crypto.randomUUID(), nama, email, jabatan: fd.get('jabatan').trim() || '-', posisi: fd.get('posisi'), dept: fd.get('dept').trim() || '-', atasan: fd.get('atasan') || null, akun: 'undangan', role: fd.get('role') || 'karyawan' });
     rerender(); toast(`Akun ${email} dibuat · kirim link aktivasi lewat tombol Undangan`);
@@ -4951,8 +5019,8 @@ const ACT = {
       const head = rows.shift().map(h => h.toLowerCase());
       const ix = k => head.indexOf(k);
       let n = 0;
-      rows.forEach(r => { const email = (r[ix('email')] || '').toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: crypto.randomUUID(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', posisi: r[ix('posisi')] || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
-      rerender(); toast(`${n} karyawan diimport · kirim link aktivasi lewat tombol Undangan`);
+      const salah = []; rows.forEach(r => { const email = (r[ix('email')] || '').trim().toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; if (cekEmail(email)) { salah.push(email); return; } const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: crypto.randomUUID(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', posisi: r[ix('posisi')] || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
+      rerender(); toast(`${n} karyawan diimport · kirim link aktivasi lewat tombol Undangan` + (salah.length ? `. ${salah.length} baris dilewati karena email salah ketik: ${salah.slice(0, 3).join(', ')}${salah.length > 3 ? ', …' : ''}` : ''));
     });
   }),
   tpl: () => { if (IS_ARTIFACT) return toast(NO_FILE_MSG); const csv = '\ufeffnama;email;jabatan;posisi;departemen;email_atasan;peran\r\nContoh Nama;contoh.nama@momiasi.id;Content Writer;Staff;Branding;dimas.hakim@momiasi.id;Karyawan\r\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'template-karyawan.csv'; document.body.appendChild(a); a.click(); a.remove(); },
@@ -5029,7 +5097,7 @@ const FORMS = {
     const g = k => (fd.get(k) || '').trim(), err = m => { $('#formErr').innerHTML = `<div class="alert">${m}</div>`; };
     const email = g('email').toLowerCase();
     if (g('nama').length < 3 || !g('jabatan')) return err('Isi nama lengkap dan jabatan.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Email tidak valid.');
+    if (cekEmail(email)) return err(esc(cekEmail(email)));
     if ((fd.get('p1') || '').length < 8) return err('Password minimal 8 karakter.');
     if (fd.get('p1') !== fd.get('p2')) return err('Password tidak sama.');
     if (S.users.some(u => u.email === email)) return err('Email ini sudah terdaftar.');
@@ -5324,6 +5392,13 @@ hapusData = async (k, id) => {
   if (!data?.length) throw new Error('Data tidak bisa dihapus (hanya Admin HC)');
   S[k] = S[k].filter(x => x.id !== id); delete (SNAP[k] || {})[id];
 };
+gantiEmail = async (email, password) => {
+  if (!password) throw new Error('Masukkan password Anda saat ini');
+  const { data, error } = await sb.functions.invoke('ganti-email', { body: { email, password } });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  await sb.auth.refreshSession();
+  const u = me(); u.email = data.email; if (SNAP.users && SNAP.users[u.id]) SNAP.users[u.id] = JSON.stringify(u);
+};
 async function fn(action, body = {}) {
   const { data, error } = await sb.functions.invoke('admin-user', { body: { action, redirectTo: BASE + '?aktivasi=1', ...body } });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
@@ -5532,6 +5607,7 @@ const FORMS_CLOUD = {
 FORMS_CLOUD.daftar = async (fd, f) => {
   const g = k => (fd.get(k) || '').trim();
   if (g('nama').length < 3 || !g('jabatan')) return authErr('Isi nama lengkap dan jabatan.');
+  if (cekEmail(g('email'))) return authErr(esc(cekEmail(g('email'))));
   if ((fd.get('p1') || '').length < 8) return authErr('Password minimal 8 karakter.');
   if (fd.get('p1') !== fd.get('p2')) return authErr('Password tidak sama.');
   const btn = f.querySelector('button.primary'); btn.disabled = true; authErr('Mengirim…');
@@ -5554,9 +5630,10 @@ const FORMS0 = { ...FORMS }; Object.assign(FORMS, FORMS_CLOUD);
 const ACT0 = { ...ACT };
 Object.assign(ACT, {
   logout: async () => { stopRealtime(); await sb.auth.signOut(); SESSION = null; S = blank(); SNAP = {}; go('#/login'); },
-  forgot: () => modal('Lupa password', '<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut. Jika tidak masuk dalam beberapa menit, minta link reset ke HCGA.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div>', 'Kirim link', fd => {
+  forgot: () => modal('Lupa password', '<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut. Jika tidak masuk dalam beberapa menit, minta link reset ke HCGA.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div><div id="lupaErr"></div>', 'Kirim link', fd => {
     const email = (fd.get('email') || '').trim().toLowerCase(); if (!email) return false;
-    sb.auth.resetPasswordForEmail(email, { redirectTo: BASE + '?aktivasi=1' }).then(({ error }) => toast(error ? (/rate/i.test(error.message) ? 'Terlalu banyak permintaan. Minta link reset ke HCGA.' : error.message) : 'Jika email terdaftar, link reset sudah dikirim'));
+    if (cekEmail(email)) { $('#lupaErr').innerHTML = `<div class="alert">${esc(cekEmail(email))}</div>`; return false; }
+    sb.auth.resetPasswordForEmail(email, { redirectTo: BASE + '?aktivasi=1' }).then(({ error }) => toast(error ? (/rate/i.test(error.message) ? 'Terlalu banyak permintaan. Minta link reset ke HCGA.' : error.message) : 'Jika email terdaftar, link reset dikirim. Tidak masuk dalam 5 menit? Minta link ke HCGA lewat WhatsApp.'));
   }),
   'invite-view': async d => {
     const u = user(d.id); toast('Membuat link…');
@@ -5567,6 +5644,7 @@ Object.assign(ACT, {
       sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: baru ? 'Akun Momiasi HCS Anda' : 'Reset password Momiasi HCS', text }]);
     } catch (e) { toast(e.message); }
   },
+  'reset-link': d => ACT['invite-view'](d),
   'akun-off': d => { const u = user(d.id); modal(`Nonaktifkan akun ${esc(u.nama)}?`, '<p style="margin:0">Karyawan tidak bisa login lagi. Riwayat pengajuannya tetap tersimpan untuk laporan.</p>', 'Nonaktifkan', () => {
     fn('ban', { id: u.id }).then(() => { u.akun = 'nonaktif'; rerender(); toast('Akun dinonaktifkan'); }).catch(e => toast(e.message)); }, true); },
   'akun-on': d => { const u = user(d.id); fn('unban', { id: u.id }).then(() => { u.akun = 'aktif'; rerender(); toast('Akun diaktifkan kembali'); }).catch(e => toast(e.message)); },

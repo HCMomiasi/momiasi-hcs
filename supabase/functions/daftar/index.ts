@@ -3,6 +3,7 @@
 // Email bebas (banyak karyawan memakai Gmail); verifikasi identitas dilakukan HC saat menyetujui.
 // Opsional: settings 'daftarDomain' = ["momiasi.id", ...] untuk membatasi domain.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { cekEmail } from '../_shared/email.ts';
 
 const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
@@ -18,7 +19,7 @@ Deno.serve(async req => {
     const { data: set } = await admin.from('settings').select('data').eq('key', 'daftarDomain').maybeSingle();
     const domains: string[] = Array.isArray(set?.data) ? set.data : [];
     if (nama.length < 3) return out({ error: 'Isi nama lengkap' }, 400);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return out({ error: 'Email tidak valid' }, 400);
+    if (cekEmail(email)) return out({ error: cekEmail(email) }, 400);
     if (domains.length && !domains.includes(email.split('@')[1])) return out({ error: `Gunakan email kantor (${domains.map(d => '@' + d).join(' / ')})` }, 400);
     if (password.length < 8) return out({ error: 'Password minimal 8 karakter' }, 400);
     const { data: exist } = await admin.from('profiles').select('id').eq('data->>email', email).maybeSingle();

@@ -3,6 +3,7 @@
 //       approve / reject (pendaftaran mandiri berstatus 'menunggu'),
 //       ban / unban (nonaktifkan login), mfa-reset (hapus OTP akun yang HP-nya hilang). Pemanggil wajib HCGA aktif; ubah peran & ban hanya Super Admin.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { cekEmail } from '../_shared/email.ts';
 
 const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Content-Type': 'application/json' };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: H });
@@ -30,7 +31,8 @@ Deno.serve(async req => {
 
     if (action === 'create') {
       const p = { ...profile, email: String(profile?.email || '').trim().toLowerCase(), akun: 'undangan' };
-      if (!p.nama || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) return out({ error: 'Nama dan email wajib valid' }, 400);
+      if (!p.nama) return out({ error: 'Nama wajib diisi' }, 400);
+      if (cekEmail(p.email)) return out({ error: cekEmail(p.email) }, 400);
       if (!sup) p.role = 'karyawan';
       const { data, error } = await admin.auth.admin.createUser({ id: p.id, email: p.email, email_confirm: true });
       if (error) return out({ error: /already/i.test(error.message) ? `Email ${p.email} sudah terdaftar` : error.message }, 400);
@@ -40,8 +42,10 @@ Deno.serve(async req => {
       return out({ profile: p, link: await link(p.email) });
     }
     if (action === 'link') {
-      const { data: u } = await admin.from('profiles').select('data').eq('id', id).single();
+      const { data: u } = await admin.from('profiles').select('data, role').eq('id', id).single();
       if (!u) return out({ error: 'Karyawan tidak ditemukan' }, 404);
+      // link reset akun HC hanya dari Super Admin lain (cegah Admin mengambil alih akun Super Admin)
+      if (['admin', 'superadmin'].includes(u.role) && (!sup || id === user.id)) return out({ error: 'Link reset akun HC hanya bisa dibuat oleh Super Admin lain' }, 403);
       return out({ link: await link(u.data.email) });
     }
     if (action === 'approve' || action === 'reject') {
