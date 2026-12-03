@@ -789,7 +789,7 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .otpstep .f{margin-top:10px}
 .otpqr{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
 .otpqr img,.otpqr-ph{width:168px;height:168px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;box-sizing:border-box}
-.otpqr-ph{display:grid;place-items:center;color:#999;font-weight:700;letter-spacing:.2em}
+.otpqr-ph{display:grid;place-items:center;color:#999;font-size:13px;text-align:center}
 .otpqr>div{flex:1;min-width:160px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
 .otpsec{font-size:13px;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;user-select:all}
 .otpk{font-size:24px!important;letter-spacing:.35em;text-align:center;height:52px!important}
