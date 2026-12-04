@@ -210,8 +210,9 @@ function seed() {
   return {
     v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
     rooms: [
-      { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard' },
-      { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard' }
+      { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
+      { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
+      { id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' }
     ],
     rateA: {
       Head: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
@@ -237,11 +238,19 @@ const KEY = 'momiasi-ga-proto';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || S.v !== 12) S = seed();
+if (!S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */
 const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', dept: '' };
 const room = id => S.rooms.find(r => r.id === id);
+/* lokasi kantor ruang meeting; ruang tanpa lokasi = Head Office */
+const LOKASI = { ho: 'Head Office', kopo: 'Kopo' };
+const lokRoom = r => r.lok || 'ho';
+const roomsDi = lok => S.rooms.filter(r => lokRoom(r) === lok);
+let lokRuang = () => { try { const v = localStorage.getItem('momiasi-lok-ruang'); return LOKASI[v] ? v : 'ho'; } catch (e) { return 'ho'; } };
+const lokSimpan = v => { try { localStorage.setItem('momiasi-lok-ruang', v); } catch (e) {} };
+const fasTxt = r => r.fas ? ` · ${esc(r.fas)}` : '';
 const veh = id => S.vehicles.find(v => v.id === id);
 const me = () => user(S.meId || PERSONA[S.persona]);
 const isHCGA = () => S.persona === 'admin' || S.persona === 'superadmin';

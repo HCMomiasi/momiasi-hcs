@@ -815,3 +815,12 @@ fieldset.fs{min-width:0}
 /* dinas: konfirmasi pengembalian dana */
 .act.kmb{align-items:stretch;flex-wrap:wrap}
 .choice.row2{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:10px}
+/* ruang meeting: pilih lokasi kantor */
+.lokbar{display:flex;align-items:center;gap:12px;margin:0 0 14px;flex-wrap:wrap}
+.lokbar>.muted{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.lokseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);gap:3px}
+.lokseg a{display:flex;flex-direction:column;padding:6px 16px;border-radius:7px;color:var(--ink);text-decoration:none;font-weight:600;line-height:1.25;min-width:120px}
+.lokseg a small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.lokseg a:hover{background:var(--bg)}
+.lokseg a.on{background:var(--brand-soft);color:var(--brand-ink)}
+.lokseg a.on small{color:var(--brand-ink);opacity:.8}
