@@ -295,8 +295,9 @@ function caItemsOf(t) { return t.caItems && t.caItems.length ? t.caItems : [{ je
    Pengaju = PIC. peserta = karyawan lain yang ikut (id akun).
    Kat. A (luar kota): uang saku tiap orang sesuai posisinya, dicairkan dulu ke PIC (CA).
    Kat. B (ops visit): reimburse setelah kunjungan sesuai struk, maks. tarif.
-     Bensin dihitung per kendaraan, makan per orang (bila dipilih "bensin + makan"). */
-const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan' };
+     Klaim dipilih per orang: bensin saja, bensin + makan, atau makan saja (membonceng). */
+const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan', makan: 'Makan saja' };
+const klaimOf = (t, id) => t.klaim?.[id] || t.reimb || 'bensin';   // t.reimb: data lama (satu pilihan untuk semua)
 const tripOrang = t => [t.userId, ...(t.peserta || []).filter(x => x !== t.userId)];
 const ikutDinas = (t, id) => (t.peserta || []).includes(id);
 function rombongan(t) {
@@ -305,9 +306,11 @@ function rombongan(t) {
     const rows = ids.map(id => { const u = user(id), pos = u.posisi === 'Driver' || !S.rateA[u.posisi] ? 'Staff' : u.posisi, per = S.rateA[pos][t.wilayah] || 0; return { id, nama: u.nama, posisi: pos, per, total: per * days }; });
     return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
   }
-  const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0], kend = Math.max(1, +t.kendaraan || 1);
-  const bensin = b.transport * days * kend, makan = t.reimb === 'bensin+makan' ? b.lunch * days * ids.length : 0;
-  return { days, n: ids.length, b, kend, bensin, makan, max: bensin + makan, rows: ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })) };
+  const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
+  const rows = ids.map(id => { const k = klaimOf(t, id), bn = k.includes('bensin') ? b.transport * days : 0, mk = k.includes('makan') ? b.lunch * days : 0;
+    return { id, nama: user(id).nama, posisi: user(id).posisi, klaim: k, bensin: bn, makan: mk, total: bn + mk }; });
+  const sum = k => rows.reduce((a, r) => a + r[k], 0), nB = rows.filter(r => r.klaim.includes('bensin')).length, nM = rows.filter(r => r.klaim.includes('makan')).length;
+  return { days, n: ids.length, b, nB, nM, bensin: sum('bensin'), makan: sum('makan'), max: sum('total'), rows };
 }
 /* hasil reimburse kat. B: total struk per jenis vs batas */
 function reimbHitung(t) {

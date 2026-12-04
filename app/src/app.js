@@ -481,7 +481,8 @@ const FORMS = {
     if (!t.berangkat || !t.pulang || t.pulang < t.berangkat) err.push('Periksa tanggal berangkat dan kembali.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = me().id; }
-    else { delete t.reimb; delete t.kendaraan; }
+    else { delete t.klaim; }
+    if (t.kategori === 'B') { delete t.reimb; delete t.kendaraan; t.klaim = Object.fromEntries(tripOrang(t).map(id => [id, klaimOf(t, id)])); }
     t.peserta = t.peserta.filter(x => x !== me().id);
     if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
