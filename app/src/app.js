@@ -210,7 +210,7 @@ const ACT = {
 
   'trip-approve': d => {
     const t = T(d.id);
-    modal('Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse maks. ${rp(rombongan(t).max)}` : `CA ${rp(t.ca)}`}</p>${noteField('Catatan')}`, 'Setujui', fd => {
+    modal('Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${noteField('Catatan')}`, 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { t.status = 'siap'; notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Setelah kunjungan, ajukan reimburse dengan struk.`, `#/dinas/${t.id}`); }
@@ -233,6 +233,7 @@ const ACT = {
     const t = T(d.id);
     modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan akan ditarik dan tidak diproses lagi.</p>', 'Batalkan pengajuan', () => { t.status = 'dibatalkan'; addLog(t, 'Membatalkan'); rerender(); toast('Pengajuan dibatalkan'); }, true);
   },
+  'bukti-del': (d, el) => { const f = el.closest('form'), m = JSON.parse(f.elements.bukti.value || '{}'); (m[d.id] || []).splice(+d.i, 1); f.elements.bukti.value = JSON.stringify(m); liveDinas(f); },
   'pes-del': (d, el) => { const f = el.closest('form'); f.elements.peserta.value = f.elements.peserta.value.split(',').filter(x => x && x !== d.id).join(','); liveDinas(f); },
   'settle-open': d => { $('#settleSlot').innerHTML = settleForm(T(d.id)); liveSettle($('#settleForm')); $('#settleSlot').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'settle-close': () => { $('#settleSlot').innerHTML = ''; },
@@ -479,10 +480,17 @@ const FORMS = {
     if (t.kategori === 'A' && t.wilayah === 'intl' && !t.negara) err.push('Negara tujuan wajib diisi untuk perjalanan internasional.');
     if (!t.keperluan) err.push('Maksud perjalanan wajib diisi.');
     if (!t.berangkat || !t.pulang || t.pulang < t.berangkat) err.push('Periksa tanggal berangkat dan kembali.');
+    else if (t.kategori === 'B') rombongan(t).rows.forEach(r => { const n = t.nom?.[r.id] || {};
+      if (n.bensin > r.bensin) err.push(`Bensin ${esc(r.nama)} melebihi batas ${rp(r.bensin)}.`);
+      if (n.makan > r.makan) err.push(`Makan ${esc(r.nama)} melebihi batas ${rp(r.makan)}.`); });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = me().id; }
     else { delete t.klaim; }
-    if (t.kategori === 'B') { delete t.reimb; delete t.kendaraan; t.klaim = Object.fromEntries(tripOrang(t).map(id => [id, klaimOf(t, id)])); }
+    if (t.kategori === 'B') { delete t.reimb; delete t.kendaraan; const ids = tripOrang(t);
+      t.klaim = Object.fromEntries(ids.map(id => [id, klaimOf(t, id)]));
+      const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([id, v]) => ids.includes(id) && (Array.isArray(v) ? v.length : Object.keys(v).length)));
+      t.nom = pick(t.nom); t.bukti = pick(t.bukti); }
+    else { delete t.nom; delete t.bukti; }
     t.peserta = t.peserta.filter(x => x !== me().id);
     if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
@@ -515,7 +523,7 @@ const FORMS = {
     if (!rows.length) { toast('Tambahkan minimal satu baris'); return; }
     if (B) {
       if (rows.some(x => !x.nominal)) { toast('Isi nominal tiap struk'); return; }
-      if (rows.some(x => !x.bukti)) { toast('Lampirkan foto struk di setiap baris'); return; }
+      if (rows.some(x => !x.bukti)) { toast('Lampirkan struk (foto/PDF) di setiap baris'); return; }
       rows.forEach(x => { if (!x.ket) x.ket = x.j === 'makan' ? 'Makan' : 'Bensin'; });
     } else if (rows.some(x => !x.ket)) { toast('Lengkapi keterangan tiap baris'); return; }
     t.settlement = { at: Date.now(), items: rows }; t.status = 'settlement';

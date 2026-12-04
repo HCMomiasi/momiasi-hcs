@@ -294,7 +294,7 @@ function vDinasForm() {
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Peserta</div>
         <p class="muted" style="margin:0 0 12px;font-size:13px">Anda tercatat sebagai PIC. Pergi bersama rekan? Tambahkan nama mereka di sini, jadi cukup Anda yang mengajukan. <span data-show="A">Uang saku tiap orang dihitung otomatis sesuai posisinya.</span><span data-show="B">Pilih klaim tiap orang: bensin saja, bensin + makan, atau makan saja (bila membonceng).</span></p>
-        <input type="hidden" name="peserta" value="">
+        <input type="hidden" name="peserta" value=""><input type="hidden" name="bukti" value="{}">
         <div id="pesTbl"></div>
         <div class="fgrid" style="margin-top:12px">
           <div class="f"><label for="pesertaAdd">Tambah peserta</label><select id="pesertaAdd" data-noi18n></select></div>
@@ -354,10 +354,19 @@ function tripFromForm(f) {
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
     lokasi: { alamat: g('alamat').trim(), lat: isNaN(lat) ? null : lat, lng: isNaN(lng) ? null : lng },
     caPic: g('caPic'), caItems, ca: caItems.reduce((a, x) => a + x.nominal, 0),
-    peserta: g('peserta').split(',').filter(Boolean), klaim: Object.fromEntries([...f.querySelectorAll('#pesTbl select[data-klaim]')].map(s => [s.dataset.klaim, s.value]))
+    peserta: g('peserta').split(',').filter(Boolean), klaim: Object.fromEntries([...f.querySelectorAll('#pesTbl select[data-klaim]')].map(s => [s.dataset.klaim, s.value])),
+    nom: [...f.querySelectorAll('#pesTbl input[data-nom]')].reduce((o, i) => { if (i.value !== '') (o[i.dataset.nom] = o[i.dataset.nom] || {})[i.dataset.j] = Math.max(0, +i.value || 0); return o; }, {}),
+    bukti: JSON.parse(g('bukti') || '{}')
   };
 }
 
+const pesBFoot = rb => `<tfoot><tr><td colspan="2">Total · ${rb.n} orang × ${rb.days} hari<span class="s">maks. ${rp(rb.max)}</span></td><td class="r num">${rp(rb.ajuB)}</td><td class="r num">${rp(rb.ajuM)}</td><td class="r num">${rp(rb.aju)}</td><td></td></tr></tfoot>`;
+function pesBHtml(t, rows, rb, nama, del, klaimSel) {
+  const cell = (r, j, cap) => cap ? `<input type="number" class="nomi" data-nom="${r.id}" data-j="${j}" min="0" max="${cap}" step="1000" placeholder="${cap}" value="${t.nom?.[r.id]?.[j] ?? ''}" aria-label="Nominal ${j} ${esc(r.nama)}"><span class="s">maks. ${rp(cap)}</span>` : '<span class="faint">–</span>';
+  const bukti = r => `<div class="bkt">${(t.bukti?.[r.id] || []).map((n, i) => `<span class="file">${ic('file')}${esc(n)}<button type="button" class="ibtn" data-act="bukti-del" data-id="${r.id}" data-i="${i}" aria-label="Hapus ${esc(n)}" title="Hapus">${ic('x')}</button></span>`).join('')}<label class="btn sm" title="Lampirkan foto atau PDF struk">${ic('plus')} Bukti<input type="file" data-bukti="${r.id}" accept="image/*,application/pdf" multiple hidden></label></div>`;
+  return `<div class="tw"><table class="t pes pesb"><thead><tr><th>Nama</th><th>Klaim</th><th class="r">Bensin (Rp)</th><th class="r">Makan (Rp)</th><th class="r">Diajukan</th><th>Bukti <span class="s">foto/PDF</span></th></tr></thead><tbody>${rows.map(r => `<tr><td>${nama(r)}<span class="s">${esc(r.posisi)}${r.id === me().id ? '' : ` · <a href="#" class="link" data-act="pes-del" data-id="${r.id}">Hapus</a>`}</span></td><td>${klaimSel(r)}</td><td class="r">${rb ? cell(r, 'bensin', r.bensin) : '–'}</td><td class="r">${rb ? cell(r, 'makan', r.makan) : '–'}</td><td class="r num"><b data-aju="${r.id}">${rb ? rp(r.aju) : '–'}</b></td><td>${bukti(r)}</td></tr>`).join('')}</tbody>${rb ? pesBFoot(rb) : ''}</table></div>
+    <p class="hint" style="margin:8px 0 0">Kosongkan nominal bila sama dengan batas maksimal. Bukti boleh dilampirkan sekarang atau nanti saat mengajukan reimburse.</p>`;
+}
 function pesertaRender(f, t, rb) {
   const isA = t.kategori === 'A', ids = tripOrang(t), me0 = me().id;
   const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })));
@@ -365,11 +374,26 @@ function pesertaRender(f, t, rb) {
   const nama = r => `${esc(r.nama)}${r.id === me0 ? ' <span class="pill gray">PIC</span>' : ''}`;
   const klaimSel = r => `<select data-klaim="${r.id}" aria-label="Klaim ${esc(r.nama)}" style="height:32px;width:auto">${opts(Object.entries(REIMB), klaimOf(t, r.id))}</select>`;
   const nol = v => v ? rp(v) : '<span class="faint">–</span>';
+  // ketik nominal: cukup perbarui angka supaya kolom yang sedang diketik tidak hilang fokus
+  const sig = JSON.stringify([t.kategori, ids, t.klaim, t.bukti, t.rateB, rb && rb.days]);
+  if (!isA && rb && f.dataset.pesSig === sig) {
+    rb.rows.forEach(r => { const c = f.querySelector(`[data-aju="${r.id}"]`); if (c) c.textContent = rp(r.aju); });
+    const ft = f.querySelector('#pesTbl tfoot'); if (ft) ft.outerHTML = pesBFoot(rb);
+    return;
+  }
+  f.dataset.pesSig = sig;
   $('#pesTbl').innerHTML = isA ? `<div class="tw"><table class="t pes"><thead><tr><th>Nama</th><th>Posisi</th><th class="r">Uang saku / hari</th><th class="r">Subtotal</th><th style="width:40px"></th></tr></thead><tbody>${rows.map(r => `<tr><td>${nama(r)}</td><td>${esc(r.posisi)}</td><td class="r num">${rp(r.per || 0)}</td><td class="r num">${rp(r.total || 0)}</td><td>${del(r)}</td></tr>`).join('')}</tbody>${rb && rb.n > 1 ? `<tfoot><tr><td colspan="3">Total uang saku · ${rb.n} orang × ${rb.days} hari</td><td class="r num">${rp(rb.total)}</td><td></td></tr></tfoot>` : ''}</table></div>`
-    : `<div class="tw"><table class="t pes"><thead><tr><th>Nama</th><th class="hide-sm">Posisi</th><th>Klaim</th><th class="r hide-sm">Bensin maks.</th><th class="r hide-sm">Makan maks.</th><th class="r">Total maks.</th><th style="width:40px"></th></tr></thead><tbody>${rows.map(r => `<tr><td>${nama(r)}</td><td class="hide-sm">${esc(r.posisi)}</td><td>${klaimSel(r)}</td><td class="r num hide-sm">${rb ? nol(r.bensin) : '–'}</td><td class="r num hide-sm">${rb ? nol(r.makan) : '–'}</td><td class="r num"><b>${rb ? rp(r.total) : '–'}</b></td><td>${del(r)}</td></tr>`).join('')}</tbody>${rb ? `<tfoot><tr><td colspan="3"><span class="hide-sm">Total · </span>${rb.n} orang × ${rb.days} hari</td><td class="r num hide-sm">${rp(rb.bensin)}</td><td class="r num hide-sm">${rp(rb.makan)}</td><td class="r num">${rp(rb.max)}</td><td></td></tr></tfoot>` : ''}</table></div>`;
+    : pesBHtml(t, rows, rb, nama, del, klaimSel);
   const sel = f.querySelector('#pesertaAdd');
   sel.innerHTML = `<option value="">Pilih karyawan…</option>` + S.users.filter(x => x.akun !== 'nonaktif' && x.akun !== 'menunggu' && x.posisi !== 'Driver' && !ids.includes(x.id)).sort((p, q) => p.nama.localeCompare(q.nama)).map(x => `<option value="${x.id}">${esc(x.nama)} · ${esc(x.posisi)}${x.dept && x.dept !== '-' ? ' · ' + esc(x.dept) : ''}</option>`).join('');
 }
+document.addEventListener('change', e => {
+  const i = e.target; if (!i.matches || !i.matches('#pesTbl input[type=file][data-bukti]') || !i.files.length) return;
+  const f = i.form, h = f.elements.bukti, m = JSON.parse(h.value || '{}');
+  if ([...i.files].some(x => x.size > 10 * 1024 * 1024)) return;
+  m[i.dataset.bukti] = [...(m[i.dataset.bukti] || []), ...[...i.files].map(x => x.name)]; h.value = JSON.stringify(m);
+  setTimeout(() => liveDinas(f), 0);
+});
 function liveDinas(f, e) {
   let t = tripFromForm(f);
   const nm = e && e.target.name;
@@ -414,7 +438,8 @@ function liveDinas(f, e) {
       if (rb.nB) s += kv(`Bensin maks. <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.nB} orang</small>`, rp(rb.bensin));
       if (rb.nM) s += kv(`Makan maks. <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.nM} orang</small>`, rp(rb.makan));
       if (rb.nM && !rb.b.lunch) s += `<div class="alert" style="margin:6px 0">Tarif makan untuk kendaraan ${esc(rb.b.kendaraan)} masih Rp 0 di tabel tarif, jadi makan tidak diganti. HC bisa mengubahnya di Pengaturan → Tarif & kebijakan.</div>`;
-      s += kv('Reimburse maksimal', rp(rb.max), 'total');
+      s += kv('Reimburse maksimal', rp(rb.max));
+      s += kv('Nominal diajukan', rp(rb.aju), 'total');
       s += `<p class="muted" style="font-size:12px;margin:6px 0 0">Dibayar setelah kunjungan sesuai struk. Struk di atas batas hanya diganti sampai batas.</p>`;
     } else {
       s += kv('Jumlah hari', `${a.days} hari`);
@@ -512,7 +537,7 @@ function tripAction(t) {
   if (t.kategori === 'B' && t.userId === m.id && t.status === 'siap') {
     const rb = rombongan(t);
     if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${[rb.nB && 'bensin', rb.nM && 'makan'].filter(Boolean).join(' & ')}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns"><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
-    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan foto struk. Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan struk (foto atau PDF). Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
   }
   if ((t.userId === m.id || t.caPic === m.id) && t.status === 'siap') {
     if (st === 'siap') return `<div class="act"><div><b>Siap berangkat ${relDay(t.berangkat).toLowerCase()}</b><p>Tiket & CA sudah siap. Settlement bisa diajukan setelah perjalanan selesai.</p></div><div class="btns"><a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
@@ -534,9 +559,11 @@ function tripAction(t) {
 
 function settleForm(t) {
   if (t.kategori === 'B') {
-    const rb = rombongan(t), items = t.settlement?.items?.length ? t.settlement.items : [...(rb.nB ? ['bensin'] : []), ...(rb.nM ? ['makan'] : [])].map(j => ({ j, ket: '', nominal: '', bukti: '' }));
+    const rb = rombongan(t), items = t.settlement?.items?.length ? t.settlement.items
+      : t.nom || t.bukti ? rb.rows.flatMap(r => [['bensin', r.ajuB, r.bensin], ['makan', r.ajuM, r.makan]].filter(([, v, cap]) => cap && v).map(([j, v], k) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti[k] || r.bukti[0] || '' })))   // dari nominal & bukti saat pengajuan
+      : [...(rb.nB ? ['bensin'] : []), ...(rb.nM ? ['makan'] : [])].map(j => ({ j, ket: '', nominal: '', bukti: '' }));
     return `<form class="card" data-form="settle" data-id="${t.id}" data-live="settle" data-b="1" id="settleForm"><div class="card-h"><h2>Reimburse</h2><span class="sub">Maksimal <b class="num">${rp(rb.max)}</b></span></div>
-    <div class="tw"><table class="t"><thead><tr><th style="width:130px">Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th>Foto struk</th><th></th></tr></thead><tbody id="sRows">${items.map(x => settleRowHtml(x, t)).join('')}</tbody></table></div>
+    <div class="tw"><table class="t"><thead><tr><th style="width:130px">Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th>Struk (foto/PDF)</th><th></th></tr></thead><tbody id="sRows">${items.map(x => settleRowHtml(x, t)).join('')}</tbody></table></div>
     <div class="card-b"><button type="button" class="btn sm" data-act="settle-add">${ic('plus')} Tambah struk</button>
       <div style="max-width:380px;margin-left:auto" id="sSum"></div>
       <div class="form-foot"><button type="button" class="btn" data-act="settle-close">Batal</button><button class="btn primary">Kirim ke HCGA</button></div>
@@ -554,7 +581,7 @@ function settleForm(t) {
 const jenisReimb = t => { const r = rombongan(t); return { ...(r.nB ? { bensin: 'Bensin' } : {}), ...(r.nM ? { makan: 'Makan' } : {}) }; };
 function settleRowHtml(x, t) {
   const B = t && t.kategori === 'B';
-  return `<tr>${B ? `<td><select name="j" style="height:32px">${opts(Object.entries(jenisReimb(t)), x.j || Object.keys(jenisReimb(t))[0])}</select></td>` : ''}<td><input class="l" name="ket" value="${esc(x.ket)}" placeholder="${B ? 'mis. Pertamax SPBU Pasteur' : 'mis. Taksi bandara'}"></td><td><input name="nominal" type="number" min="0" step="1000" value="${x.nominal || ''}"></td><td><input type="file" name="bukti" style="border:0;padding:0;height:auto;text-align:left;min-width:160px">${x.bukti ? `<span class="s">${esc(x.bukti)}</span>` : ''}</td><td><button type="button" class="ibtn" data-act="settle-del" title="Hapus baris">${ic('x')}</button></td></tr>`;
+  return `<tr>${B ? `<td><select name="j" style="height:32px">${opts(Object.entries(jenisReimb(t)), x.j || Object.keys(jenisReimb(t))[0])}</select></td>` : ''}<td><input class="l" name="ket" value="${esc(x.ket)}" placeholder="${B ? 'mis. Pertamax SPBU Pasteur' : 'mis. Taksi bandara'}"></td><td><input name="nominal" type="number" min="0" step="1000" value="${x.nominal || ''}"></td><td><input type="file" name="bukti" accept="image/*,application/pdf" style="border:0;padding:0;height:auto;text-align:left;min-width:160px">${x.bukti ? `<span class="s">${esc(x.bukti)}</span>` : ''}</td><td><button type="button" class="ibtn" data-act="settle-del" title="Hapus baris">${ic('x')}</button></td></tr>`;
 }
 function liveSettle(f) {
   const t = S.trips.find(x => x.id === f.dataset.id);
@@ -589,8 +616,9 @@ function vDinasDetail(id) {
     <dt>Tanggal</dt><dd>${fd(t.berangkat)} – ${fd(t.pulang)} · ${a.days} hari</dd>
     ${t.kategori === 'A' ? `<dt>Transportasi</dt><dd>${esc(t.moda)}${k ? ` · ${k} <span class="muted">(${ZONA[t.zona]})</span>` : ''}</dd><dt>Hotel</dt><dd>${t.hotel ? `${nights(t)} malam · check-in ${fds(hotelIn(t))}, check-out ${fds(addDays(hotelIn(t), nights(t)))}${t.hotelInfo?.note ? `<br><span class="muted">${esc(t.hotelInfo.note)}</span>` : ''}` : 'Tidak perlu'}</dd>` : `<dt>Kendaraan</dt><dd>${esc(a.b.kendaraan)}</dd>${t.peserta?.length ? '' : `<dt>Reimburse</dt><dd>${REIMB[klaimOf(t, t.userId)]}</dd>`}`}
     <dt>Maksud</dt><dd>${esc(t.keperluan)}</dd></dl></div>`);
-  if (t.peserta?.length && t.kategori === 'B') { const rb = rombongan(t), nol = v => v ? rp(v) : '<span class="faint">–</span>';
-    h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th class="hide-sm">Posisi</th><th>Klaim</th><th class="r hide-sm">Bensin maks.</th><th class="r hide-sm">Makan maks.</th><th class="r">Total maks.</th></tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td class="hide-sm">${esc(r.posisi)}</td><td>${REIMB[r.klaim]}</td><td class="r num hide-sm">${nol(r.bensin)}</td><td class="r num hide-sm">${nol(r.makan)}</td><td class="r num"><b>${rp(r.total)}</b></td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">Total · ${rb.days} hari</td><td class="r num hide-sm">${rp(rb.bensin)}</td><td class="r num hide-sm">${rp(rb.makan)}</td><td class="r num">${rp(rb.max)}</td></tr></tfoot></table></div>`); }
+  if (t.kategori === 'B') { const rb = rombongan(t), nol = v => v ? rp(v) : '<span class="faint">–</span>';
+    const dua = (v, cap) => cap ? `${rp(v)}${v < cap ? `<span class="s">maks. ${rp(cap)}</span>` : ''}` : '<span class="faint">–</span>';
+    h += card(t.peserta?.length ? `Peserta · ${rb.n} orang` : 'Rincian reimburse', `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Klaim</th><th class="r hide-sm">Bensin</th><th class="r hide-sm">Makan</th><th class="r">Diajukan</th><th class="hide-sm">Bukti</th></tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}<span class="s">${esc(r.posisi)}</span></td><td>${REIMB[r.klaim]}</td><td class="r num hide-sm">${dua(r.ajuB, r.bensin)}</td><td class="r num hide-sm">${dua(r.ajuM, r.makan)}</td><td class="r num"><b>${rp(r.aju)}</b></td><td class="hide-sm">${r.bukti.length ? `<div class="files">${r.bukti.map(n => fileChip(n, t.userId)).join(' ')}</div>` : '<span class="faint">Menyusul</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total · ${rb.days} hari<span class="s">maks. ${rp(rb.max)}</span></td><td class="r num hide-sm">${rp(rb.ajuB)}</td><td class="r num hide-sm">${rp(rb.ajuM)}</td><td class="r num">${rp(rb.aju)}</td><td class="hide-sm"></td></tr></tfoot></table></div>`); }
   else if (t.peserta?.length) { const rb = rombongan(t);
     h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Posisi</th>${t.kategori === 'A' ? '<th class="r">Uang saku</th>' : ''}</tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${t.kategori === 'A' ? `<td class="r num">${rp(r.per)} × ${rb.days} = ${rp(r.total)}</td>` : ''}</tr>`).join('')}</tbody>${t.kategori === 'A' ? `<tfoot><tr><td colspan="2">Total uang saku</td><td class="r num">${rp(rb.total)}</td></tr></tfoot>` : ''}</table></div>`); }
   h += lokasiCard(t);

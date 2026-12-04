@@ -307,10 +307,12 @@ function rombongan(t) {
     return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
   }
   const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
-  const rows = ids.map(id => { const k = klaimOf(t, id), bn = k.includes('bensin') ? b.transport * days : 0, mk = k.includes('makan') ? b.lunch * days : 0;
-    return { id, nama: user(id).nama, posisi: user(id).posisi, klaim: k, bensin: bn, makan: mk, total: bn + mk }; });
+  // nominal diajukan per orang (t.nom) boleh lebih kecil dari batas; kosong = sebesar batas
+  const aju = (id, j, cap) => { const v = t.nom?.[id]?.[j]; return v == null || v === '' ? cap : Math.min(Math.max(0, +v || 0), cap); };
+  const rows = ids.map(id => { const k = klaimOf(t, id), bn = k.includes('bensin') ? b.transport * days : 0, mk = k.includes('makan') ? b.lunch * days : 0, ab = aju(id, 'bensin', bn), am = aju(id, 'makan', mk);
+    return { id, nama: user(id).nama, posisi: user(id).posisi, klaim: k, bensin: bn, makan: mk, total: bn + mk, ajuB: ab, ajuM: am, aju: ab + am, bukti: t.bukti?.[id] || [] }; });
   const sum = k => rows.reduce((a, r) => a + r[k], 0), nB = rows.filter(r => r.klaim.includes('bensin')).length, nM = rows.filter(r => r.klaim.includes('makan')).length;
-  return { days, n: ids.length, b, nB, nM, bensin: sum('bensin'), makan: sum('makan'), max: sum('total'), rows };
+  return { days, n: ids.length, b, nB, nM, bensin: sum('bensin'), makan: sum('makan'), max: sum('total'), ajuB: sum('ajuB'), ajuM: sum('ajuM'), aju: sum('aju'), rows };
 }
 /* hasil reimburse kat. B: total struk per jenis vs batas */
 function reimbHitung(t) {

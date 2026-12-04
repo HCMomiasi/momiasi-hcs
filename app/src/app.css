@@ -801,3 +801,14 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .akn-now{padding:9px 12px;border-radius:8px;background:var(--surface-2);font-size:14px;overflow-wrap:anywhere}
 .akn-ganti{border:0;padding:0;margin:4px 0 0;display:flex;flex-direction:column;gap:12px;min-width:0}
 .akn-ganti legend{font-weight:600;font-size:14px;padding:0;margin-bottom:10px}
+
+/* dinas ops visit: nominal & bukti per peserta */
+.pesb input.nomi{width:88px;height:32px;text-align:right;margin-left:auto;display:block}
+.pesb td .s{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.bkt{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+fieldset.fs{min-width:0}
+.pesb select{max-width:136px}
+.bkt .file{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bkt .file .ibtn{width:20px;height:20px;margin-left:2px}
+.bkt label.btn{cursor:pointer}
+.pesb th,.pesb td{padding-left:8px;padding-right:8px}
