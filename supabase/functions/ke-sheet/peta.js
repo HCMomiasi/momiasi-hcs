@@ -5,7 +5,7 @@ const T = (h, f) => [h, 't', f], N = (h, f) => [h, 'n', f], D = (h, f) => [h, 'd
 const WIL = { jabo: 'Jabodetabek', prov: 'Antar provinsi', pulau: 'Luar pulau', intl: 'Internasional' };
 const KONS = { snack: 'Snack & minum', makan: 'Makan siang', malam: 'Makan malam / lembur', lain: 'Lainnya' };
 const ST = { menunggu_atasan: 'Menunggu atasan', menunggu_hcga: 'Menunggu HCGA', menunggu_direktur: 'Menunggu Direktur', menunggu_hcm: 'Menunggu HC Manager', menunggu_ta: 'Menunggu TA', menunggu_driver: 'Menunggu driver',
-  pemesanan: 'Pemesanan tiket & CA', siap: 'Disetujui, CA & tiket siap', settlement: 'Verifikasi settlement', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan', dijadwalkan: 'Dijadwalkan', berjalan: 'Berjalan',
+  pemesanan: 'Pemesanan tiket & CA', siap: 'Disetujui, CA & tiket siap', settlement: 'Verifikasi settlement', pengembalian: 'Konfirmasi pengembalian dana', cek_kembali: 'Verifikasi pengembalian', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan', dijadwalkan: 'Dijadwalkan', berjalan: 'Berjalan',
   disetujui: 'Disetujui', proses_beli: 'Proses pembelian', dipesan: 'Dipesan', diterima: 'Diterima GA', diserahkan: 'Diserahkan ke karyawan', mencari: 'Dalam pencarian', terpenuhi: 'Terpenuhi', terlaksana: 'Pasca training' };
 const STAGE = { hr: 'Interview HR', user: 'Interview user', tes: 'Tes skill', offering: 'Offering', bergabung: 'Bergabung', ditolak: 'Ditolak', mundur: 'Mengundurkan diri' };
 const INV = { terkirim: 'menunggu konfirmasi', hadir: 'hadir', jadwal_ulang: 'minta jadwal ulang', tolak: 'tidak bersedia' };
