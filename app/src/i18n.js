@@ -52,6 +52,6 @@ function applyLang() { document.documentElement.lang = LANG; applyDateWords(); }
 const THEME_NEXT = { system: 'light', light: 'dark', dark: 'system' };
 const THEME_LABEL = { system: ['Tema: ikuti sistem', 'Theme: system'], light: ['Tema: terang', 'Theme: light'], dark: ['Tema: gelap', 'Theme: dark'] };
 function prefControls() {
-  return `<button class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
+  return `<button type="button" class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button type="button" class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
 }
 applyTheme(); applyLang();

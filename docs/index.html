@@ -776,8 +776,6 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .apok{color:var(--brand);font-weight:600}.apx{color:var(--red);font-weight:600}.apnow{color:var(--amber);font-weight:600}
 .t.alur select{height:34px;min-width:150px;max-width:220px}
 /* ===== isian waktu (jam : menit) & konsumsi ===== */
-.wkt{display:flex;align-items:center;gap:8px}
-.wkt>span{color:var(--muted);font-weight:600}
 .wcb{position:relative;flex:1;min-width:0}
 .f .wcb .wcbi{width:100%;padding-right:34px;font-size:15px}
 .wcbt{position:absolute;right:1px;top:1px;bottom:1px;width:32px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
@@ -1183,6 +1181,30 @@ function tstat(t) {
 const nights = t => t.hotelInfo?.malam || Math.max(1, daysBetween(t.berangkat, t.pulang));
 const hotelIn = t => t.hotelInfo?.checkin || t.berangkat;
 function caItemsOf(t) { return t.caItems && t.caItems.length ? t.caItems : [{ jenis: CA_JENIS[0], ket: '', nominal: t.ca }]; }
+/* ===== rombongan & reimburse =====
+   Pengaju = PIC. peserta = karyawan lain yang ikut (id akun).
+   Kat. A (luar kota): uang saku tiap orang sesuai posisinya, dicairkan dulu ke PIC (CA).
+   Kat. B (ops visit): reimburse setelah kunjungan sesuai struk, maks. tarif.
+     Bensin dihitung per kendaraan, makan per orang (bila dipilih "bensin + makan"). */
+const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan' };
+const tripOrang = t => [t.userId, ...(t.peserta || []).filter(x => x !== t.userId)];
+const ikutDinas = (t, id) => (t.peserta || []).includes(id);
+function rombongan(t) {
+  const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1), ids = tripOrang(t);
+  if (t.kategori === 'A') {
+    const rows = ids.map(id => { const u = user(id), pos = u.posisi === 'Driver' || !S.rateA[u.posisi] ? 'Staff' : u.posisi, per = S.rateA[pos][t.wilayah] || 0; return { id, nama: u.nama, posisi: pos, per, total: per * days }; });
+    return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
+  }
+  const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0], kend = Math.max(1, +t.kendaraan || 1);
+  const bensin = b.transport * days * kend, makan = t.reimb === 'bensin+makan' ? b.lunch * days * ids.length : 0;
+  return { days, n: ids.length, b, kend, bensin, makan, max: bensin + makan, rows: ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })) };
+}
+/* hasil reimburse kat. B: total struk per jenis vs batas */
+function reimbHitung(t) {
+  const r = rombongan(t), it = t.settlement?.items || [], jum = j => it.filter(x => (x.j || 'bensin') === j).reduce((a, x) => a + (+x.nominal || 0), 0);
+  const sb = jum('bensin'), sm = jum('makan'), bb = Math.min(sb, r.bensin), bm = Math.min(sm, r.makan);
+  return { r, sb, sm, bb, bm, bayar: bb + bm, potong: sb + sm - bb - bm };
+}
 function settleTotal(t) { return (t.settlement?.items || []).reduce((a, x) => a + (+x.nominal || 0), 0); }
 
 function roomState(b) {
@@ -1199,8 +1221,14 @@ function overlap(a1, a2, b1, b2) { return toMin(a1) < toMin(b2) && toMin(b1) < t
 function roomConflicts(roomId, tanggal, mulai, selesai, exceptId) {
   return S.roomb.filter(x => x.id !== exceptId && x.roomId === roomId && x.tanggal === tanggal && ['menunggu_hcga', 'disetujui'].includes(x.status) && !['hangus', 'selesai'].includes(roomState(x)) && overlap(mulai, selesai, x.mulai, x.selesai));
 }
+/* booking mobil bisa lebih dari 1 hari: tanggal + mulai = berangkat, pulang + selesai = perkiraan kembali */
+const carPulang = c => c.pulang || c.tanggal;
+const carMulti = c => carPulang(c) !== c.tanggal;
+const carJam = c => carMulti(c) ? `${jam(c.mulai)} – ${fds(carPulang(c))} ${jam(c.selesai)}` : `${jam(c.mulai)}–${jam(c.selesai)}`;
+const carAktifPada = (c, d) => c.tanggal <= d && d <= carPulang(c);
+const carOverlap = (a, b) => `${a.tanggal} ${a.mulai}` < `${carPulang(b)} ${b.selesai}` && `${b.tanggal} ${b.mulai}` < `${carPulang(a)} ${a.selesai}`;
 function carBusy(field, id, c) {
-  return S.cars.filter(x => x.id !== c.id && x.tanggal === c.tanggal && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && overlap(c.mulai, c.selesai, x.mulai, x.selesai));
+  return S.cars.filter(x => x.id !== c.id && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && carOverlap(c, x));
 }
 function dueState(s) {
   if (!s) return null;
@@ -1412,7 +1440,7 @@ function tripRow(t, who) {
 function tripTable(list, who) {
   if (!list.length) return empty('Belum ada data.');
   return `<div class="tw"><table class="t"><thead><tr><th>No.</th>${who ? '<th>Karyawan</th>' : ''}<th>Tujuan & kegiatan</th><th class="hide-sm">Tanggal</th><th class="r hide-sm">CA</th><th>Status</th></tr></thead><tbody>${list.map(t =>
-    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${rp(t.ca)}</td><td>${pill(tstat(t))}</td></tr>`).join('')}</tbody></table></div>`;
+    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${pill(tstat(t))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ===== BERANDA ===== */
@@ -1428,7 +1456,7 @@ function myActivities(uid) {
 }
 function carRow(c, who) {
   const a = c.assign;
-  let sub = `${relDay(c.tanggal)} · ${jam(c.mulai)}–${jam(c.selesai)}`;
+  let sub = `${relDay(c.tanggal)} · ${carJam(c)}`;
   if (a?.type === 'kantor') sub += ` · ${veh(a.vehicleId).nama.split(' ').slice(-1)[0]} ${veh(a.vehicleId).plat} · ${a.driverId ? user(a.driverId).nama.split(' ')[0] : 'nyetir sendiri'}`;
   if (a?.type === 'eksternal') sub += ` · ${esc(a.vendor)}`;
   if (a?.type === 'umum') sub += ' · Transportasi umum';
@@ -1495,7 +1523,7 @@ function vBerandaHCGA(mode) {
     ['Probation & kontrak berakhir ≤ 30 hari', S.users.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7 && !(S.reviews.find(r => r.userId === u.id && r.status === 'berjalan' && r.keputusan)); }).length, '#/ta-kontrak']
   ];
   const todoHtml = `<div class="list">${todo.map(([l, n, href]) => `<div class="row nw" data-href="${href}" role="link" tabindex="0"><span class="rm"><span class="rt" style="font-weight:500;white-space:normal">${l}</span></span><span class="rr"><b class="num" style="font-size:16px;${n ? '' : 'color:var(--faint)'}">${n}</b>${ic('right')}</span></div>`).join('')}</div>`;
-  const carsToday = S.cars.filter(c => c.tanggal === TODAY && !['ditolak', 'dibatalkan'].includes(c.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
+  const carsToday = S.cars.filter(c => carAktifPada(c, TODAY) && !['ditolak', 'dibatalkan'].includes(c.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
   const roomsToday = S.roomb.filter(b => b.tanggal === TODAY && ['disetujui', 'menunggu_hcga'].includes(b.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
   const reminders = [];
   S.vehicles.forEach(v => [['servis', 'Servis berkala'], ['pajak', 'Pajak STNK'], ['kir', 'Uji KIR']].forEach(([k, l]) => {
@@ -1557,7 +1585,7 @@ function vBerandaHCGA(mode) {
 
 /* ===== DINAS ===== */
 function vDinasList(q) {
-  const all = (isHCGA() ? S.trips : S.trips.filter(t => t.userId === me().id)).slice().sort((a, b) => b.berangkat.localeCompare(a.berangkat));
+  const all = (isHCGA() ? S.trips : S.trips.filter(t => t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id))).slice().sort((a, b) => b.berangkat.localeCompare(a.berangkat));
   const f = q.f || 'aktif';
   const groups = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
   return `<div class="page-head"><div><h1>Perjalanan dinas</h1><p class="muted">${isHCGA() ? 'Semua pengajuan perjalanan dinas karyawan.' : 'Pengajuan dinas, tiket, uang muka (CA), dan settlement Anda.'}</p></div><a class="btn primary" href="#/dinas/baru">${ic('plus')} Ajukan perjalanan dinas</a></div>
@@ -1575,8 +1603,8 @@ function vDinasForm() {
     <div class="card"><div class="card-b form">
       <fieldset class="fs"><div class="fs-t">Jenis perjalanan</div>
         <div class="choice">
-          <label><input type="radio" name="kategori" value="A" checked><span><b>Kategori A · Dinas luar kota</b><span>Shooting di luar kota, event, seminar, awarding</span></span></label>
-          <label><input type="radio" name="kategori" value="B"><span><b>Kategori B · Operational visit</b><span>Visit vendor, gudang, shooting di Bandung, meeting client</span></span></label>
+          <label><input type="radio" name="kategori" value="A" checked><span><b>Kategori A · Dinas luar kota</b><span>Shooting di luar kota, event, seminar, awarding. Uang muka dicairkan dulu ke PIC.</span></span></label>
+          <label><input type="radio" name="kategori" value="B"><span><b>Kategori B · Operational visit</b><span>Visit vendor, gudang, meeting client. Reimburse setelah kunjungan dengan melampirkan struk.</span></span></label>
         </div>
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Tujuan & waktu</div>
@@ -1591,6 +1619,22 @@ function vDinasForm() {
           <div class="f"><label for="pulang">Tanggal kembali</label><input type="date" id="pulang" name="pulang" value="${addDays(TODAY, 8)}" min="${TODAY}"></div>
           <div class="f full"><label for="keperluan">Maksud perjalanan</label><textarea id="keperluan" name="keperluan" placeholder="Ceritakan singkat tujuan dan agenda perjalanan" required></textarea></div>
         </div>
+      </fieldset>
+      <fieldset class="fs"><div class="fs-t">Peserta</div>
+        <p class="muted" style="margin:0 0 12px;font-size:13px">Anda tercatat sebagai PIC. Tambahkan rekan yang ikut; cukup Anda yang mengajukan, rate tiap orang dihitung otomatis.</p>
+        <input type="hidden" name="peserta" value="">
+        <div id="pesTbl"></div>
+        <div class="fgrid" style="margin-top:12px">
+          <div class="f"><label for="pesertaAdd">Tambah peserta</label><select id="pesertaAdd" data-noi18n></select></div>
+          <div class="f" data-show="B"><label for="kendaraanN">Jumlah kendaraan</label><input type="number" id="kendaraanN" name="kendaraanN" min="1" max="10" value="1"><span class="hint">Bensin dihitung per kendaraan, makan per orang.</span></div>
+        </div>
+      </fieldset>
+      <fieldset class="fs" data-show="B"><div class="fs-t">Reimburse</div>
+        <div class="choice">
+          <label><input type="radio" name="reimb" value="bensin" checked><span><b>Bensin saja</b><span>Diganti sesuai struk bensin, maksimal sesuai tarif kendaraan</span></span></label>
+          <label><input type="radio" name="reimb" value="bensin+makan"><span><b>Bensin + makan</b><span>Ditambah uang makan sesuai struk, maksimal tarif makan per orang</span></span></label>
+        </div>
+        <p class="hint" style="margin:10px 0 0">Tidak ada uang muka. Setelah kunjungan, ajukan reimburse dan lampirkan foto struk; HCGA mentransfer ke Anda setelah diverifikasi.</p>
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Lokasi acara</div>
         <div class="f"><label for="alamat">Nama tempat / alamat acara</label>
@@ -1612,7 +1656,7 @@ function vDinasForm() {
           <div class="f full" data-show="hotel"><label for="hotelNote">Preferensi hotel</label><input type="text" id="hotelNote" name="hotelNote" placeholder="mis. bisa jalan kaki ke venue, ada parkir mobil"></div>
         </div>
       </fieldset>
-      <fieldset class="fs"><div class="fs-t">Uang muka (cash advance)</div>
+      <fieldset class="fs" data-show="A"><div class="fs-t">Uang muka (cash advance)</div>
         <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (saya)` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
         <div class="tw cat"><table class="t"><thead><tr><th style="width:34%">Kebutuhan</th><th>Keterangan</th><th class="r" style="width:150px">Nominal</th><th style="width:40px"></th></tr></thead><tbody id="caRows">${caRowHtml({ jenis: CA_JENIS[0], ket: '', nominal: 0 }, true)}</tbody>
           <tfoot><tr><td colspan="2">Total CA diajukan</td><td class="r num" id="caTotal">Rp 0</td><td></td></tr></tfoot></table></div>
@@ -1644,18 +1688,29 @@ function tripFromForm(f) {
     moda: g('moda') === 'Lainnya' ? (g('modaLain').trim() || 'Lainnya') : g('moda'), modaPilih: g('moda'), zona: g('zona'),
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
     lokasi: { alamat: g('alamat').trim(), lat: isNaN(lat) ? null : lat, lng: isNaN(lng) ? null : lng },
-    caPic: g('caPic'), caItems, ca: caItems.reduce((a, x) => a + x.nominal, 0)
+    caPic: g('caPic'), caItems, ca: caItems.reduce((a, x) => a + x.nominal, 0),
+    peserta: g('peserta').split(',').filter(Boolean), reimb: (f.querySelector('[name=reimb]:checked') || {}).value || 'bensin', kendaraan: Math.max(1, +g('kendaraanN') || 1)
   };
 }
 
+function pesertaRender(f, t, rb) {
+  const isA = t.kategori === 'A', ids = tripOrang(t), me0 = me().id;
+  const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })));
+  $('#pesTbl').innerHTML = `<div class="tw"><table class="t pes"><thead><tr><th>Nama</th><th>Posisi</th>${isA ? '<th class="r">Uang saku / hari</th><th class="r">Subtotal</th>' : ''}<th style="width:40px"></th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.nama)}${r.id === me0 ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${isA ? `<td class="r num">${rp(r.per || 0)}</td><td class="r num">${rp(r.total || 0)}</td>` : ''}<td>${r.id === me0 ? '' : `<button type="button" class="ibtn" data-act="pes-del" data-id="${r.id}" aria-label="Hapus ${esc(r.nama)}" title="Hapus">${ic('x')}</button>`}</td></tr>`).join('')}</tbody>${isA && rb && rb.n > 1 ? `<tfoot><tr><td colspan="3">Total uang saku · ${rb.n} orang × ${rb.days} hari</td><td class="r num">${rp(rb.total)}</td><td></td></tr></tfoot>` : ''}</table></div>`;
+  const sel = f.querySelector('#pesertaAdd');
+  sel.innerHTML = `<option value="">Pilih karyawan…</option>` + S.users.filter(x => x.akun !== 'nonaktif' && x.akun !== 'menunggu' && x.posisi !== 'Driver' && !ids.includes(x.id)).sort((p, q) => p.nama.localeCompare(q.nama)).map(x => `<option value="${x.id}">${esc(x.nama)} · ${esc(x.posisi)}${x.dept && x.dept !== '-' ? ' · ' + esc(x.dept) : ''}</option>`).join('');
+}
 function liveDinas(f, e) {
   let t = tripFromForm(f);
   const nm = e && e.target.name;
   if (nm === 'kategori') { f.elements.kegiatan.innerHTML = opts(KEG[t.kategori]); t = tripFromForm(f); }
   if (nm === 'berangkat' && t.pulang < t.berangkat) { f.elements.pulang.value = t.berangkat; t = tripFromForm(f); }
   if (nm === 'gmaps') { const p = parseGmaps(e.target.value); if (p) setPin(p.lat, p.lng, true); }
+  if (e && e.target.id === 'pesertaAdd' && e.target.value) { f.elements.peserta.value = [...t.peserta, e.target.value].join(','); t = tripFromForm(f); }
   const valid = t.berangkat && t.pulang && t.pulang >= t.berangkat;
   const a = valid ? allowance(t) : { days: 0, per: 0, total: 0, label: '' };
+  const rb = valid ? rombongan(t) : null;
+  pesertaRender(f, t, rb);
   // hotel defaults follow dates until touched
   if (!f.elements.checkin.dataset.touched) f.elements.checkin.value = t.berangkat;
   if (!f.elements.malam.dataset.touched) f.elements.malam.value = Math.max(1, a.days - 1);
@@ -1669,9 +1724,9 @@ function liveDinas(f, e) {
   const auto = f.querySelector('#caRows tr[data-auto]');
   if (auto) {
     const n = auto.querySelector('[name=caNom]');
-    if (!n.dataset.touched) n.value = a.total;
+    if (!n.dataset.touched) n.value = rb && isA ? rb.total : a.total;
     const k = auto.querySelector('[name=caKet]');
-    if (!k.dataset.touched) k.value = a.days ? `${a.days} hari × ${rp(a.per)}` : '';
+    if (!k.dataset.touched) k.value = !a.days ? '' : rb && rb.n > 1 ? `${rb.n} orang × ${a.days} hari` : `${a.days} hari × ${rp(a.per)}`;
   }
   t = tripFromForm(f);
   if (!isA) { t.hotel = false; }
@@ -1684,9 +1739,18 @@ function liveDinas(f, e) {
   if (!valid) s = '<div class="alert">Tanggal kembali tidak boleh sebelum tanggal berangkat.</div>';
   else {
     s += `<div class="muted" style="font-size:12.5px;margin-bottom:8px">${esc(a.label)}</div>`;
-    if (!isA && a.b) s += kv('Transport / hari', rp(a.b.transport)) + kv('Lunch / hari', rp(a.b.lunch));
-    else s += kv('Daily allowance / hari', rp(a.per));
-    s += kv('Jumlah hari', `${a.days} hari`) + kv('Total daily allowance', rp(a.total), 'total');
+    if (!isA) {
+      s += kv('Peserta', `${rb.n} orang`) + kv('Jumlah hari', `${rb.days} hari`);
+      s += kv(`Bensin maks. <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.kend} kendaraan</small>`, rp(rb.bensin));
+      if (t.reimb === 'bensin+makan') s += kv(`Makan maks. <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.n} orang</small>`, rp(rb.makan));
+      if (t.reimb === 'bensin+makan' && !rb.b.lunch) s += `<div class="alert" style="margin:6px 0">Tarif makan untuk kendaraan ${esc(rb.b.kendaraan)} masih Rp 0 di tabel tarif, jadi makan tidak diganti. HC bisa mengubahnya di Pengaturan → Tarif & kebijakan.</div>`;
+      s += kv('Reimburse maksimal', rp(rb.max), 'total');
+      s += `<p class="muted" style="font-size:12px;margin:6px 0 0">Dibayar setelah kunjungan sesuai struk. Struk di atas batas hanya diganti sampai batas.</p>`;
+    } else {
+      s += kv('Jumlah hari', `${a.days} hari`);
+      if (rb.n > 1) rb.rows.forEach(r => { s += kv(`${esc(r.nama.split(' ')[0])} <small class="faint">${esc(r.posisi)}</small>`, rp(r.total)); });
+      s += kv(`Total daily allowance${rb.n > 1 ? ` · ${rb.n} orang` : ''}`, rp(rb.total), 'total');
+    }
     s += `<div style="height:14px"></div>`;
     if (isA) {
       s += kv('Transportasi', t.modaPilih === 'Tidak perlu tiket' ? 'Tidak perlu' : esc(t.moda) + (kl ? ' · ' + kl : ''));
@@ -1694,9 +1758,11 @@ function liveDinas(f, e) {
       s += kv('Lokasi acara', t.lokasi.lat != null ? 'Titik sudah dipilih' : '<span style="color:var(--amber)">Belum ada titik</span>');
       s += `<p class="muted" style="font-size:12px;margin:6px 0 0">Tiket & hotel dibayar langsung perusahaan melalui GA, tidak masuk CA.</p>`;
     }
-    s += `<div style="height:8px"></div>`;
-    caItemsOf(t).filter(x => x.nominal).forEach(x => { s += kv(esc(x.jenis.replace(' (daily allowance)', '')), rp(x.nominal)); });
-    s += kv(`CA ke ${esc(user(t.caPic).nama.split(' ')[0])}`, rp(t.ca), 'total');
+    if (isA) {
+      s += `<div style="height:8px"></div>`;
+      caItemsOf(t).filter(x => x.nominal).forEach(x => { s += kv(esc(x.jenis.replace(' (daily allowance)', '')), rp(x.nominal)); });
+      s += kv(`CA ke ${esc(user(t.caPic).nama.split(' ')[0])}`, rp(t.ca), 'total');
+    }
   }
   $('#sum').innerHTML = s;
 }
@@ -1733,10 +1799,11 @@ function lokasiCard(t) {
   return card('Lokasi acara', `${l.lat != null ? `<div id="mapView" class="map sm" data-lat="${l.lat}" data-lng="${l.lng}"></div>` : ''}<div class="card-b"><div style="font-weight:550">${esc(l.alamat || 'Titik di peta')}</div>${l.lat != null ? `<div class="btns" style="margin-top:10px"><a class="btn sm" href="${gmapsUrl(l.lat, l.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a><a class="btn sm" href="${hotelNearUrl(l.lat, l.lng)}" target="_blank" rel="noopener">Cari hotel terdekat</a></div>` : ''}</div>`);
 }
 
-const STEPS = ['Diajukan', 'Atasan', 'HCGA', 'Tiket & CA', 'Berangkat', 'Settlement', 'Selesai'];
+const STEPS_A = ['Diajukan', 'Atasan', 'HCGA', 'Tiket & CA', 'Berangkat', 'Settlement', 'Selesai'];
+const STEPS_B = ['Diajukan', 'Atasan', 'HCGA', 'Kunjungan', 'Reimburse', 'Selesai'];
 function stepper(t) {
-  const st = tstat(t);
-  const idx = { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, selesai: 7 }[st];
+  const st = tstat(t), B = t.kategori === 'B', STEPS = B ? STEPS_B : STEPS_A;
+  const idx = (B ? { menunggu_atasan: 1, menunggu_hcga: 2, siap: 3, dinas: 3, perlu_settle: 4, settlement: 4, selesai: 6 } : { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, selesai: 7 })[st];
   const bad = st === 'ditolak' ? (t.rejectedAt === 'hcga' ? 2 : 1) : -1;
   return `<ol class="steps">${STEPS.map((s, i) => {
     let c = '';
@@ -1762,7 +1829,7 @@ function tripAction(t) {
   if (isHCGA() && t.status === 'pemesanan') {
     const k = kelas(t), a = allowance(t);
     const needT = ['Pesawat', 'Kereta'].includes(t.moda);
-    return `<form class="act block" data-form="booking" data-id="${t.id}"><b>Pemesanan tiket, hotel & pencairan CA</b><p>Isi detail pemesanan. Karyawan akan langsung melihat e-ticket & voucher di halaman ini.</p>
+    return `<form class="act block" data-form="booking" data-id="${t.id}"><b>Pemesanan tiket, hotel & pencairan CA</b><p>Isi detail pemesanan. Karyawan akan langsung melihat e-ticket & voucher di halaman ini.${t.peserta?.length ? ` <b>Pesan untuk ${t.peserta.length + 1} orang:</b> ${tripOrang(t).map(x => esc(user(x).nama)).join(', ')}.` : ''}</p>
       <div class="fgrid" style="margin-top:14px">
         ${needT ? `<div class="f"><label>Tiket ${esc(t.moda.toLowerCase())}</label><input type="text" name="transport" placeholder="mis. ${t.moda === 'Pesawat' ? 'Garuda GA 832 · ' : 'KA Argo Bromo · '}${k || 'Ekonomi'}" required><span class="hint">Kelas sesuai kebijakan: ${k || '-'}</span></div>
         <div class="f"><label>Kode booking</label><input type="text" name="kode" placeholder="mis. ABC123"></div>` : ''}
@@ -1772,9 +1839,18 @@ function tripAction(t) {
       </div>
       <div class="form-foot"><button class="btn primary">Simpan & tandai siap berangkat</button></div></form>`;
   }
+  if (t.kategori === 'B' && t.userId === m.id && t.status === 'siap') {
+    const rb = rombongan(t);
+    if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${t.reimb === 'bensin+makan' ? 'bensin & makan' : 'bensin'}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns"><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan foto struk. Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+  }
   if ((t.userId === m.id || t.caPic === m.id) && t.status === 'siap') {
     if (st === 'siap') return `<div class="act"><div><b>Siap berangkat ${relDay(t.berangkat).toLowerCase()}</b><p>Tiket & CA sudah siap. Settlement bisa diajukan setelah perjalanan selesai.</p></div><div class="btns"><a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
     return `<div class="act amber"><div><b>${st === 'dinas' ? 'Sedang dinas' : 'Perjalanan selesai, ajukan settlement'}</b><p>Lampirkan bukti pengeluaran. Selisih dengan CA dihitung otomatis.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
+  }
+  if (isHCGA() && t.status === 'settlement' && t.kategori === 'B') {
+    const h = reimbHitung(t);
+    return `<div class="act amber"><div><b>Reimburse menunggu verifikasi</b><p>Periksa struk. Dibayar ke ${esc(user(t.userId).nama)}: <b>${rp(h.bayar)}</b>${h.potong ? ` (struk ${rp(h.potong)} di atas batas tarif)` : ''}.</p></div><div class="btns"><button class="btn" data-act="settle-revise" data-id="${t.id}">Minta revisi</button><button class="btn primary" data-act="settle-verify" data-id="${t.id}">Verifikasi</button></div></div>`;
   }
   if (isHCGA() && t.status === 'settlement') {
     const diff = t.ca - settleTotal(t);
@@ -1787,6 +1863,15 @@ function tripAction(t) {
 }
 
 function settleForm(t) {
+  if (t.kategori === 'B') {
+    const rb = rombongan(t), items = t.settlement?.items?.length ? t.settlement.items : [{ j: 'bensin', ket: '', nominal: '', bukti: '' }, ...(t.reimb === 'bensin+makan' ? [{ j: 'makan', ket: '', nominal: '', bukti: '' }] : [])];
+    return `<form class="card" data-form="settle" data-id="${t.id}" data-live="settle" data-b="1" id="settleForm"><div class="card-h"><h2>Reimburse</h2><span class="sub">Maksimal <b class="num">${rp(rb.max)}</b></span></div>
+    <div class="tw"><table class="t"><thead><tr><th style="width:130px">Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th>Foto struk</th><th></th></tr></thead><tbody id="sRows">${items.map(x => settleRowHtml(x, t)).join('')}</tbody></table></div>
+    <div class="card-b"><button type="button" class="btn sm" data-act="settle-add">${ic('plus')} Tambah struk</button>
+      <div style="max-width:380px;margin-left:auto" id="sSum"></div>
+      <div class="form-foot"><button type="button" class="btn" data-act="settle-close">Batal</button><button class="btn primary">Kirim ke HCGA</button></div>
+    </div></form>`;
+  }
   const a = allowance(t);
   const items = t.settlement?.items?.length ? t.settlement.items : caItemsOf(t).map(x => ({ ket: x.jenis.replace(' (daily allowance)', '') + (x.ket ? ' · ' + x.ket : ''), nominal: x.nominal, bukti: '' }));
   return `<form class="card" data-form="settle" data-id="${t.id}" data-live="settle" id="settleForm"><div class="card-h"><h2>Settlement</h2><span class="sub">CA diterima <b class="num">${rp(t.ca)}</b></span></div>
@@ -1796,11 +1881,18 @@ function settleForm(t) {
       <div class="form-foot"><button type="button" class="btn" data-act="settle-close">Batal</button><button class="btn primary">Kirim ke HCGA</button></div>
     </div></form>`;
 }
-function settleRowHtml(x) {
-  return `<tr><td><input class="l" name="ket" value="${esc(x.ket)}" placeholder="mis. Taksi bandara"></td><td><input name="nominal" type="number" min="0" step="1000" value="${x.nominal || ''}"></td><td><input type="file" name="bukti" style="border:0;padding:0;height:auto;text-align:left;min-width:160px">${x.bukti ? `<span class="s">${esc(x.bukti)}</span>` : ''}</td><td><button type="button" class="ibtn" data-act="settle-del" title="Hapus baris">${ic('x')}</button></td></tr>`;
+function settleRowHtml(x, t) {
+  const B = t && t.kategori === 'B';
+  return `<tr>${B ? `<td><select name="j" style="height:32px">${opts(Object.entries({ bensin: 'Bensin', ...(t.reimb === 'bensin+makan' ? { makan: 'Makan' } : {}) }), x.j || 'bensin')}</select></td>` : ''}<td><input class="l" name="ket" value="${esc(x.ket)}" placeholder="${B ? 'mis. Pertamax SPBU Pasteur' : 'mis. Taksi bandara'}"></td><td><input name="nominal" type="number" min="0" step="1000" value="${x.nominal || ''}"></td><td><input type="file" name="bukti" style="border:0;padding:0;height:auto;text-align:left;min-width:160px">${x.bukti ? `<span class="s">${esc(x.bukti)}</span>` : ''}</td><td><button type="button" class="ibtn" data-act="settle-del" title="Hapus baris">${ic('x')}</button></td></tr>`;
 }
 function liveSettle(f) {
   const t = S.trips.find(x => x.id === f.dataset.id);
+  if (t.kategori === 'B') {
+    const items = [...f.querySelectorAll('#sRows tr')].map(tr => ({ j: tr.querySelector('[name=j]').value, nominal: +tr.querySelector('[name=nominal]').value || 0 }));
+    const h = reimbHitung({ ...t, settlement: { items } }), r = h.r;
+    $('#sSum').innerHTML = kv(`Struk bensin <small class="faint">maks. ${rp(r.bensin)}</small>`, rp(h.sb)) + (t.reimb === 'bensin+makan' ? kv(`Struk makan <small class="faint">maks. ${rp(r.makan)}</small>`, rp(h.sm)) : '') + (h.potong ? kv('Di atas batas, tidak diganti', '−' + rp(h.potong)) : '') + kv('Dibayar ke Anda', rp(h.bayar), 'total');
+    return;
+  }
   const tot = [...f.querySelectorAll('[name=nominal]')].reduce((a, i) => a + (+i.value || 0), 0);
   const diff = t.ca - tot;
   $('#sSum').innerHTML = kv('Total realisasi', rp(tot)) + kv('CA diterima', rp(t.ca)) + kv(diff > 0 ? 'Dikembalikan ke perusahaan' : diff < 0 ? 'Kekurangan dibayar perusahaan' : 'Selisih', rp(Math.abs(diff)), 'total');
@@ -1810,32 +1902,41 @@ function vDinasDetail(id) {
   const t = S.trips.find(x => x.id === id);
   if (!t) return notFound();
   const u = user(t.userId), a = allowance(t), k = kelas(t), st = tstat(t);
-  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || canApproveAtasan(t, me().id) || u.atasan === me().id;
+  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || u.atasan === me().id;
   if (!canSee) return noAccess();
   const printable = ['pemesanan', 'siap', 'settlement', 'selesai'].includes(t.status);
   let h = `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
-  <div class="page-head"><div><div class="eyebrow num">${t.no}</div><h1>${esc(t.tujuan)} · ${esc(t.kegiatan)}</h1><p class="muted">${esc(u.nama)} · ${fd(t.berangkat)}${t.pulang !== t.berangkat ? ' – ' + fd(t.pulang) : ''}</p></div><div class="btns">${pill(st)}${printable ? `<a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a>` : ''}</div></div>
+  <div class="page-head"><div><div class="eyebrow num">${t.no}</div><h1>${esc(t.tujuan)} · ${esc(t.kegiatan)}</h1><p class="muted">${esc(u.nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${fd(t.berangkat)}${t.pulang !== t.berangkat ? ' – ' + fd(t.pulang) : ''}</p></div><div class="btns">${pill(st)}${printable ? `<a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a>` : ''}</div></div>
   ${stepper(t)}${tripAction(t)}<div id="settleSlot"></div>
   <div class="cols-main"><div>`;
   h += card('Detail perjalanan', `<div class="card-b"><dl class="d">
     <dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan)}</dd>
     <dt>Departemen</dt><dd>${esc(u.dept)} · posisi ${esc(u.posisi)}</dd>
     <dt>Atasan</dt><dd>${u.atasan ? esc(user(u.atasan).nama) : '–'}</dd>
-    <dt>Kategori</dt><dd>${t.kategori === 'A' ? 'A · Dinas luar kota' : 'B · Operational visit'} · ${esc(t.kegiatan)}</dd>
+    <dt>Kategori</dt><dd>${t.kategori === 'A' ? 'A · Dinas luar kota' : 'B · Operational visit (reimburse)'} · ${esc(t.kegiatan)}</dd>
     <dt>Tujuan</dt><dd>${esc(t.tujuan)}${t.negara ? ', ' + esc(t.negara) : ''}${t.kategori === 'A' ? ` <span class="muted">(${WIL[t.wilayah]})</span>` : ''}</dd>
     <dt>Tanggal</dt><dd>${fd(t.berangkat)} – ${fd(t.pulang)} · ${a.days} hari</dd>
-    ${t.kategori === 'A' ? `<dt>Transportasi</dt><dd>${esc(t.moda)}${k ? ` · ${k} <span class="muted">(${ZONA[t.zona]})</span>` : ''}</dd><dt>Hotel</dt><dd>${t.hotel ? `${nights(t)} malam · check-in ${fds(hotelIn(t))}, check-out ${fds(addDays(hotelIn(t), nights(t)))}${t.hotelInfo?.note ? `<br><span class="muted">${esc(t.hotelInfo.note)}</span>` : ''}` : 'Tidak perlu'}</dd>` : `<dt>Kendaraan</dt><dd>${esc(a.b.kendaraan)}</dd>`}
+    ${t.kategori === 'A' ? `<dt>Transportasi</dt><dd>${esc(t.moda)}${k ? ` · ${k} <span class="muted">(${ZONA[t.zona]})</span>` : ''}</dd><dt>Hotel</dt><dd>${t.hotel ? `${nights(t)} malam · check-in ${fds(hotelIn(t))}, check-out ${fds(addDays(hotelIn(t), nights(t)))}${t.hotelInfo?.note ? `<br><span class="muted">${esc(t.hotelInfo.note)}</span>` : ''}` : 'Tidak perlu'}</dd>` : `<dt>Kendaraan</dt><dd>${esc(a.b.kendaraan)}${(+t.kendaraan || 1) > 1 ? ` · ${t.kendaraan} kendaraan` : ''}</dd><dt>Reimburse</dt><dd>${REIMB[t.reimb] || REIMB.bensin}</dd>`}
     <dt>Maksud</dt><dd>${esc(t.keperluan)}</dd></dl></div>`);
+  if (t.peserta?.length) { const rb = rombongan(t);
+    h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Posisi</th>${t.kategori === 'A' ? '<th class="r">Uang saku</th>' : ''}</tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${t.kategori === 'A' ? `<td class="r num">${rp(r.per)} × ${rb.days} = ${rp(r.total)}</td>` : ''}</tr>`).join('')}</tbody>${t.kategori === 'A' ? `<tfoot><tr><td colspan="2">Total uang saku</td><td class="r num">${rp(rb.total)}</td></tr></tfoot>` : ''}</table></div>`); }
   h += lokasiCard(t);
   if (t.booking) h += card('Tiket & akomodasi', `<div class="card-b"><dl class="d">${t.booking.transport ? `<dt>Tiket</dt><dd>${esc(t.booking.transport)}</dd>` : ''}${t.booking.kode ? `<dt>Kode booking</dt><dd class="num"><b>${esc(t.booking.kode)}</b></dd>` : ''}${t.booking.hotel ? `<dt>Hotel</dt><dd>${esc(t.booking.hotel)}</dd>` : ''}${t.booking.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${t.booking.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`);
-  if (t.settlement && t.status !== 'siap') {
+  if (t.settlement && t.status !== 'siap' && t.kategori === 'B') {
+    const r = reimbHitung(t);
+    h += card('Reimburse', `<div class="tw"><table class="t"><thead><tr><th>Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th class="hide-sm">Struk</th></tr></thead><tbody>${t.settlement.items.map(x => `<tr><td>${x.j === 'makan' ? 'Makan' : 'Bensin'}</td><td>${esc(x.ket)}</td><td class="r num">${rp(x.nominal)}</td><td class="hide-sm">${x.bukti ? `<span class="file">${ic('file')}${esc(x.bukti)}</span>` : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody></table></div>
+      <div class="card-b" style="max-width:380px;margin-left:auto">${kv(`Bensin <small class="faint">maks. ${rp(r.r.bensin)}</small>`, rp(r.bb))}${t.reimb === 'bensin+makan' ? kv(`Makan <small class="faint">maks. ${rp(r.r.makan)}</small>`, rp(r.bm)) : ''}${r.potong ? kv('Di atas batas, tidak diganti', rp(r.potong)) : ''}${kv(t.settlement.verifiedAt ? 'Dibayar ke karyawan' : 'Akan dibayar', rp(t.settlement.dibayar ?? r.bayar), 'total')}</div>`, '', t.settlement.verifiedAt ? `Diverifikasi ${fdt(t.settlement.verifiedAt)}` : `Diajukan ${fdt(t.settlement.at)}`);
+  } else if (t.settlement && t.status !== 'siap') {
     const tot = settleTotal(t), diff = t.ca - tot;
     h += card('Settlement', `<div class="tw"><table class="t"><thead><tr><th>Keterangan</th><th class="r">Nominal</th><th class="hide-sm">Bukti</th></tr></thead><tbody>${t.settlement.items.map(x => `<tr><td>${esc(x.ket)}</td><td class="r num">${rp(x.nominal)}</td><td class="hide-sm">${x.bukti ? `<span class="file">${ic('file')}${esc(x.bukti)}</span>` : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td>Total realisasi</td><td class="r num">${rp(tot)}</td><td class="hide-sm"></td></tr></tfoot></table></div>
       <div class="card-b" style="max-width:380px;margin-left:auto">${kv('CA diterima', rp(t.ca))}${kv(diff > 0 ? 'Dikembalikan karyawan' : diff < 0 ? 'Dibayar perusahaan' : 'Selisih', rp(Math.abs(diff)), 'total')}</div>`, '', t.settlement.verifiedAt ? `Diverifikasi ${fdt(t.settlement.verifiedAt)}` : `Diajukan ${fdt(t.settlement.at)}`);
   }
   h += `</div><div>`;
-  h += card('Uang muka (CA)', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)} · ${rp(a.per)} × ${a.days} hari</div>${caItemsOf(t).map(x => `<div class="kv"><span>${esc(x.jenis.replace(' (daily allowance)', ''))}${x.ket ? `<br><small class="faint">${esc(x.ket)}</small>` : ''}</span><span class="num">${rp(x.nominal)}</span></div>`).join('')}${kv('Total CA', rp(t.ca), 'total')}${kv('Penerima (PIC)', esc(user(t.caPic || t.userId).nama))}${kv('Status', t.caPaidAt ? 'Dicairkan ' + fdt(t.caPaidAt).split(' · ')[0] : 'Belum dicairkan')}</div>`);
+  if (t.kategori === 'B') { const rb = rombongan(t);
+    h += card('Batas reimburse', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)} · ${REIMB[t.reimb] || REIMB.bensin}</div>${kv(`Bensin <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.kend} kendaraan</small>`, rp(rb.bensin))}${t.reimb === 'bensin+makan' ? kv(`Makan <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.n} orang</small>`, rp(rb.makan)) : ''}${kv('Maksimal', rp(rb.max), 'total')}<p class="muted" style="font-size:12px;margin:8px 0 0">Tanpa uang muka. Dibayar ke ${esc(u.nama)} setelah struk diverifikasi HCGA.</p></div>`);
+  } else
+  h += card('Uang muka (CA)', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)} · ${t.peserta?.length ? `${t.peserta.length + 1} orang · ` : ''}${rp(a.per)} × ${a.days} hari</div>${caItemsOf(t).map(x => `<div class="kv"><span>${esc(x.jenis.replace(' (daily allowance)', ''))}${x.ket ? `<br><small class="faint">${esc(x.ket)}</small>` : ''}</span><span class="num">${rp(x.nominal)}</span></div>`).join('')}${kv('Total CA', rp(t.ca), 'total')}${kv('Penerima (PIC)', esc(user(t.caPic || t.userId).nama))}${kv('Status', t.caPaidAt ? 'Dicairkan ' + fdt(t.caPaidAt).split(' · ')[0] : 'Belum dicairkan')}</div>`);
   h += card('Riwayat', `<div class="card-b">${timeline(t.log)}</div>`);
   h += `</div></div>`;
   return h;
@@ -1856,7 +1957,9 @@ function vSPPD(id) {
     ['Alat angkutan', t.kategori === 'A' ? `${t.moda}${k ? ' · kelas ' + k : ''}${t.booking?.transport ? ' (' + t.booking.transport + ')' : ''}` : a.b.kendaraan],
     ['Lokasi acara', t.lokasi?.alamat || '–'],
     ['Penginapan', t.hotel ? `${t.booking?.hotel || 'Hotel'} · ${nights(t)} malam (${fds(hotelIn(t))} – ${fds(addDays(hotelIn(t), nights(t)))})` : '–'],
-    ['Daily allowance', `${rp(a.per)} × ${a.days} hari = ${rp(a.total)}`], ['Uang muka (CA)', `${rp(t.ca)} · diterima ${user(t.caPic || t.userId).nama}`]
+    ...(t.peserta?.length ? [['Pengikut / peserta lain', t.peserta.map(x => `${user(x).nama} (${user(x).posisi})`).join(', ')]] : []),
+    ...(t.kategori === 'B' ? [['Biaya', `Reimburse ${(REIMB[t.reimb] || REIMB.bensin).toLowerCase()} sesuai struk, maks. ${rp(rombongan(t).max)}`]]
+      : [['Daily allowance', t.peserta?.length ? `${rombongan(t).n} orang · total ${rp(rombongan(t).total)}` : `${rp(a.per)} × ${a.days} hari = ${rp(a.total)}`], ['Uang muka (CA)', `${rp(t.ca)} · diterima ${user(t.caPic || t.userId).nama}`]])
   ];
   const sig = (title, l, name) => `<div><div>${title}</div><div class="box">${l ? `Disetujui elektronik<br>${fdt(l.t)}` : ''}</div><b>${esc(name)}</b></div>`;
   return `<div class="ptool"><a class="back" style="margin:0" href="#/dinas/${t.id}">${ic('left')} Kembali</a><button class="btn primary" data-act="print">${ic('print')} Cetak / simpan PDF</button></div>
@@ -1877,7 +1980,7 @@ function vMobilList(q) {
   return `<div class="page-head"><div><h1>Booking mobil</h1><p class="muted">Mobil kantor dengan driver, mobil eksternal, atau transportasi umum. Disetujui & dijadwalkan oleh HCGA.</p></div><a class="btn primary" href="#/mobil/baru">${ic('plus')} Pesan mobil</a></div>
   <div class="tabs">${[['aktif', 'Mendatang'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/mobil?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('mobil', { dept: isHCGA() })}
-  <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th>${isHCGA() ? '<th>Pemohon</th>' : ''}<th>Tujuan</th><th class="hide-sm">Armada</th><th>Status</th></tr></thead><tbody>${list.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${jam(c.mulai)}–${jam(c.selesai)}</span></td>${isHCGA() ? `<td>${userCell(c.userId)}</td>` : ''}<td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang · ${c.no}</span></td><td class="hide-sm">${assignText(c)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada booking.')}</section>`;
+  <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th>${isHCGA() ? '<th>Pemohon</th>' : ''}<th>Tujuan</th><th class="hide-sm">Armada</th><th>Status</th></tr></thead><tbody>${list.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td>${isHCGA() ? `<td>${userCell(c.userId)}</td>` : ''}<td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang · ${c.no}</span></td><td class="hide-sm">${assignText(c)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada booking.')}</section>`;
 }
 function assignText(c) {
   const a = c.assign;
@@ -1890,12 +1993,13 @@ function assignText(c) {
 function vMobilForm() {
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
   <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">HCGA akan menentukan mobil kantor & driver, atau mengarahkan ke mobil eksternal / transportasi umum bila armada penuh.</p></div></div>
-  <form class="card" style="max-width:760px" data-form="mobil" novalidate><div class="card-b form">
+  <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
-      <div class="f"><label>Tanggal</label><input type="date" name="tanggal" value="${addDays(TODAY, 1)}" min="${TODAY}"></div>
-      <div class="f"><label>Jumlah penumpang</label><input type="number" name="penumpang" value="1" min="1" max="7"></div>
-      <div class="f"><label>Jam berangkat</label><select name="mulai">${timeOpts('09:00', 5 * 60, 22 * 60)}</select></div>
-      <div class="f"><label>Perkiraan kembali</label><select name="selesai">${timeOpts('12:00', 5 * 60, 23 * 60)}</select></div>
+      <div class="f"><label for="cTgl">Tanggal berangkat</label><input type="date" id="cTgl" name="tanggal" value="${addDays(TODAY, 1)}" min="${TODAY}"></div>
+      ${wktField('mulai', 'Jam berangkat', '09:00', 5 * 60, 23 * 60)}
+      <div class="f"><label for="cPulang">Tanggal pulang</label><input type="date" id="cPulang" name="pulang" value="${addDays(TODAY, 1)}" min="${TODAY}"><span class="hint" id="cLama"></span></div>
+      ${wktField('selesai', 'Perkiraan jam kembali', '12:00', 5 * 60, 23 * 60)}
+      <div class="f"><label for="cPax">Jumlah penumpang</label><input type="number" id="cPax" name="penumpang" value="1" min="1" max="7"></div>
       <div class="f full"><label>Tujuan</label><input type="text" name="tujuan" placeholder="mis. Kantor klien, SCBD" required></div>
       <div class="f full"><span class="lb">Driver</span><div class="choice">
         <label><input type="radio" name="pakaiDriver" value="1" checked><span><b>Pakai driver kantor</b><span>Driver menerima jadwal & bisa menerima atau menolak</span></span></label>
@@ -1933,7 +2037,7 @@ function vMobilDetail(id) {
       </div>
       <div class="form-foot"><button type="button" class="btn danger" data-act="car-reject" data-id="${c.id}">Tolak</button><button class="btn primary">Jadwalkan</button></div></form>`;
   } else if (c.status === 'menunggu_driver' && c.assign?.driverId === m.id) {
-    act = `<div class="act amber"><div><b>Jadwal menyetir baru untuk Anda</b><p>${relDay(c.tanggal)}, ${jam(c.mulai)}–${jam(c.selesai)} · ${esc(veh(c.assign.vehicleId).nama)} ${veh(c.assign.vehicleId).plat}</p></div><div class="btns"><button class="btn danger" data-act="car-decline" data-id="${c.id}">Tolak</button><button class="btn primary" data-act="car-accept" data-id="${c.id}">Terima jadwal</button></div></div>`;
+    act = `<div class="act amber"><div><b>Jadwal menyetir baru untuk Anda</b><p>${relDay(c.tanggal)}, ${carJam(c)} · ${esc(veh(c.assign.vehicleId).nama)} ${veh(c.assign.vehicleId).plat}</p></div><div class="btns"><button class="btn danger" data-act="car-decline" data-id="${c.id}">Tolak</button><button class="btn primary" data-act="car-accept" data-id="${c.id}">Terima jadwal</button></div></div>`;
   } else if (c.status === 'menunggu_driver' && (isHCGA() || c.userId === m.id)) {
     act = `<div class="act amber"><div><b>Menunggu konfirmasi driver</b><p>${esc(user(c.assign.driverId).nama)} belum menerima jadwal ini. Jika ditolak, HCGA akan memilih driver lain.</p></div>${c.userId === m.id ? `<button class="btn danger" data-act="car-cancel" data-id="${c.id}">Batalkan</button>` : ''}</div>`;
   } else if ((c.assign?.driverId === m.id || isHCGA() || (c.pakaiDriver === false && c.userId === m.id)) && c.assign?.type === 'kantor' && ['dijadwalkan', 'berjalan'].includes(c.status)) {
@@ -1945,10 +2049,10 @@ function vMobilDetail(id) {
   }
   const tr = c.trip;
   return `<a class="back" href="#/${S.persona === 'driver' ? 'jadwal' : 'mobil'}">${ic('left')} ${S.persona === 'driver' ? 'Jadwal saya' : 'Booking mobil'}</a>
-  <div class="page-head"><div><div class="eyebrow num">${c.no}</div><h1>${esc(c.tujuan)}</h1><p class="muted">${fd(c.tanggal)} · ${jam(c.mulai)}–${jam(c.selesai)}</p></div>${pill(c.status)}</div>
+  <div class="page-head"><div><div class="eyebrow num">${c.no}</div><h1>${esc(c.tujuan)}</h1><p class="muted">${fd(c.tanggal)} · ${carJam(c)}</p></div>${pill(c.status)}</div>
   ${act}
   <div class="cols-main"><div>
-  ${card('Detail permintaan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Tanggal</dt><dd>${fd(c.tanggal)}</dd><dt>Jam</dt><dd>${jam(c.mulai)} – ${jam(c.selesai)}</dd><dt>Tujuan</dt><dd>${esc(c.tujuan)}</dd><dt>Penumpang</dt><dd>${c.penumpang} orang</dd><dt>Driver</dt><dd>${c.pakaiDriver === false ? 'Nyetir sendiri' : 'Pakai driver kantor'}</dd><dt>Keperluan</dt><dd>${esc(c.keperluan) || '–'}</dd></dl></div>`)}
+  ${card('Detail permintaan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Berangkat</dt><dd>${fd(c.tanggal)} · ${jam(c.mulai)}</dd><dt>Perkiraan kembali</dt><dd>${fd(carPulang(c))} · ${jam(c.selesai)}${carMulti(c) ? ` <span class="muted">(${daysBetween(c.tanggal, carPulang(c)) + 1} hari)</span>` : ''}</dd><dt>Tujuan</dt><dd>${esc(c.tujuan)}</dd><dt>Penumpang</dt><dd>${c.penumpang} orang</dd><dt>Driver</dt><dd>${c.pakaiDriver === false ? 'Nyetir sendiri' : 'Pakai driver kantor'}</dd><dt>Keperluan</dt><dd>${esc(c.keperluan) || '–'}</dd></dl></div>`)}
   ${c.assign ? card('Armada', `<div class="card-b"><dl class="d">${c.assign.type === 'kantor' ? `<dt>Mobil</dt><dd>${esc(veh(c.assign.vehicleId).nama)} · ${veh(c.assign.vehicleId).plat}</dd><dt>Driver</dt><dd>${c.assign.driverId ? esc(user(c.assign.driverId).nama) : 'Nyetir sendiri · ' + esc(u.nama)}</dd>` : c.assign.type === 'eksternal' ? `<dt>Jenis</dt><dd>Mobil eksternal · ${esc(c.assign.vendor)}</dd><dt>Estimasi biaya</dt><dd>${rp(c.assign.biaya)}</dd>` : `<dt>Jenis</dt><dd>Transportasi umum (reimburse)</dd><dt>Estimasi biaya</dt><dd>${rp(c.assign.biaya)}</dd>`}${c.assign.note ? `<dt>Catatan</dt><dd>${esc(c.assign.note)}</dd>` : ''}</dl></div>`) : ''}
   ${tr && tr.odoEnd ? card('Catatan perjalanan', `<div class="card-b"><dl class="d"><dt>Odometer</dt><dd class="num">${tr.odoStart.toLocaleString('id-ID')} → ${tr.odoEnd.toLocaleString('id-ID')} km · <b>${(tr.odoEnd - tr.odoStart).toLocaleString('id-ID')} km</b></dd><dt>BBM</dt><dd class="num">${rp(tr.bbm)}</dd><dt>Tol</dt><dd class="num">${rp(tr.tol)}</dd><dt>Parkir</dt><dd class="num">${rp(tr.parkir)}</dd><dt>Total biaya</dt><dd class="num"><b>${rp(tr.bbm + tr.tol + tr.parkir)}</b></dd></dl></div>`) : ''}
   </div><div>${card('Riwayat', `<div class="card-b">${timeline(c.log)}</div>`)}</div></div>`;
@@ -1966,7 +2070,7 @@ function vJadwal() {
   if (req.length) {
     h += `<div class="dayh">Perlu konfirmasi Anda · ${req.length}</div>`;
     req.forEach(c => { const v = veh(c.assign.vehicleId), u = user(c.userId);
-      h += `<div class="task req"><div class="tt"><span class="time num">${jam(c.mulai)}<span class="muted" style="font-size:14px;font-weight:500"> – ${jam(c.selesai)}</span></span><span class="muted">${relDay(c.tanggal)}</span></div><div class="dest">${esc(c.tujuan)}</div>
+      h += `<div class="task req"><div class="tt"><span class="time num">${jam(c.mulai)}<span class="muted" style="font-size:14px;font-weight:500"> – ${carMulti(c) ? fds(carPulang(c)) + ' ' : ''}${jam(c.selesai)}</span></span><span class="muted">${relDay(c.tanggal)}</span></div><div class="dest">${esc(c.tujuan)}</div>
         <div class="meta"><span>${esc(u.nama)} · ${c.penumpang} penumpang</span><span>${esc(v.nama)} · ${v.plat}</span>${c.keperluan ? `<span>Catatan: ${esc(c.keperluan)}</span>` : ''}</div>
         <div class="btns"><button class="btn danger" data-act="car-decline" data-id="${c.id}">Tolak</button><button class="btn primary" data-act="car-accept" data-id="${c.id}">Terima</button></div></div>`; });
   }
@@ -1975,7 +2079,7 @@ function vJadwal() {
     h += `<div class="dayh">${relDay(d)}${d !== TODAY && d !== addDays(TODAY, 1) ? '' : ' · ' + fds(d)}</div>`;
     byDay[d].forEach(c => {
       const v = veh(c.assign.vehicleId), u = user(c.userId);
-      h += `<div class="task"><div class="tt"><span class="time num">${jam(c.mulai)}<span class="muted" style="font-size:14px;font-weight:500"> – ${jam(c.selesai)}</span></span>${pill(c.status)}</div>
+      h += `<div class="task"><div class="tt"><span class="time num">${jam(c.mulai)}<span class="muted" style="font-size:14px;font-weight:500"> – ${carMulti(c) ? fds(carPulang(c)) + ' ' : ''}${jam(c.selesai)}</span></span>${pill(c.status)}</div>
         <div class="dest">${esc(c.tujuan)}</div>
         <div class="meta"><span>${esc(u.nama)} · ${esc(u.dept)} · ${c.penumpang} penumpang</span><span>${esc(v.nama)} · ${v.plat}</span>${c.keperluan ? `<span>Catatan: ${esc(c.keperluan)}</span>` : ''}</div>
         <div class="btns"><a class="btn" href="#/mobil/${c.id}">Detail</a>${c.status === 'dijadwalkan' ? `<button class="btn primary" data-act="car-start" data-id="${c.id}">Mulai perjalanan</button>` : `<button class="btn primary" data-act="car-finish" data-id="${c.id}">Selesai</button>`}</div></div>`;
@@ -2107,25 +2211,33 @@ function konsFromForm(f) {
   return items.length ? { jenis: items.map(x => x.j).join('+'), porsi: Math.max(...items.map(x => x.porsi)), items, catatan: f.elements.kcatatan.value.trim() } : { jenis: 'none', porsi: 0, catatan: '' };
 }
 /* isian waktu: kotak jam & menit terpisah, bisa diketik atau dipilih dari daftar */
-const WKT_MENIT = ['00', '15', '30', '45'];
-const wktJam = () => { const r = []; for (let h = G0 / 60; h <= G1 / 60; h++) r.push(pad(h)); return r; };
-function wktField(n, label, val) {
-  const [h, m] = val.split(':');
-  const box = (k, v, l, list) => `<div class="wcb"><input type="text" inputmode="numeric" maxlength="2" autocomplete="off" class="wcbi num" name="${n}_${k}" value="${v}" data-wkt="${n}" role="combobox" aria-expanded="false" aria-controls="cb-${n}-${k}" aria-label="${label}, ${l}"><button type="button" class="wcbt" data-act="cb-buka" tabindex="-1" aria-hidden="true">${ic('down')}</button><ul class="wcbl" id="cb-${n}-${k}" role="listbox" hidden>${list.map(x => `<li role="option" data-act="cb-pilih" data-v="${x}" class="num">${x}</li>`).join('')}</ul></div>`;
-  return `<div class="f"><label>${label}</label><input type="hidden" name="${n}" value="${val}"><div class="wkt">${box('j', h, 'jam', wktJam())}<span aria-hidden="true">:</span>${box('m', m, 'menit', WKT_MENIT)}</div></div>`;
+/* ===== pilih jam: satu kolom, daftar pendek per 30 menit yang bisa di-scroll; tetap bisa diketik (930 / 9.30 / 09:30) ===== */
+function normJam(s) {
+  const m = String(s || '').trim().replace(/\s/g, '').match(/^(\d{1,2})(?:[:.]?(\d{2}))?$/) || String(s || '').trim().match(/^(\d)(\d{2})$/);
+  if (!m) return '';
+  const h = +m[1], mi = +(m[2] || 0);
+  return h < 24 && mi < 60 ? `${pad(h)}:${pad(mi)}` : '';
 }
-const wktBaca = (f, n) => { const h = f.elements[n + '_j'].value.trim(), m = f.elements[n + '_m'].value.trim(); return /^\d{1,2}$/.test(h) && /^\d{1,2}$/.test(m) && +m < 60 && +h * 60 + +m >= G0 && +h * 60 + +m <= G1 ? `${pad(+h)}:${pad(+m)}` : ''; };
-function wktSet(f, n, v) { f.elements[n].value = v; const [h, m] = v.split(':'); f.elements[n + '_j'].value = h; f.elements[n + '_m'].value = m; }
+function wktField(n, label, val, min = G0, max = G1) {
+  const list = []; for (let x = min; x <= max; x += 30) list.push(fromMin(x));
+  return `<div class="f"><label for="wk-${n}">${label}</label><input type="hidden" name="${n}" value="${val}"><div class="wcb"><input type="text" id="wk-${n}" inputmode="numeric" maxlength="5" autocomplete="off" class="wcbi num" name="${n}_t" value="${val}" placeholder="09:00" data-wkt="${n}" data-min="${min}" data-max="${max}" role="combobox" aria-expanded="false" aria-controls="cb-${n}"><button type="button" class="wcbt" data-act="cb-buka" tabindex="-1" aria-hidden="true">${ic('down')}</button><ul class="wcbl" id="cb-${n}" role="listbox" tabindex="-1" hidden>${list.map(x => `<li role="option" data-act="cb-pilih" data-v="${x}" class="num">${x}</li>`).join('')}</ul></div></div>`;
+}
+const wktBaca = (f, n) => { const i = f.elements[n + '_t'], v = normJam(i.value); return v && toMin(v) >= +i.dataset.min && toMin(v) <= +i.dataset.max ? v : ''; };
+function wktSet(f, n, v) { f.elements[n].value = v; f.elements[n + '_t'].value = v; }
 function cbTutup(kecuali) { document.querySelectorAll('.wcbl:not([hidden])').forEach(l => { if (l !== kecuali) { l.hidden = true; l.parentNode.querySelector('.wcbi').setAttribute('aria-expanded', 'false'); } }); }
 function cbTandai(inp) {
-  const l = inp.parentNode.querySelector('.wcbl'), v = inp.value.trim(); let on = null;
-  [...l.children].forEach(x => { const c = v !== '' && +x.dataset.v === +v; x.classList.toggle('on', c); x.setAttribute('aria-selected', c); if (c) on = x; });
-  if (on) l.scrollTop = on.offsetTop - l.clientHeight / 2 + 16;
+  const l = inp.parentNode.querySelector('.wcbl'), v = normJam(inp.value), d = inp.value.replace(/\D/g, ''); let on = null, dekat = null;
+  [...l.children].forEach(x => { const c = !!v && x.dataset.v === v; x.classList.toggle('on', c); x.setAttribute('aria-selected', c); if (c) on = x; });
+  // sedang mengetik jam saja (mis. "1" atau "14"): gulir ke jam itu
+  if (!on && d) { const awal = d.length > 1 ? [d.slice(0, 2)] : ['0' + d, d]; dekat = [...l.children].find(x => awal.some(a => x.dataset.v.startsWith(a))); }
+  const t = on || dekat; if (t) l.scrollTop = t.offsetTop - l.clientHeight / 2 + 16;
 }
 function cbBuka(inp) { const l = inp.parentNode.querySelector('.wcbl'); cbTutup(l); l.hidden = false; inp.setAttribute('aria-expanded', 'true'); cbTandai(inp); }
-function cbSelesai(inp) { // rapikan 9 -> 09 & hitung ulang
-  if (/^\d$/.test(inp.value)) inp.value = '0' + inp.value;
-  liveRuang(inp.form, { target: inp });
+function cbSelesai(inp) { // rapikan 930 -> 09:30, simpan ke kolom tersembunyi & hitung ulang
+  const f = inp.form, v = normJam(inp.value); if (v) inp.value = v;
+  if (f.dataset.live === 'ruang') return liveRuang(f, { target: inp });
+  f.elements[inp.dataset.wkt].value = wktBaca(f, inp.dataset.wkt);
+  if (f.dataset.live && LIVE[f.dataset.live]) LIVE[f.dataset.live](f, { target: inp });
 }
 const RUANG_ACT = {
   'cb-buka': (d, el) => { const inp = el.parentNode.querySelector('.wcbi'), buka = el.parentNode.querySelector('.wcbl').hidden; inp.focus(); if (buka) cbBuka(inp); else cbTutup(); },
@@ -2137,19 +2249,18 @@ document.addEventListener('click', e => { if (e.target.matches('.wcbi')) cbBuka(
 document.addEventListener('focusout', e => { if (e.target.matches('.wcbi')) { const inp = e.target; if (!inp.isConnected) return; setTimeout(() => { if (inp.isConnected && document.activeElement !== inp) { const l = inp.parentNode.querySelector('.wcbl'); if (!inp.parentNode.contains(document.activeElement)) { l.hidden = true; inp.setAttribute('aria-expanded', 'false'); } cbSelesai(inp); } }, 0); } });
 document.addEventListener('input', e => {
   if (!e.target.matches('.wcbi')) return;
-  const inp = e.target; inp.value = inp.value.replace(/\D/g, '');
-  cbTandai(inp);
-  if (inp.value.length === 2 && inp.name.endsWith('_j')) { const n = inp.form.elements[inp.dataset.wkt + '_m']; cbTutup(); n.focus(); }
+  const inp = e.target; inp.value = inp.value.replace(/[^\d:.]/g, '');
+  if (inp.parentNode.querySelector('.wcbl').hidden) cbBuka(inp); else cbTandai(inp);
 }, true);
 document.addEventListener('keydown', e => {
   if (!e.target.matches('.wcbi')) return;
   const inp = e.target, l = inp.parentNode.querySelector('.wcbl'), it = [...l.children];
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault(); if (l.hidden) cbBuka(inp);
-    let k = it.findIndex(x => +x.dataset.v === +inp.value);
-    if (k < 0) { k = it.findIndex(x => +x.dataset.v > +inp.value); if (e.key === 'ArrowDown') k = (k < 0 ? it.length : k) - 1; else if (k < 0) k = it.length; }
+    const v = normJam(inp.value); let k = it.findIndex(x => x.dataset.v === v);
+    if (k < 0) { k = it.findIndex(x => v && x.dataset.v > v); if (e.key === 'ArrowDown') k = (k < 0 ? it.length : k) - 1; else if (k < 0) k = it.length; }
     k = Math.max(0, Math.min(it.length - 1, k + (e.key === 'ArrowDown' ? 1 : -1)));
-    inp.value = it[k].dataset.v; inp.select(); cbTandai(inp); liveRuang(inp.form, { target: inp });
+    inp.value = it[k].dataset.v; inp.select(); cbTandai(inp); cbSelesai(inp);
   } else if (e.key === 'Enter') { e.preventDefault(); cbTutup(); cbSelesai(inp); }
   else if (e.key === 'Escape' && !l.hidden) { e.stopPropagation(); cbTutup(); }
 });
@@ -2160,7 +2271,7 @@ function ruangFromForm(f) {
 function ruangErrors(b) {
   const e = [], r = room(b.roomId);
   if (konsItems(b.konsumsi).some(x => x.porsi < 1)) e.push('Jumlah porsi konsumsi minimal 1.');
-  if (!b.mulai || !b.selesai) return [...e, `Isi jam antara ${jam(fromMin(G0))} dan ${jam(fromMin(G1))}, menit 00–59.`];
+  if (!b.mulai || !b.selesai) return [...e, `Isi jam antara ${jam(fromMin(G0))} dan ${jam(fromMin(G1))}, mis. 09:30.`];
   if (toMin(b.selesai) <= toMin(b.mulai)) e.push('Jam selesai harus setelah jam mulai.');
   if (b.peserta > r.kap) e.push(`${r.nama} maksimal ${r.kap} orang. ${b.peserta <= 10 ? 'Coba Ruang Meeting 2.' : ''}`);
   if (b.tanggal === TODAY && toMin(b.mulai) < nowMin() - 15) e.push('Jam mulai sudah lewat.');
@@ -2170,7 +2281,7 @@ function ruangErrors(b) {
 }
 function liveRuang(f, e) {
   const w = e && e.target.dataset && e.target.dataset.wkt, x = f.elements;
-  if (w && e.type === 'input' && e.target.value.length < 2) return; // masih mengetik
+  if (w && e.type === 'input') return; // masih mengetik; dihitung saat pilih / Enter / pindah kolom
   if (w) {
     const v = wktBaca(f, w), lama = x[w].value, dur = lama && x.selesai.value ? toMin(x.selesai.value) - toMin(x.mulai.value) : 60;
     x[w].value = v;
@@ -2260,7 +2371,7 @@ function vPersetujuan(q) {
   const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
-  if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${jam(c.mulai)}–${jam(c.selesai)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
+  if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
   if (tab === 'aset') body = asetTable(p.aset, true);
   if (tab === 'akun') body = regTable();
   if (tab === 'training') body = trTable(lndPending().hc, true);
@@ -2277,12 +2388,12 @@ function vPersetujuan(q) {
 function vArmada() {
   const due = s => { const st = dueState(s); if (!s) return '<span class="faint">–</span>'; const n = daysBetween(TODAY, s); return `${fds(s)} ${dt(s).getFullYear()}${st ? `<span class="s" style="color:var(--${st})">${n < 0 ? 'terlewat ' + -n + ' hari' : n + ' hari lagi'}</span>` : ''}`; };
   const vehRows = S.vehicles.map(v => {
-    const today = S.cars.filter(c => c.tanggal === TODAY && c.assign?.vehicleId === v.id && ['dijadwalkan', 'berjalan'].includes(c.status));
+    const today = S.cars.filter(c => carAktifPada(c, TODAY) && c.assign?.vehicleId === v.id && ['dijadwalkan', 'berjalan'].includes(c.status));
     return `<tr><td><b>${esc(v.nama)}</b><span class="s num">${v.plat} · ${v.kursi} kursi</span></td><td class="r num">${v.odo.toLocaleString('id-ID')} km</td><td class="num">${due(v.servis)}</td><td class="num">${due(v.pajak)}</td><td class="num">${due(v.kir)}</td><td>${today.length ? `<span class="pill blue">${today.length} tugas hari ini</span>` : '<span class="pill teal">Tersedia</span>'}</td>${isHCGA() ? `<td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="adm-edit" data-k="vehicles" data-id="${v.id}">Edit</button><button class="btn sm danger" data-act="adm-del" data-k="vehicles" data-id="${v.id}">Hapus</button></div></td>` : ''}</tr>`;
   }).join('');
   const drvRows = drivers().map(d => {
     const tasks = S.cars.filter(c => c.assign?.driverId === d.id);
-    const today = tasks.filter(c => c.tanggal === TODAY && ['dijadwalkan', 'berjalan'].includes(c.status));
+    const today = tasks.filter(c => carAktifPada(c, TODAY) && ['dijadwalkan', 'berjalan'].includes(c.status));
     const month = tasks.filter(c => c.status === 'selesai' && c.tanggal.slice(0, 7) === TODAY.slice(0, 7));
     return `<tr><td><b>${esc(d.nama)}</b></td><td>${today.length ? today.map(c => `${jam(c.mulai)} ${esc(c.tujuan)}`).join('<br>') : '<span class="faint">Tidak ada tugas</span>'}</td><td class="r num">${month.length}</td><td class="r num">${month.reduce((a, c) => a + (c.trip ? c.trip.odoEnd - c.trip.odoStart : 0), 0)} km</td></tr>`;
   }).join('');
@@ -2549,7 +2660,7 @@ function applyLang() { document.documentElement.lang = LANG; applyDateWords(); }
 const THEME_NEXT = { system: 'light', light: 'dark', dark: 'system' };
 const THEME_LABEL = { system: ['Tema: ikuti sistem', 'Theme: system'], light: ['Tema: terang', 'Theme: light'], dark: ['Tema: gelap', 'Theme: dark'] };
 function prefControls() {
-  return `<button class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
+  return `<button type="button" class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button type="button" class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
 }
 applyTheme(); applyLang();
 
@@ -4110,7 +4221,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
       }, 150);
     }); },
   'cand-bulk': () => { const ids = [...document.querySelectorAll('.csel:checked')].map(x => x.value); if (!ids.length) return;
-    modal(`Undang ${ids.length} kandidat`, `<div class="fgrid"><div class="f"><label>Jenis</label><select name="j">${opts([['hr', 'Interview HR'], ['user', 'Interview user']])}</select></div><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${nextWorkday(2)}" min="${TODAY}"></div><div class="f"><label>Jam mulai</label><select name="jam">${timeOpts('09:00', 8 * 60, 17 * 60)}</select></div><div class="f"><label>Jarak antar kandidat</label><select name="gap">${opts([['30', '30 menit'], ['45', '45 menit'], ['60', '60 menit']], '45')}</select></div><div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'])}</select></div><div class="f"><label>Interviewer</label><select name="iv">${opts([['', 'Default (HR / atasan pengaju)'], ...S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, u.nama])])}</select></div><div class="f full"><label>Lokasi (offline)</label><input type="text" name="lokasi" value="${esc(KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Jadwal tiap kandidat dibuat berurutan, lalu pesan undangan untuk semua kandidat ditampilkan sekaligus.</p>`, 'Buat undangan', fd => {
+    modal(`Undang ${ids.length} kandidat`, `<div class="fgrid"><div class="f"><label>Jenis</label><select name="j">${opts([['hr', 'Interview HR'], ['user', 'Interview user']])}</select></div><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${nextWorkday(2)}" min="${TODAY}"></div>${wktField('jam', 'Jam mulai', '09:00', 8 * 60, 17 * 60)}<div class="f"><label>Jarak antar kandidat</label><select name="gap">${opts([['30', '30 menit'], ['45', '45 menit'], ['60', '60 menit']], '45')}</select></div><div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'])}</select></div><div class="f"><label>Interviewer</label><select name="iv">${opts([['', 'Default (HR / atasan pengaju)'], ...S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, u.nama])])}</select></div><div class="f full"><label>Lokasi (offline)</label><input type="text" name="lokasi" value="${esc(KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Jadwal tiap kandidat dibuat berurutan, lalu pesan undangan untuk semua kandidat ditampilkan sekaligus.</p>`, 'Buat undangan', fd => {
       const j = fd.get('j'), gap = +fd.get('gap'); let t = toMin(fd.get('jam')); const rows = [];
       ids.forEach(id => { const c = CD(id); if (j === 'user' && ['hr', 'tes'].includes(c.stage)) c.stage = 'user';
         const i = { id: 'i' + uid(), jenis: j, tgl: fd.get('tgl'), jam: fromMin(t), mode: fd.get('mode'), lokasi: fd.get('mode') === 'Online' ? 'Google Meet' : fd.get('lokasi'), iv: [fd.get('iv') || ivDefaults(c, j)[0]], status: 'terkirim', sentAt: Date.now() };
@@ -4137,7 +4248,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'cand-next': d => { const c = CD(d.id); c.stage = d.to; addLog(c, `Melanjutkan ke ${STG_L[d.to]}`); rerender(); toast(`${c.nama} · ${STG_L[d.to]}`); if (d.to === 'hr' || d.to === 'user') setTimeout(() => TA_ACT['inv-new']({ id: c.id, j: d.to }), 200); },
   'cand-reject': d => { const c = CD(d.id); modal(`Tolak ${esc(c.nama)}?`, `<div class="f"><label>Status</label><select name="st">${opts([['ditolak', 'Ditolak perusahaan'], ['mundur', 'Kandidat mengundurkan diri']])}</select></div>${noteField('Alasan', true)}`, 'Simpan', fd => { if (!fd.get('note').trim()) return false; c.stage = fd.get('st'); c.alasanTolak = fd.get('note').trim(); addLog(c, c.stage === 'ditolak' ? 'Menolak kandidat' : 'Kandidat mengundurkan diri', c.alasanTolak); rerender(); }, true); },
   'inv-new': d => { const c = CD(d.id), j = d.j, def = ivDefaults(c, j);
-    modal(`Undangan ${JENIS_INV[j]} · ${esc(c.nama)}`, `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${nextWorkday(2)}" min="${TODAY}"></div><div class="f"><label>Jam</label><select name="jam">${timeOpts('10:00', 8 * 60, 17 * 60)}</select></div><div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'])}</select></div><div class="f"><label>Interviewer</label><select name="iv">${opts(S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, u.nama]), def[0])}</select></div><div class="f full"><label>Lokasi (offline)</label><input type="text" name="lokasi" value="${esc(KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Pesan dibuat dari template "${esc(S.taTpl[j].judul)}". Setelah kandidat konfirmasi hadir, event Google Calendar dibuat untuk kandidat & interviewer.</p>`, 'Buat undangan', fd => {
+    modal(`Undangan ${JENIS_INV[j]} · ${esc(c.nama)}`, `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${nextWorkday(2)}" min="${TODAY}"></div>${wktField('jam', 'Jam', '10:00', 8 * 60, 17 * 60)}<div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'])}</select></div><div class="f"><label>Interviewer</label><select name="iv">${opts(S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, u.nama]), def[0])}</select></div><div class="f full"><label>Lokasi (offline)</label><input type="text" name="lokasi" value="${esc(KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Pesan dibuat dari template "${esc(S.taTpl[j].judul)}". Setelah kandidat konfirmasi hadir, event Google Calendar dibuat untuk kandidat & interviewer.</p>`, 'Buat undangan', fd => {
       const i = { id: 'i' + uid(), jenis: j, tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('mode') === 'Online' ? 'Google Meet' : fd.get('lokasi'), iv: [fd.get('iv')], status: 'terkirim', sentAt: Date.now() };
       c.invites.push(i); addLog(c, `Mengirim undangan ${JENIS_INV[j]}`, `${hariTgl(i.tgl)} ${jam(i.jam)}`); i.iv.forEach(x => notify(x, `Jadwal ${JENIS_INV[j]}: ${c.nama}, ${relDay(i.tgl).toLowerCase()} ${jam(i.jam)}`, `#/kandidat/${c.id}`)); save(); rerender();
       setTimeout(() => sendInvite(c, i), 150); }); },
@@ -4162,7 +4273,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'kontrak-edit': d => { const k = krEnsure(user(d.id)); ACT['kr-edit']({ id: k.id }); },
   'rv-remind': d => remindModal(krEnsure(user(d.u))),
   'rv-agenda': d => { const u = user(d.u), r = ensureReview(u), a = user(u.atasan);
-    modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div><div class="f"><label>Jam</label><select name="jam">${timeOpts(r.agenda?.jam || '10:00', 8 * 60, 17 * 60)}</select></div><div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Event Google Calendar dibuat dengan peserta ${esc(u.nama)} & ${esc(a.nama)}.</p>`, 'Jadwalkan', fd => {
+    modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div>${wktField('jam', 'Jam', r.agenda?.jam || '10:00', 8 * 60, 17 * 60)}<div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">Event Google Calendar dibuat dengan peserta ${esc(u.nama)} & ${esc(a.nama)}.</p>`, 'Jadwalkan', fd => {
       r.agenda = { tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('lokasi'), at: Date.now() }; addLog(r, 'Menjadwalkan agenda final', `${hariTgl(r.agenda.tgl)} ${jam(r.agenda.jam)}`);
       [u.id, a.id].forEach(x => notify(x, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} (Google Calendar)`, x === u.id ? '#/lnd-tugas' : `#/review/${u.id}`)); rerender(); toast('Agenda dibuat di Google Calendar'); }); },
   'rv-decide': d => { const u = user(d.u), r = reviewFor(u), k = krEnsure(u), prob = r.jenis === 'probation';
@@ -4852,10 +4963,12 @@ const ACT = {
 
   'trip-approve': d => {
     const t = T(d.id);
-    modal('Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · CA ${rp(t.ca)}</p>${noteField('Catatan')}`, 'Setujui', fd => {
+    modal('Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse maks. ${rp(rombongan(t).max)}` : `CA ${rp(t.ca)}`}</p>${noteField('Catatan')}`, 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
+      else if (t.kategori === 'B') { t.status = 'siap'; notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Setelah kunjungan, ajukan reimburse dengan struk.`, `#/dinas/${t.id}`); }
       else { t.status = 'pemesanan'; notify(t.userId, `Dinas ke ${t.tujuan} disetujui HCGA. Tiket & CA sedang diproses.`, `#/dinas/${t.id}`); }
+      (t.peserta || []).forEach(x => { if (t.status !== 'menunggu_hcga') notify(x, `Perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)}) disetujui HCGA`, `#/dinas/${t.id}`); });
       rerender(); toast('Pengajuan disetujui');
     });
   },
@@ -4873,12 +4986,18 @@ const ACT = {
     const t = T(d.id);
     modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan akan ditarik dan tidak diproses lagi.</p>', 'Batalkan pengajuan', () => { t.status = 'dibatalkan'; addLog(t, 'Membatalkan'); rerender(); toast('Pengajuan dibatalkan'); }, true);
   },
+  'pes-del': (d, el) => { const f = el.closest('form'); f.elements.peserta.value = f.elements.peserta.value.split(',').filter(x => x && x !== d.id).join(','); liveDinas(f); },
   'settle-open': d => { $('#settleSlot').innerHTML = settleForm(T(d.id)); liveSettle($('#settleForm')); $('#settleSlot').scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'settle-close': () => { $('#settleSlot').innerHTML = ''; },
-  'settle-add': () => { $('#sRows').insertAdjacentHTML('beforeend', settleRowHtml({ ket: '', nominal: '', bukti: '' })); $('#sRows tr:last-child input').focus(); },
+  'settle-add': () => { $('#sRows').insertAdjacentHTML('beforeend', settleRowHtml({ ket: '', nominal: '', bukti: '' }, T($('#settleForm').dataset.id))); $('#sRows tr:last-child input').focus(); liveSettle($('#settleForm')); },
   'settle-del': (d, el) => { el.closest('tr').remove(); liveSettle($('#settleForm')); },
   'settle-verify': d => {
     const t = T(d.id), diff = t.ca - settleTotal(t);
+    if (t.kategori === 'B') { const h = reimbHitung(t);
+      return modal('Verifikasi reimburse?', `<p style="margin:0">Transfer <b>${rp(h.bayar)}</b> ke ${esc(user(t.userId).nama)}.${h.potong ? ` Struk ${rp(h.potong)} di atas batas tarif tidak diganti.` : ''}</p>`, 'Verifikasi & tandai dibayar', () => {
+        t.status = 'selesai'; t.settlement.verifiedAt = Date.now(); t.settlement.dibayar = h.bayar; addLog(t, `Memverifikasi reimburse · dibayar ${rp(h.bayar)}`);
+        notify(t.userId, `Reimburse ${t.no} sebesar ${rp(h.bayar)} sudah diverifikasi dan ditransfer`, `#/dinas/${t.id}`); rerender(); toast('Reimburse diverifikasi');
+      }); }
     modal('Verifikasi settlement?', `<p style="margin:0">${diff > 0 ? `Pastikan karyawan sudah mengembalikan <b>${rp(diff)}</b>.` : diff < 0 ? `Kekurangan <b>${rp(-diff)}</b> akan dibayarkan ke karyawan.` : 'Realisasi sama dengan CA.'}</p>`, 'Verifikasi & selesaikan', () => {
       t.status = 'selesai'; t.settlement.verifiedAt = Date.now(); addLog(t, 'Memverifikasi settlement');
       notify(t.userId, `Settlement ${t.no} sudah diverifikasi`, `#/dinas/${t.id}`); rerender(); toast('Settlement diverifikasi');
@@ -5115,7 +5234,9 @@ const FORMS = {
     if (!t.keperluan) err.push('Maksud perjalanan wajib diisi.');
     if (!t.berangkat || !t.pulang || t.pulang < t.berangkat) err.push('Periksa tanggal berangkat dan kembali.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; }
+    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = me().id; }
+    else { delete t.reimb; delete t.kendaraan; }
+    t.peserta = t.peserta.filter(x => x !== me().id);
     if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih;
@@ -5124,6 +5245,7 @@ const FORMS = {
     addLog(t, 'Mengajukan');
     S.trips.push(t);
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
+    t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
     if (u.atasan) { notify(u.atasan, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); const dg = delegasiAktif(u.atasan); if (dg) notify(dg, `(Delegasi) ${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); }
     else notifyHCGA(`${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${u.atasan ? user(u.atasan).nama : 'HCGA'}`);
@@ -5141,20 +5263,27 @@ const FORMS = {
   },
   settle: (fd, f) => {
     const t = T(f.dataset.id);
-    const rows = [...f.querySelectorAll('#sRows tr')].map(tr => ({ ket: tr.querySelector('[name=ket]').value.trim(), nominal: +tr.querySelector('[name=nominal]').value || 0, bukti: (tr.querySelector('[name=bukti]').files[0] || {}).name || (tr.querySelector('.s') ? tr.querySelector('.s').textContent : '') })).filter(x => x.ket || x.nominal);
+    const B = t.kategori === 'B';
+    const rows = [...f.querySelectorAll('#sRows tr')].map(tr => ({ ...(B ? { j: tr.querySelector('[name=j]').value } : {}), ket: tr.querySelector('[name=ket]').value.trim(), nominal: +tr.querySelector('[name=nominal]').value || 0, bukti: (tr.querySelector('[name=bukti]').files[0] || {}).name || (tr.querySelector('.s') ? tr.querySelector('.s').textContent : '') })).filter(x => x.ket || x.nominal);
     if (!rows.length) { toast('Tambahkan minimal satu baris'); return; }
-    if (rows.some(x => !x.ket)) { toast('Lengkapi keterangan tiap baris'); return; }
+    if (B) {
+      if (rows.some(x => !x.nominal)) { toast('Isi nominal tiap struk'); return; }
+      if (rows.some(x => !x.bukti)) { toast('Lampirkan foto struk di setiap baris'); return; }
+      rows.forEach(x => { if (!x.ket) x.ket = x.j === 'makan' ? 'Makan' : 'Bensin'; });
+    } else if (rows.some(x => !x.ket)) { toast('Lengkapi keterangan tiap baris'); return; }
     t.settlement = { at: Date.now(), items: rows }; t.status = 'settlement';
-    addLog(t, 'Mengajukan settlement');
-    notifyHCGA(`${user(t.userId).nama} mengajukan settlement ${t.no}`, `#/dinas/${t.id}`);
-    rerender(); toast('Settlement terkirim ke HCGA');
+    addLog(t, B ? 'Mengajukan reimburse' : 'Mengajukan settlement');
+    notifyHCGA(`${user(t.userId).nama} mengajukan ${B ? 'reimburse' : 'settlement'} ${t.no}`, `#/dinas/${t.id}`);
+    rerender(); toast(`${B ? 'Reimburse' : 'Settlement'} terkirim ke HCGA`);
   },
   mobil: (fd, f) => {
-    const c = { tanggal: fd.get('tanggal'), mulai: fd.get('mulai'), selesai: fd.get('selesai'), tujuan: fd.get('tujuan').trim(), penumpang: +fd.get('penumpang') || 1, keperluan: fd.get('keperluan').trim(), pakaiDriver: fd.get('pakaiDriver') !== '0' };
+    const c = { tanggal: fd.get('tanggal'), pulang: fd.get('pulang') || fd.get('tanggal'), mulai: fd.get('mulai'), selesai: fd.get('selesai'), tujuan: fd.get('tujuan').trim(), penumpang: +fd.get('penumpang') || 1, keperluan: fd.get('keperluan').trim(), pakaiDriver: fd.get('pakaiDriver') !== '0' };
     const err = [];
     if (!c.tujuan) err.push('Tujuan wajib diisi.');
     if (!c.tanggal || c.tanggal < TODAY) err.push('Tanggal tidak valid.');
-    if (toMin(c.selesai) <= toMin(c.mulai)) err.push('Jam kembali harus setelah jam berangkat.');
+    if (!c.mulai || !c.selesai) err.push('Isi jam berangkat dan perkiraan jam kembali (mis. 09:30).');
+    else if (c.pulang < c.tanggal) err.push('Tanggal pulang tidak boleh sebelum tanggal berangkat.');
+    else if (`${c.pulang} ${c.selesai}` <= `${c.tanggal} ${c.mulai}`) err.push('Waktu kembali harus setelah waktu berangkat.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: me().id, status: 'menunggu_hcga', log: [] });
     addLog(c, 'Mengajukan'); S.cars.push(c);
@@ -5210,6 +5339,14 @@ const LIVE = {
   dinas: liveDinas,
   settle: liveSettle,
   ruang: liveRuang,
+  mobil: (f, e) => {
+    const x = f.elements;
+    if (e && e.target.name === 'tanggal' && (!x.pulang.dataset.diubah || x.pulang.value < x.tanggal.value)) x.pulang.value = x.tanggal.value;
+    if (e && e.target.name === 'pulang') x.pulang.dataset.diubah = 1;
+    x.pulang.min = x.tanggal.value || TODAY;
+    const n = x.tanggal.value && x.pulang.value >= x.tanggal.value ? daysBetween(x.tanggal.value, x.pulang.value) + 1 : 0;
+    $('#cLama').textContent = n > 1 ? `${n} hari · mobil dipakai sampai tanggal pulang` : '';
+  },
   assign: f => { const t = (f.querySelector('[name=type]:checked') || {}).value; f.querySelectorAll('[data-t]').forEach(el => { el.hidden = !el.dataset.t.split(' ').includes(t); }); }
 };
 

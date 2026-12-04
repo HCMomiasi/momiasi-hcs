@@ -291,6 +291,30 @@ function tstat(t) {
 const nights = t => t.hotelInfo?.malam || Math.max(1, daysBetween(t.berangkat, t.pulang));
 const hotelIn = t => t.hotelInfo?.checkin || t.berangkat;
 function caItemsOf(t) { return t.caItems && t.caItems.length ? t.caItems : [{ jenis: CA_JENIS[0], ket: '', nominal: t.ca }]; }
+/* ===== rombongan & reimburse =====
+   Pengaju = PIC. peserta = karyawan lain yang ikut (id akun).
+   Kat. A (luar kota): uang saku tiap orang sesuai posisinya, dicairkan dulu ke PIC (CA).
+   Kat. B (ops visit): reimburse setelah kunjungan sesuai struk, maks. tarif.
+     Bensin dihitung per kendaraan, makan per orang (bila dipilih "bensin + makan"). */
+const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan' };
+const tripOrang = t => [t.userId, ...(t.peserta || []).filter(x => x !== t.userId)];
+const ikutDinas = (t, id) => (t.peserta || []).includes(id);
+function rombongan(t) {
+  const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1), ids = tripOrang(t);
+  if (t.kategori === 'A') {
+    const rows = ids.map(id => { const u = user(id), pos = u.posisi === 'Driver' || !S.rateA[u.posisi] ? 'Staff' : u.posisi, per = S.rateA[pos][t.wilayah] || 0; return { id, nama: u.nama, posisi: pos, per, total: per * days }; });
+    return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
+  }
+  const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0], kend = Math.max(1, +t.kendaraan || 1);
+  const bensin = b.transport * days * kend, makan = t.reimb === 'bensin+makan' ? b.lunch * days * ids.length : 0;
+  return { days, n: ids.length, b, kend, bensin, makan, max: bensin + makan, rows: ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })) };
+}
+/* hasil reimburse kat. B: total struk per jenis vs batas */
+function reimbHitung(t) {
+  const r = rombongan(t), it = t.settlement?.items || [], jum = j => it.filter(x => (x.j || 'bensin') === j).reduce((a, x) => a + (+x.nominal || 0), 0);
+  const sb = jum('bensin'), sm = jum('makan'), bb = Math.min(sb, r.bensin), bm = Math.min(sm, r.makan);
+  return { r, sb, sm, bb, bm, bayar: bb + bm, potong: sb + sm - bb - bm };
+}
 function settleTotal(t) { return (t.settlement?.items || []).reduce((a, x) => a + (+x.nominal || 0), 0); }
 
 function roomState(b) {
@@ -307,8 +331,14 @@ function overlap(a1, a2, b1, b2) { return toMin(a1) < toMin(b2) && toMin(b1) < t
 function roomConflicts(roomId, tanggal, mulai, selesai, exceptId) {
   return S.roomb.filter(x => x.id !== exceptId && x.roomId === roomId && x.tanggal === tanggal && ['menunggu_hcga', 'disetujui'].includes(x.status) && !['hangus', 'selesai'].includes(roomState(x)) && overlap(mulai, selesai, x.mulai, x.selesai));
 }
+/* booking mobil bisa lebih dari 1 hari: tanggal + mulai = berangkat, pulang + selesai = perkiraan kembali */
+const carPulang = c => c.pulang || c.tanggal;
+const carMulti = c => carPulang(c) !== c.tanggal;
+const carJam = c => carMulti(c) ? `${jam(c.mulai)} – ${fds(carPulang(c))} ${jam(c.selesai)}` : `${jam(c.mulai)}–${jam(c.selesai)}`;
+const carAktifPada = (c, d) => c.tanggal <= d && d <= carPulang(c);
+const carOverlap = (a, b) => `${a.tanggal} ${a.mulai}` < `${carPulang(b)} ${b.selesai}` && `${b.tanggal} ${b.mulai}` < `${carPulang(a)} ${a.selesai}`;
 function carBusy(field, id, c) {
-  return S.cars.filter(x => x.id !== c.id && x.tanggal === c.tanggal && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && overlap(c.mulai, c.selesai, x.mulai, x.selesai));
+  return S.cars.filter(x => x.id !== c.id && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && carOverlap(c, x));
 }
 function dueState(s) {
   if (!s) return null;
