@@ -49,6 +49,7 @@ const ST = {
   menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HCGA', 'amber'],
   pemesanan: ['Pemesanan tiket & CA', 'blue'], siap: ['Siap berangkat', 'teal'], dinas: ['Sedang dinas', 'blue'],
   perlu_settle: ['Perlu settlement', 'amber'], settlement: ['Verifikasi settlement', 'amber'],
+  pengembalian: ['Konfirmasi pengembalian dana', 'amber'], cek_kembali: ['Verifikasi pengembalian', 'amber'],
   selesai: ['Selesai', 'gray'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'],
   dijadwalkan: ['Dijadwalkan', 'teal'], berjalan: ['Sedang berjalan', 'blue'],
   menunggu_driver: ['Menunggu konfirmasi driver', 'amber'],

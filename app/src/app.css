@@ -812,3 +812,6 @@ fieldset.fs{min-width:0}
 .bkt .file .ibtn{width:20px;height:20px;margin-left:2px}
 .bkt label.btn{cursor:pointer}
 .pesb th,.pesb td{padding-left:8px;padding-right:8px}
+/* dinas: konfirmasi pengembalian dana */
+.act.kmb{align-items:stretch;flex-wrap:wrap}
+.choice.row2{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:10px}

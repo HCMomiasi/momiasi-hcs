@@ -89,7 +89,7 @@ function pending() {
   if (isHCGA()) {
     p.dinas = S.trips.filter(t => t.status === 'menunggu_hcga');
     p.pesan = S.trips.filter(t => t.status === 'pemesanan');
-    p.settle = S.trips.filter(t => t.status === 'settlement');
+    p.settle = S.trips.filter(t => t.status === 'settlement' || t.status === 'cek_kembali');
     p.mobil = S.cars.filter(c => c.status === 'menunggu_hcga');
     p.ruang = S.roomb.filter(b => b.status === 'menunggu_hcga');
     p.aset = S.aset.filter(a => a.status === 'menunggu_hcga' || apprBoleh(a, m));
@@ -494,11 +494,11 @@ function lokasiCard(t) {
   return card('Lokasi acara', `${l.lat != null ? `<div id="mapView" class="map sm" data-lat="${l.lat}" data-lng="${l.lng}"></div>` : ''}<div class="card-b"><div style="font-weight:550">${esc(l.alamat || 'Titik di peta')}</div>${l.lat != null ? `<div class="btns" style="margin-top:10px"><a class="btn sm" href="${gmapsUrl(l.lat, l.lng)}" target="_blank" rel="noopener">Buka di Google Maps</a><a class="btn sm" href="${hotelNearUrl(l.lat, l.lng)}" target="_blank" rel="noopener">Cari hotel terdekat</a></div>` : ''}</div>`);
 }
 
-const STEPS_A = ['Diajukan', 'Atasan', 'HCGA', 'Tiket & CA', 'Berangkat', 'Settlement', 'Selesai'];
-const STEPS_B = ['Diajukan', 'Atasan', 'HCGA', 'Kunjungan', 'Reimburse', 'Selesai'];
+const STEPS_A = ['Diajukan', 'Atasan', 'HCGA', 'Tiket & CA', 'Berangkat', 'Settlement', 'Pengembalian', 'Selesai'];
+const STEPS_B = ['Diajukan', 'Atasan', 'HCGA', 'Kunjungan', 'Reimburse', 'Pengembalian', 'Selesai'];
 function stepper(t) {
   const st = tstat(t), B = t.kategori === 'B', STEPS = B ? STEPS_B : STEPS_A;
-  const idx = (B ? { menunggu_atasan: 1, menunggu_hcga: 2, siap: 3, dinas: 3, perlu_settle: 4, settlement: 4, selesai: 6 } : { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, selesai: 7 })[st];
+  const idx = (B ? { menunggu_atasan: 1, menunggu_hcga: 2, siap: 3, dinas: 3, perlu_settle: 4, settlement: 4, pengembalian: 5, cek_kembali: 5, selesai: 7 } : { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, pengembalian: 6, cek_kembali: 6, selesai: 8 })[st];
   const bad = st === 'ditolak' ? (t.rejectedAt === 'hcga' ? 2 : 1) : -1;
   return `<ol class="steps">${STEPS.map((s, i) => {
     let c = '';
@@ -543,13 +543,17 @@ function tripAction(t) {
     if (st === 'siap') return `<div class="act"><div><b>Siap berangkat ${relDay(t.berangkat).toLowerCase()}</b><p>Tiket & CA sudah siap. Settlement bisa diajukan setelah perjalanan selesai.</p></div><div class="btns"><a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
     return `<div class="act amber"><div><b>${st === 'dinas' ? 'Sedang dinas' : 'Perjalanan selesai, ajukan settlement'}</b><p>Lampirkan bukti pengeluaran. Selisih dengan CA dihitung otomatis.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
   }
+  if (t.status === 'pengembalian' && (t.userId === m.id || t.caPic === m.id)) return kembaliForm(t);
+  if (t.status === 'pengembalian') return `<div class="act"><div><b>Menunggu konfirmasi pengembalian dana</b><p>${esc(user(t.userId).nama)} memilih apakah ada dana perdin yang dikembalikan.</p></div></div>`;
+  if (t.status === 'cek_kembali' && isHCGA()) return `<div class="act amber"><div><b>Pengembalian dana menunggu verifikasi</b><p>${esc(user(t.userId).nama)} mengembalikan <b>${rp(t.kembali.nominal)}</b>. Cek bukti transfer dan mutasi rekening.</p></div><div class="btns"><button class="btn" data-act="kembali-revisi" data-id="${t.id}">Minta revisi</button><button class="btn primary" data-act="kembali-ok" data-id="${t.id}">Dana diterima</button></div></div>`;
+  if (t.status === 'cek_kembali') return `<div class="act"><div><b>Pengembalian ${rp(t.kembali.nominal)} terkirim</b><p>Menunggu HCGA memastikan dana sudah masuk.</p></div></div>`;
   if (isHCGA() && t.status === 'settlement' && t.kategori === 'B') {
     const h = reimbHitung(t);
     return `<div class="act amber"><div><b>Reimburse menunggu verifikasi</b><p>Periksa struk. Dibayar ke ${esc(user(t.userId).nama)}: <b>${rp(h.bayar)}</b>${h.potong ? ` (struk ${rp(h.potong)} di atas batas tarif)` : ''}.</p></div><div class="btns"><button class="btn" data-act="settle-revise" data-id="${t.id}">Minta revisi</button><button class="btn primary" data-act="settle-verify" data-id="${t.id}">Verifikasi</button></div></div>`;
   }
   if (isHCGA() && t.status === 'settlement') {
     const diff = t.ca - settleTotal(t);
-    return `<div class="act amber"><div><b>Settlement menunggu verifikasi</b><p>${diff > 0 ? `Karyawan mengembalikan ${rp(diff)}.` : diff < 0 ? `Perusahaan membayar kekurangan ${rp(-diff)} ke karyawan.` : 'Realisasi sama dengan CA.'}</p></div><div class="btns"><button class="btn" data-act="settle-revise" data-id="${t.id}">Minta revisi</button><button class="btn primary" data-act="settle-verify" data-id="${t.id}">Verifikasi & selesaikan</button></div></div>`;
+    return `<div class="act amber"><div><b>Settlement menunggu verifikasi</b><p>${diff > 0 ? `Sisa CA ${rp(diff)}; karyawan mengembalikannya di tahap berikutnya.` : diff < 0 ? `Perusahaan membayar kekurangan ${rp(-diff)} ke karyawan.` : 'Realisasi sama dengan CA.'}</p></div><div class="btns"><button class="btn" data-act="settle-revise" data-id="${t.id}">Minta revisi</button><button class="btn primary" data-act="settle-verify" data-id="${t.id}">Verifikasi</button></div></div>`;
   }
   if (t.userId === m.id && ['menunggu_atasan', 'menunggu_hcga'].includes(t.status)) {
     return `<div class="act"><div><b>${ST[t.status][0]}</b><p>Anda akan mendapat notifikasi saat ada keputusan.</p></div><div class="btns"><button class="btn danger" data-act="trip-cancel" data-id="${t.id}">Batalkan pengajuan</button></div></div>`;
@@ -557,6 +561,23 @@ function tripAction(t) {
   return '';
 }
 
+/* sisa CA setelah settlement (luar kota) jadi saran nominal pengembalian */
+const sisaCA = t => t.kategori === 'A' && t.settlement ? Math.max(0, t.ca - settleTotal(t)) : 0;
+function kembaliForm(t) {
+  const k = t.kembali || {}, sisa = sisaCA(t), ya = k.nominal != null || sisa > 0;
+  return `<form class="act amber kmb" data-form="kembali" data-id="${t.id}" data-live="kembali" novalidate><div style="flex:1;min-width:0"><b>Ada dana perdin yang dikembalikan?</b>
+    <p>${sisa ? `Dari settlement, sisa CA yang belum terpakai <b>${rp(sisa)}</b>.` : 'Misalnya dinas diperpendek, batal sebagian, atau ada kelebihan transfer.'}${k.revisi ? `<br><span style="color:var(--red)">HCGA meminta revisi: ${esc(k.revisi)}</span>` : ''}</p>
+    <div class="choice row2"><label><input type="radio" name="ada" value="ya"${ya ? ' checked' : ''}><span><b>Ya, ada pengembalian</b></span></label><label><input type="radio" name="ada" value="tidak"${ya ? '' : ' checked'}><span><b>Tidak ada</b></span></label></div>
+    <div class="fgrid" data-kmb style="margin-top:12px"${ya ? '' : ' hidden'}>
+      <div class="f"><label for="kNom">Nominal dikembalikan (Rp)</label><input type="number" id="kNom" name="nominal" min="1000" step="1000" value="${k.nominal ?? (sisa || '')}"></div>
+      <div class="f"><label for="kBukti">Bukti transfer (foto/PDF)</label><input type="file" id="kBukti" name="bukti" accept="image/*,application/pdf" style="border:0;padding:0;height:auto">${k.bukti ? `<span class="hint">Terlampir: ${esc(k.bukti)}</span>` : ''}</div>
+      <div class="f full"><label for="kAlasan">Kenapa dikembalikan</label><textarea id="kAlasan" name="alasan" placeholder="mis. Sisa CA, dinas dipersingkat 1 hari">${esc(k.alasan || '')}</textarea></div>
+      <p class="hint full" style="margin:0">Transfer ke rekening perusahaan, lalu lampirkan bukti transfernya di sini.</p>
+    </div>
+    <div id="formErr"></div></div>
+    <div class="btns" style="align-self:flex-end"><button class="btn primary">Kirim</button></div></form>`;
+}
+function liveKembali(f) { f.querySelector('[data-kmb]').hidden = (f.querySelector('[name=ada]:checked') || {}).value !== 'ya'; }
 function settleForm(t) {
   if (t.kategori === 'B') {
     const rb = rombongan(t), items = t.settlement?.items?.length ? t.settlement.items
@@ -633,6 +654,8 @@ function vDinasDetail(id) {
       <tfoot><tr><td>Total realisasi</td><td class="r num">${rp(tot)}</td><td class="hide-sm"></td></tr></tfoot></table></div>
       <div class="card-b" style="max-width:380px;margin-left:auto">${kv('CA diterima', rp(t.ca))}${kv(diff > 0 ? 'Dikembalikan karyawan' : diff < 0 ? 'Dibayar perusahaan' : 'Selisih', rp(Math.abs(diff)), 'total')}</div>`, '', t.settlement.verifiedAt ? `Diverifikasi ${fdt(t.settlement.verifiedAt)}` : `Diajukan ${fdt(t.settlement.at)}`);
   }
+  if (t.kembali) h += card('Pengembalian dana', t.kembali.tidak ? `<div class="card-b muted">Tidak ada dana yang dikembalikan.</div>`
+    : `<div class="card-b"><dl class="d"><dt>Nominal</dt><dd class="num"><b>${rp(t.kembali.nominal)}</b></dd><dt>Alasan</dt><dd>${esc(t.kembali.alasan)}</dd><dt>Bukti transfer</dt><dd>${fileChip(t.kembali.bukti, t.userId)}</dd><dt>Status</dt><dd>${t.kembali.diterimaAt ? 'Diterima HCGA ' + fdt(t.kembali.diterimaAt) : 'Menunggu verifikasi HCGA'}</dd></dl></div>`, '', `Dikirim ${fdt(t.kembali.at)}`);
   h += `</div><div>`;
   if (t.kategori === 'B') { const rb = rombongan(t);
     h += card('Batas reimburse', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)}${t.peserta?.length ? '' : ` · ${REIMB[klaimOf(t, t.userId)]}`}</div>${rb.nB ? kv(`Bensin <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.nB} orang</small>`, rp(rb.bensin)) : ''}${rb.nM ? kv(`Makan <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.n} orang</small>`, rp(rb.makan)) : ''}${kv('Maksimal', rp(rb.max), 'total')}<p class="muted" style="font-size:12px;margin:8px 0 0">Tanpa uang muka. Dibayar ke ${esc(u.nama)} setelah struk diverifikasi HCGA.</p></div>`);

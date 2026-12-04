@@ -243,12 +243,27 @@ const ACT = {
     const t = T(d.id), diff = t.ca - settleTotal(t);
     if (t.kategori === 'B') { const h = reimbHitung(t);
       return modal('Verifikasi reimburse?', `<p style="margin:0">Transfer <b>${rp(h.bayar)}</b> ke ${esc(user(t.userId).nama)}.${h.potong ? ` Struk ${rp(h.potong)} di atas batas tarif tidak diganti.` : ''}</p>`, 'Verifikasi & tandai dibayar', () => {
-        t.status = 'selesai'; t.settlement.verifiedAt = Date.now(); t.settlement.dibayar = h.bayar; addLog(t, `Memverifikasi reimburse · dibayar ${rp(h.bayar)}`);
-        notify(t.userId, `Reimburse ${t.no} sebesar ${rp(h.bayar)} sudah diverifikasi dan ditransfer`, `#/dinas/${t.id}`); rerender(); toast('Reimburse diverifikasi');
+        t.status = 'pengembalian'; t.settlement.verifiedAt = Date.now(); t.settlement.dibayar = h.bayar; addLog(t, `Memverifikasi reimburse · dibayar ${rp(h.bayar)}`);
+        notify(t.userId, `Reimburse ${t.no} sebesar ${rp(h.bayar)} sudah ditransfer. Konfirmasi apakah ada dana yang dikembalikan.`, `#/dinas/${t.id}`); rerender(); toast('Reimburse diverifikasi');
       }); }
-    modal('Verifikasi settlement?', `<p style="margin:0">${diff > 0 ? `Pastikan karyawan sudah mengembalikan <b>${rp(diff)}</b>.` : diff < 0 ? `Kekurangan <b>${rp(-diff)}</b> akan dibayarkan ke karyawan.` : 'Realisasi sama dengan CA.'}</p>`, 'Verifikasi & selesaikan', () => {
-      t.status = 'selesai'; t.settlement.verifiedAt = Date.now(); addLog(t, 'Memverifikasi settlement');
-      notify(t.userId, `Settlement ${t.no} sudah diverifikasi`, `#/dinas/${t.id}`); rerender(); toast('Settlement diverifikasi');
+    modal('Verifikasi settlement?', `<p style="margin:0">${diff > 0 ? `Sisa CA <b>${rp(diff)}</b>. Di tahap berikutnya karyawan mengembalikannya dan melampirkan bukti transfer.` : diff < 0 ? `Kekurangan <b>${rp(-diff)}</b> akan dibayarkan ke karyawan.` : 'Realisasi sama dengan CA.'}</p>`, 'Verifikasi', () => {
+      t.status = 'pengembalian'; t.settlement.verifiedAt = Date.now(); addLog(t, 'Memverifikasi settlement');
+      notify(t.userId, `Settlement ${t.no} sudah diverifikasi. Konfirmasi apakah ada dana yang dikembalikan.`, `#/dinas/${t.id}`); rerender(); toast('Settlement diverifikasi');
+    });
+  },
+  'kembali-ok': d => {
+    const t = T(d.id);
+    modal('Dana sudah diterima?', `<p style="margin:0">Pengembalian <b>${rp(t.kembali.nominal)}</b> dari ${esc(user(t.userId).nama)} sudah masuk ke rekening perusahaan.</p>`, 'Ya, selesaikan', () => {
+      t.kembali.diterimaAt = Date.now(); t.status = 'selesai'; addLog(t, `Mengonfirmasi pengembalian dana ${rp(t.kembali.nominal)} diterima`);
+      notify(t.userId, `Pengembalian dana ${t.no} sebesar ${rp(t.kembali.nominal)} sudah diterima HCGA. Perjalanan dinas selesai.`, `#/dinas/${t.id}`); rerender(); toast('Perjalanan dinas selesai');
+    });
+  },
+  'kembali-revisi': d => {
+    const t = T(d.id);
+    modal('Minta revisi pengembalian', noteField('Yang perlu diperbaiki', true), 'Kirim', fd => {
+      if (!fd.get('note').trim()) { toast('Catatan wajib diisi'); return false; }
+      t.kembali.revisi = fd.get('note').trim(); t.status = 'pengembalian'; addLog(t, 'Meminta revisi pengembalian dana', fd.get('note'));
+      notify(t.userId, `Pengembalian dana ${t.no} perlu direvisi: ${fd.get('note')}`, `#/dinas/${t.id}`); rerender(); toast('Dikembalikan ke karyawan');
     });
   },
   'settle-revise': d => {
@@ -516,6 +531,20 @@ const FORMS = {
     notify(t.userId, `Tiket & CA untuk dinas ke ${t.tujuan} sudah siap`, `#/dinas/${t.id}`);
     rerender(); toast('Disimpan, karyawan sudah dinotifikasi');
   },
+  kembali: (fd, f) => {
+    const t = T(f.dataset.id), err = m => { f.querySelector('#formErr').innerHTML = `<div class="alert" style="margin-top:10px">${m}</div>`; };
+    if (fd.get('ada') !== 'ya') {
+      t.kembali = { tidak: true, at: Date.now() }; t.status = 'selesai'; addLog(t, 'Tidak ada dana yang dikembalikan');
+      rerender(); return toast('Perjalanan dinas selesai');
+    }
+    const nominal = +fd.get('nominal') || 0, alasan = (fd.get('alasan') || '').trim(), file = f.elements.bukti.files[0], bukti = file ? fileRef(file).file : t.kembali?.bukti;
+    if (nominal < 1000) return err('Isi nominal yang dikembalikan.');
+    if (!alasan) return err('Tulis kenapa dana dikembalikan.');
+    if (!bukti) return err('Lampirkan bukti transfer (foto atau PDF).');
+    t.kembali = { nominal, alasan, bukti, at: Date.now() }; t.status = 'cek_kembali'; addLog(t, `Mengembalikan dana ${rp(nominal)}`, alasan);
+    notifyHCGA(`${user(t.userId).nama} mengembalikan dana ${t.no} sebesar ${rp(nominal)}`, `#/dinas/${t.id}`);
+    rerender(); toast('Bukti pengembalian terkirim ke HCGA');
+  },
   settle: (fd, f) => {
     const t = T(f.dataset.id);
     const B = t.kategori === 'B';
@@ -593,6 +622,7 @@ const LIVE = {
   l360: liveL360,
   dinas: liveDinas,
   settle: liveSettle,
+  kembali: liveKembali,
   ruang: liveRuang,
   mobil: (f, e) => {
     const x = f.elements;
