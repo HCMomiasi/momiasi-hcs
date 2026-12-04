@@ -255,40 +255,10 @@ async function enter(first) {
   if (!u) { await sb.auth.signOut(); SESSION = null; return authErr('Akun belum terdaftar di Momiasi HCS. Hubungi HCGA.'); }
   if (u.akun === 'nonaktif') { await sb.auth.signOut(); SESSION = null; S = blank(); return authErr('Akun ini sudah dinonaktifkan.'); }
   if (u.akun === 'undangan') return go('#/aktivasi');
-  if (perluOtp(u)) {   // akun HC: sesi harus lolos OTP; sebelum itu server memperlakukannya seperti karyawan biasa
-    const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (error || data.currentLevel !== 'aal2') { S.loggedIn = false; return otpMulai(u); }
-  }
   startRealtime();
   go(location.hash && !/^#\/(login|aktivasi)?$/.test(location.hash) ? location.hash : '#/');
   if (first) toast(`Selamat datang, ${u.nama.split(' ')[0]}`);
 }
-otpMulai = async u => {
-  OTP = { uid: u.id, mode: 'masuk', qr: '', secret: '', factorId: '' };
-  try {
-    const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
-    const ok = (data.totp || []).find(f => f.status === 'verified');
-    if (ok) OTP.factorId = ok.id;
-    else {
-      for (const f of (data.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
-      const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Momiasi HCS ' + new Date().toISOString().slice(0, 16) }); if (r.error) throw r.error;
-      const q = r.data.totp.qr_code || '', m = /^data:image\/svg\+xml;utf-8,/.exec(q);   // SVG mentah → base64 supaya karakter # di dalamnya tidak memotong gambar
-      Object.assign(OTP, { mode: 'pasang', factorId: r.data.id, qr: m ? 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(q.slice(m[0].length)))) : q, secret: r.data.totp.secret });
-    }
-  } catch (e) { OTP.uid = null; go('#/login'); setTimeout(() => authErr('Verifikasi 2 langkah belum bisa disiapkan: ' + esc(e.message || String(e))), 50); return; }
-  if (location.hash === '#/otp') render(); else go('#/otp');
-};
-otpCek = async kode => {
-  if (kode.length !== 6) return otpErr('Kode harus 6 angka.');
-  otpErr('Memeriksa…');
-  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: OTP.factorId, code: kode });
-  if (error) { const k = $('#otpkode'); if (k) { k.value = ''; k.focus(); } return otpErr(/invalid|expired/i.test(error.message) ? 'Kode salah atau sudah berganti. Ketik kode terbaru dari aplikasi.' : /rate|many/i.test(error.message) ? 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.' : esc(error.message)); }
-  const pasang = OTP.mode === 'pasang'; OTP.uid = null;
-  SESSION = (await sb.auth.getSession()).data.session;
-  await enter(true);
-  if (pasang) toast('Verifikasi 2 langkah aktif. Simpan aplikasi authenticator di HP Anda.');
-};
-otpReset = async u => { try { await fn('mfa-reset', { id: u.id }); toast(`OTP ${u.nama} direset. Saat masuk berikutnya, ia diminta memindai QR baru.`); } catch (e) { toast(e.message); } };
 const FORMS_CLOUD = {
   login: async fd => {
     const email = (fd.get('email') || '').trim().toLowerCase(), password = fd.get('password') || '';

@@ -48,11 +48,11 @@ function render() {
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
-  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar', 'otp'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
-  if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar' || p0 === 'otp') {
+  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
+  if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar') {
     document.body.classList.add('bare');
-    $('#bare').innerHTML = p0 === 'otp' ? vOtp() : p0 === 'login' ? vLogin(q) : p0 === 'daftar' ? (p1 === 'terkirim' ? vDaftarSent() : vDaftar()) : vAktivasi(q);
-    document.title = (p0 === 'daftar' ? 'Daftar' : p0 === 'otp' ? 'Verifikasi' : 'Masuk') + ' · Momiasi HCS';
+    $('#bare').innerHTML = p0 === 'login' ? vLogin(q) : p0 === 'daftar' ? (p1 === 'terkirim' ? vDaftarSent() : vDaftar()) : vAktivasi(q);
+    document.title = (p0 === 'daftar' ? 'Daftar' : 'Masuk') + ' · Momiasi HCS';
     return;
   }
   if (['sppd', 'layar', 'piagam', 'konfirmasi', 'offer', 'pr'].includes(p0)) {
@@ -447,7 +447,6 @@ const FORMS = {
     if (!u) return err('Email belum terdaftar. Hubungi HCGA.');
     if (u.akun === 'undangan') return err('Akun belum diaktifkan. Cek email undangan dari HCGA.');
     if (u.akun === 'nonaktif') return err('Akun ini sudah dinonaktifkan.');
-    if (perluOtp(u)) return otpMulai(u);
     S.persona = u.role === 'superadmin' ? 'superadmin' : u.role === 'admin' ? 'admin' : u.posisi === 'Driver' ? 'driver' : u.role === 'atasan' ? 'atasan' : 'karyawan';
     S.meId = u.id; S.loggedIn = true; save(); go('#/'); toast(`Selamat datang, ${u.nama.split(' ')[0]}`);
   },
@@ -576,8 +575,8 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, OTP_ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
-Object.assign(FORMS, OTP_FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,

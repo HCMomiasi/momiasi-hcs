@@ -777,20 +777,7 @@ dl.d dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .choice .kporsi label{border:0;padding:0;background:none;display:block}
 .kporsi input{width:72px;margin:0}
 @media (max-width:600px){.f .wcb .wcbi{font-size:16px}.wcbl li{padding:11px 10px}}
-/* ===== OTP ===== */
 .authbox.wide{width:480px}
-.otpstep{margin:0 0 16px;padding:0;list-style:none;counter-reset:o}
-.otpstep>li{position:relative;padding:0 0 18px 36px;counter-increment:o}
-.otpstep>li::before{content:counter(o);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
-.otpstep>li>b{display:block;font-weight:600}
-.otpstep>li>span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
-.otpstep .f{margin-top:10px}
-.otpqr{display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
-.otpqr img,.otpqr-ph{width:168px;height:168px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;box-sizing:border-box}
-.otpqr-ph{display:grid;place-items:center;color:#999;font-size:13px;text-align:center}
-.otpqr>div{flex:1;min-width:160px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
-.otpsec{font-size:13px;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;user-select:all}
-.otpk{font-size:24px!important;letter-spacing:.35em;text-align:center;height:52px!important}
 /* password: tombol lihat/sembunyikan */
 .pwf{position:relative;display:flex}
 .pwf input{flex:1;min-width:0;padding-right:44px}

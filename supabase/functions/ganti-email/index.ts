@@ -18,11 +18,6 @@ Deno.serve(async req => {
     if (!user?.email) return out({ error: 'Sesi berakhir, silakan login ulang' }, 401);
     const { data: prof } = await admin.from('profiles').select('data, role, akun').eq('id', user.id).single();
     if (!prof || prof.akun !== 'aktif') return out({ error: 'Akun tidak aktif' }, 403);
-    // akun HC wajib sudah lolos OTP
-    const hc = ['admin', 'superadmin'].includes(prof.role) || prof.data?.jabatan === 'HCGA Manager';
-    let aal = '';
-    try { aal = JSON.parse(atob(jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal; } catch (_) { /* token tidak terbaca */ }
-    if (hc && aal !== 'aal2') return out({ error: 'Masuk ulang dan masukkan kode OTP dulu' }, 403);
 
     const b = await req.json();
     const email = String(b.email || '').trim().toLowerCase(), password = String(b.password || '');
