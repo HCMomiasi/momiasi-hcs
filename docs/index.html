@@ -855,6 +855,11 @@ fieldset.fs{min-width:0}
 .gmi span{display:block;color:var(--muted);font-size:12.5px}
 @media (max-width:600px){.gmlist{display:block}}
 
+.ks-al{max-width:340px;color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ks-form{max-width:820px}
+.choice.ks-j{display:grid;grid-template-columns:1fr 1fr}
+@media (max-width:600px){.choice.ks-j{grid-template-columns:1fr}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1124,7 +1129,7 @@ function seed() {
   ];
 
   return {
-    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
+    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
@@ -1146,7 +1151,7 @@ function seed() {
       { moda: 'Pesawat', ket: 'Perjalanan di luar pulau', z1: 'Ekonomi', z2: 'Ekonomi', z3: 'Ekonomi' }
     ],
     delegasi: null, alur: alurDefault(),
-    seq: { PD: 26, BM: 45, RM: 120, PA: 18, AST: 31, TR: 33, PGM: 5, FPK: 11 }
+    seq: { PD: 26, BM: 45, RM: 120, PA: 18, KS: 7, AST: 31, TR: 33, PGM: 5, FPK: 11 }
   };
 }
 
@@ -1154,6 +1159,7 @@ const KEY = 'momiasi-ga-proto';
 let S;
 S = null;
 if (!S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
+if (!S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */
@@ -1393,6 +1399,7 @@ const IC = {
   dl: '<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>',
+  cup: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/>',
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
   grad: '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15"/>',
@@ -1417,7 +1424,7 @@ const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', sys: 'Sistem' };
 const NAV_ALL = {
   beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal saya', 'cal', null],
-  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], aset: ['Pembelian aset', 'box', 'ga'], armada: ['Armada & driver', 'wrench', 'ga'],
+  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'], armada: ['Armada & driver', 'wrench', 'ga'],
   'dash-ga': ['Dashboard', 'chart', 'ga'], 'dash-ta': ['Dashboard', 'chart', 'ta'], 'dash-lnd': ['Dashboard', 'chart', 'lnd'],
   karyawan: ['Data karyawan', 'users', 'adm'], 'ta-reminder': ['Reminder kontrak', 'bell', 'ta'],
   ta: ['Talent Acquisition', 'users', 'ta'],
@@ -1427,14 +1434,14 @@ const NAV_ALL = {
   laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
-  timkoor: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'training'],
-  koor: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  karyawan: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'training'],
-  baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'training'],
-  atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
+  timkoor: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
+  koor: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
+  karyawan: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
+  baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
+  atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
+  direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -1467,13 +1474,15 @@ function pending() {
     p.ruang = S.roomb.filter(b => b.status === 'menunggu_hcga');
     p.aset = S.aset.filter(a => a.status === 'menunggu_hcga' || apprBoleh(a, m));
     p.asetProses = S.aset.filter(a => ['proses_beli', 'dipesan', 'diterima'].includes(a.status));
+    p.kons = S.kons.filter(k => k.status === 'menunggu_hcga');
+    p.konsAntar = S.kons.filter(k => k.status === 'dipesan');
   }
   return p;
 }
 function pendingCount() {
   const p = pending();
   const L = lndPending(), T = taPending();
-  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length;
+  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.kons.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length;
   return p.atasan.length + p.asetAtasan.length + L.atasan.length + T.dir.length;
 }
 
@@ -1496,6 +1505,7 @@ function myActivities(uid) {
   S.trips.filter(t => t.userId === uid && !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)).sort((a, b) => a.berangkat.localeCompare(b.berangkat)).forEach(t => out.push(tripRow(t)));
   S.cars.filter(c => c.userId === uid && c.tanggal >= TODAY && !['selesai', 'ditolak', 'dibatalkan'].includes(c.status)).sort((a, b) => (a.tanggal + a.mulai).localeCompare(b.tanggal + b.mulai)).forEach(c => out.push(carRow(c)));
   S.aset.filter(a => a.userId === uid && !['selesai', 'ditolak', 'dibatalkan'].includes(a.status)).forEach(a => out.push(asetRow(a)));
+  S.kons.filter(k => k.userId === uid && !KS_DONE.includes(k.status)).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)).forEach(k => out.push(konsRow(k)));
   S.roomb.filter(b => b.userId === uid && b.tanggal >= TODAY && !['hangus', 'selesai', 'ditolak', 'dibatalkan'].includes(roomState(b))).sort((a, b) => (a.tanggal + a.mulai).localeCompare(b.tanggal + b.mulai)).forEach(b => out.push(roomRow(b)));
   return out;
 }
@@ -1559,6 +1569,8 @@ function vBerandaHCGA(mode) {
     ['Settlement perlu diverifikasi', p.settle.length, '#/persetujuan?tab=settle'],
     ['Booking mobil perlu dijadwalkan', p.mobil.length, '#/persetujuan?tab=mobil'],
     ['Booking ruang meeting perlu disetujui', p.ruang.length, '#/persetujuan?tab=ruang'],
+    ['Konsumsi mendadak perlu disetujui', p.kons.length, '#/persetujuan?tab=konsumsi'],
+    ['Konsumsi sudah dipesan, perlu diantar', p.konsAntar.length, '#/persetujuan?tab=konsumsi'],
     ['Pengajuan aset menunggu persetujuan', p.aset.length, '#/persetujuan?tab=aset'],
     ['Aset sedang dibeli / perlu diserahkan', p.asetProses.length, '#/aset'],
     ['Pengajuan training menunggu HC', lndPending().hc.length, '#/persetujuan?tab=training'],
@@ -1610,7 +1622,7 @@ function vBerandaHCGA(mode) {
       ${card('Jarak tempuh mobil kantor', `<div class="card-b">${hbar(kmRows, v => v.toLocaleString('id-ID') + ' km')}</div>`, '<a class="link" href="#/armada">Armada</a>', BULAN[+m0.slice(5) - 1])}</div>
   </div>`;
 
-  const gaAct = p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.aset.length;
+  const gaAct = p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.kons.length + p.aset.length;
   const modCard = (href, grp, rows, draft) => `<a class="modcard" href="${href}"><div class="mh2"><span>${grp}</span>${draft ? '<span class="pill gray">Rancangan</span>' : ''}</div>${rows.map(([l, v]) => `<div class="kv"><span>${l}</span><b class="num">${v}</b></div>`).join('')}<span class="link">Buka dashboard →</span></a>`;
   return `<div class="page-head"><div><h1>${salam()}, ${esc(u.nama.split(' ')[0])}</h1><p class="muted">${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>
   <div class="modcards">
@@ -2535,11 +2547,12 @@ function vPersetujuan(q) {
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
   }
   const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
+  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
   if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
   if (tab === 'aset') body = asetTable(p.aset, true);
+  if (tab === 'konsumsi') body = p.kons.length + p.konsAntar.length ? konsTable([...p.kons, ...p.konsAntar].sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), true, true) : empty('Tidak ada pengajuan konsumsi yang menunggu.');
   if (tab === 'akun') body = regTable();
   if (tab === 'training') body = trTable(lndPending().hc, true);
   if (tab === 'fpk') body = fpkTable(taPending().hc);
@@ -2639,14 +2652,14 @@ function vPengaturan(q) {
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
     const rows = [
-      ['Mengajukan dinas, mobil, ruang, aset & training', Y, Y, Y, Y],
+      ['Mengajukan dinas, mobil, ruang, konsumsi, aset & training', Y, Y, Y, Y],
       ['Mengerjakan tugas LnD (onboarding, tes, reaction, 360°)', Y, Y, Y, Y],
       ['Menyetujui pengajuan dinas & training', N, T, N, N],
       ['Menyetujui pembelian aset sebelum HC', '<span class="muted" style="font-size:12px">bila ditunjuk</span>', T, N, N],
       ['Atur alur approval', N, N, N, Y],
       ['Mentor onboarding & acc tugas onboarding', N, T, Y, Y],
       ['Melihat riwayat training & hasil 360°', N, T, Y, Y],
-      ['Persetujuan HC (dinas, mobil, ruang, aset, training, piagam)', N, N, Y, Y],
+      ['Persetujuan HC (dinas, mobil, ruang, konsumsi, aset, training, piagam)', N, N, Y, Y],
       ['Proses operasional (tiket & CA, jadwalkan mobil, beli aset, armada)', N, N, Y, Y],
       ['Kelola onboarding, progres training, penilaian 360°, bank soal & template LnD', N, N, Y, Y],
       ['Dashboard modul & laporan', N, N, Y, Y],
@@ -2982,6 +2995,142 @@ const ASET_FORMS = {
     a.status = 'dipesan'; addLog(a, 'Memesan barang', `${a.beli.vendor} · ${rp(a.beli.total)}`);
     notify(a.userId, `${a.nama} sudah dipesan, estimasi tiba ${fds(a.beli.eta)}`, `#/aset/${a.id}`);
     rerender(); toast('Pembelian dicatat');
+  }
+};
+
+/* ===== PENGAJUAN KONSUMSI (mendadak, di luar meeting) =====
+   Alur: karyawan ajukan → HCGA setujui & pesan (dipesan) → HCGA antar (selesai). Bisa ditolak / dibatalkan pemohon. */
+const KS_JENIS = { snack: 'Snack & minum', makan: 'Makan siang', malam: 'Makan malam / lembur', lain: 'Lainnya' };
+const KS_STEPS = ['Diajukan', 'HCGA', 'Dipesan', 'Diantar'];
+const KS_IDX = { menunggu_hcga: 1, dipesan: 2, selesai: 4 };
+const KS_DONE = ['selesai', 'ditolak', 'dibatalkan'];
+const ksItems = k => (k.items || []).map(x => x.j === 'lain' && k.lainKet ? `${esc(k.lainKet)}${x.porsi > 1 ? ' × ' + x.porsi : ''}` : `${KS_JENIS[x.j]} · ${x.porsi} porsi`);
+const ksPorsi = k => (k.items || []).reduce((a, x) => a + (+x.porsi || 0), 0);
+const ksWaktu = k => `${relDay(k.tanggal)} · ${jam(k.jam)}`;
+
+function konsSeed(d, now, L, mo) {
+  const H = 36e5, D = 864e5;
+  const k = (id, no, userId, tanggal, j, lok, items, alasan, status, extra) => Object.assign({ id, no: `KS/${mo}/${no}`, userId, tanggal, jam: j, lok, items, lainKet: '', alasan, catatan: '', status, log: [] }, extra || {});
+  return [
+    k('k1', '007', 'u6', d(0), '18:30', 'ho', [{ j: 'malam', porsi: 6 }], 'Lembur shooting series Desember sampai malam, tim produksi 6 orang.', 'menunggu_hcga', { catatan: '1 tidak makan pedas', log: [L('u6', 'Mengajukan', 1 * H)] }),
+    k('k2', '006', 'u11', d(0), '15:00', 'kopo', [{ j: 'snack', porsi: 4 }], 'Tamu dari brand partner datang mendadak ke gudang Kopo.', 'dipesan', { log: [L('u11', 'Mengajukan', 3 * H), L('u3', 'Menyetujui & memesan', 2 * H, 'GrabFood · Kopi & roti')], pesan: { vendor: 'GrabFood · Kopi & roti', at: now - 2 * H } }),
+    k('k3', '005', 'u1', d(-2), '12:00', 'ho', [{ j: 'makan', porsi: 3 }, { j: 'lain', porsi: 1 }], 'Closing artikel sponsor, tim tidak sempat keluar makan siang.', 'selesai', { lainKet: 'Air galon 1', log: [L('u1', 'Mengajukan', 2 * D + 3 * H), L('u3', 'Menyetujui & memesan', 2 * D + 2 * H), L('u3', 'Mengantar konsumsi', 2 * D, 'Biaya Rp 186.000')], pesan: { vendor: 'Warung Padang Sederhana', at: now - 2 * D - 2 * H }, antar: { total: 186000, at: now - 2 * D } }),
+    k('k4', '004', 'u7', d(-5), '19:00', 'ho', [{ j: 'malam', porsi: 2 }], 'Live streaming flash sale.', 'ditolak', { log: [L('u7', 'Mengajukan', 5 * D + 6 * H), L('u3', 'Menolak', 5 * D + 5 * H, 'Sudah termasuk budget event marketing, ajukan lewat budget tim.')] })
+  ];
+}
+
+function konsRow(k, who) {
+  return row({ href: `#/konsumsi/${k.id}`, tag: 'Konsumsi', title: ksItems(k).join(' + '), sub: `${who ? esc(user(k.userId).nama) + ' · ' : ''}${ksWaktu(k)} · ${LOKASI[k.lok] || '-'} · ${k.no}`, right: pill(k.status) });
+}
+function konsTable(list, who, aksi) {
+  if (!list.length) return empty('Belum ada pengajuan konsumsi.');
+  return `<div class="tw"><table class="t"><thead><tr><th>Dibutuhkan</th>${who ? '<th>Pemohon</th>' : ''}<th>Konsumsi</th><th class="hide-sm">Alasan</th><th>${aksi ? '' : 'Status'}</th></tr></thead><tbody>${list.map(k =>
+    `<tr class="click" data-href="#/konsumsi/${k.id}"><td class="num">${relDay(k.tanggal)}<span class="s">${jam(k.jam)} · ${LOKASI[k.lok] || '-'}</span></td>${who ? `<td>${userCell(k.userId)}</td>` : ''}<td>${ksItems(k).join('<br>')}<span class="s num">${k.no}</span></td><td class="hide-sm ks-al">${esc(k.alasan)}</td><td${aksi ? ' class="r"' : ''}>${aksi && k.status === 'menunggu_hcga' ? `<div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="ks-tolak" data-id="${k.id}">Tolak</button><button class="btn sm primary" data-act="ks-ok" data-id="${k.id}">Setujui</button></div>` : aksi && k.status === 'dipesan' ? `<button class="btn sm" data-act="ks-antar" data-id="${k.id}">Sudah diantar</button>` : pill(k.status)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function vKonsList(q) {
+  const all = (isHCGA() ? S.kons : S.kons.filter(k => k.userId === me().id)).slice().sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
+  const f = q.f || 'aktif';
+  const g = { aktif: all.filter(k => !KS_DONE.includes(k.status)).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), selesai: all.filter(k => KS_DONE.includes(k.status)), semua: all };
+  return `<div class="page-head"><div><h1>Pengajuan konsumsi</h1><p class="muted">${isHCGA() ? 'Permintaan konsumsi mendadak di luar meeting. Setujui, pesankan, lalu tandai sudah diantar.' : 'Untuk kebutuhan konsumsi mendadak di luar meeting, misalnya lembur, tamu datang, atau shooting. HCGA yang memesan dan mengantar.'}</p></div><a class="btn primary" href="#/konsumsi/baru">${ic('plus')} Ajukan konsumsi</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/konsumsi?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  ${fbar('kons', { dept: isHCGA(), ph: 'Cari nama, nomor, alasan…' })}
+  <section class="card">${konsTable(g[f], isHCGA(), isHCGA() && f === 'aktif')}</section>
+  <p class="muted" style="font-size:12.5px;margin:4px 0 16px">Konsumsi untuk meeting diajukan sekalian saat booking <a class="link" href="#/ruang">Ruang meeting</a>.</p>`;
+}
+
+function vKonsForm() {
+  const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
+  return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
+  <div class="page-head"><div><h1>Ajukan konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
+    <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>
+      <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>
+      <div class="fgrid">
+        <div class="f"><label for="ks-tgl">Tanggal dibutuhkan</label><input type="date" id="ks-tgl" name="tanggal" value="${n >= 22 * 60 ? addDays(TODAY, 1) : TODAY}" min="${TODAY}"></div>
+        ${wktField('jam', 'Jam harus siap', jamAwal, 6 * 60, 23 * 60)}
+      </div>
+      <div class="hint" id="ksWkt" style="font-size:12.5px;color:var(--muted)"></div>
+    </fieldset>
+    <fieldset class="fs"><div class="fs-t">Konsumsi</div>
+      <div class="choice ks-j">${Object.entries(KS_JENIS).map(([k, l]) => `<div class="kons"><label><input type="checkbox" name="jenis" value="${k}"><span><b>${l}</b></span></label><div class="kporsi" data-kp="${k}" hidden><label for="ksp-${k}">${k === 'lain' ? 'Jumlah' : 'Porsi'}</label><input type="number" id="ksp-${k}" name="porsi_${k}" min="1" value="${k === 'lain' ? 1 : 3}"></div></div>`).join('')}</div>
+      <span class="hint" style="font-size:12.5px;color:var(--muted)">Boleh pilih lebih dari satu.</span>
+      <div class="f" data-lain hidden><label for="ks-lain">Lainnya, sebutkan</label><input type="text" id="ks-lain" name="lainKet" placeholder="mis. Kopi 5 cup, air galon, buah potong"></div>
+      <div class="f"><label for="ks-cat">Catatan <span class="faint">(opsional)</span></label><input type="text" id="ks-cat" name="catatan" placeholder="mis. 1 vegetarian, tanpa pedas, antar ke studio lantai 2"></div>
+    </fieldset>
+    <fieldset class="fs"><div class="fs-t">Alasan</div>
+      <div class="f"><label for="ks-al">Kenapa dibutuhkan</label><textarea id="ks-al" name="alasan" placeholder="mis. Lembur shooting sampai malam, tamu brand datang mendadak" required></textarea></div>
+    </fieldset>
+    <div id="formErr"></div>
+    <div class="form-foot"><a class="btn" href="#/konsumsi">Batal</a><button class="btn primary">Kirim ke HCGA</button></div>
+  </div></form>`;
+}
+function liveKons(f, e) {
+  if (e?.target?.name === 'lok') lokSimpan(e.target.value);
+  Object.keys(KS_JENIS).forEach(k => { const on = f.querySelector(`[name=jenis][value=${k}]`).checked; f.querySelector(`[data-kp=${k}]`).hidden = !on; });
+  f.querySelector('[data-lain]').hidden = !f.querySelector('[name=jenis][value=lain]').checked;
+  const tg = f.elements.tanggal.value, j = f.elements.jam.value, el = $('#ksWkt');
+  if (!el) return;
+  if (tg === TODAY && j) { const sisa = toMin(j) - nowMin(); el.innerHTML = sisa < 0 ? '<span style="color:var(--red)">Jam ini sudah lewat.</span>' : sisa < 60 ? `<b style="color:var(--amber)">Kurang dari 1 jam lagi.</b> HCGA langsung dikabari, tapi pesanan mungkin datang sedikit terlambat.` : `${Math.floor(sisa / 60)} jam ${sisa % 60 ? (sisa % 60) + ' menit ' : ''}lagi.`; }
+  else el.textContent = '';
+}
+
+function konsAction(k) {
+  const m = me();
+  if (isHCGA() && k.status === 'menunggu_hcga') return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>${ksItems(k).join(' + ')} · ${ksWaktu(k)} di ${LOKASI[k.lok] || '-'}.</p></div><div class="btns"><button class="btn danger" data-act="ks-tolak" data-id="${k.id}">Tolak</button><button class="btn primary" data-act="ks-ok" data-id="${k.id}">Setujui & pesan</button></div></div>`;
+  if (isHCGA() && k.status === 'dipesan') return `<div class="act"><div><b>Sudah dipesan${k.pesan?.vendor ? ' · ' + esc(k.pesan.vendor) : ''}</b><p>Antar ke ${esc(user(k.userId).nama)} di ${LOKASI[k.lok] || '-'} sebelum ${jam(k.jam)}, lalu tandai sudah diantar.</p></div><button class="btn primary" data-act="ks-antar" data-id="${k.id}">Sudah diantar</button></div>`;
+  if (k.userId === m.id && k.status === 'menunggu_hcga') return `<div class="act"><div><b>Menunggu persetujuan HCGA</b><p>Anda akan mendapat notifikasi saat disetujui atau ditolak.</p></div><button class="btn danger" data-act="ks-batal" data-id="${k.id}">Batalkan</button></div>`;
+  if (k.userId === m.id && k.status === 'dipesan') return `<div class="act"><div><b>Disetujui, sedang dipesan HCGA</b><p>Konsumsi diantar ke ${LOKASI[k.lok] || '-'} sebelum ${jam(k.jam)}.</p></div></div>`;
+  return '';
+}
+function konsStepper(k) {
+  const idx = KS_IDX[k.status] ?? 0, bad = k.status === 'ditolak' ? 1 : -1;
+  return `<ol class="steps">${KS_STEPS.map((s, i) => { const c = bad >= 0 ? (i < bad ? 'done' : i === bad ? 'bad' : '') : (i < idx ? 'done' : i === idx ? 'cur' : ''); return `<li class="${c}">${i === bad ? 'Ditolak ' + s : s}</li>`; }).join('')}</ol>`;
+}
+function vKonsDetail(id) {
+  const k = S.kons.find(x => x.id === id);
+  if (!k) return notFound();
+  if (!(isHCGA() || k.userId === me().id)) return noAccess();
+  const u = user(k.userId);
+  return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
+  <div class="page-head"><div><div class="eyebrow num">${k.no}</div><h1>${ksItems(k).join(' + ')}</h1><p class="muted">${esc(u.nama)} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p></div>${pill(k.status)}</div>
+  ${k.status === 'dibatalkan' ? '' : konsStepper(k)}${konsAction(k)}
+  <div class="cols-main"><div>
+  ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</dd><dt>Dibutuhkan</dt><dd>${fd(k.tanggal)} · siap jam ${jam(k.jam)}</dd><dt>Lokasi</dt><dd>${LOKASI[k.lok] || '-'}</dd><dt>Konsumsi</dt><dd>${ksItems(k).join('<br>')}</dd>${k.catatan ? `<dt>Catatan</dt><dd>${esc(k.catatan)}</dd>` : ''}<dt>Alasan</dt><dd>${esc(k.alasan)}</dd></dl></div>`)}
+  ${k.pesan || k.antar ? card('Pemesanan', `<div class="card-b"><dl class="d">${k.pesan?.vendor ? `<dt>Dipesan dari</dt><dd>${esc(k.pesan.vendor)}</dd>` : ''}${k.pesan ? `<dt>Disetujui</dt><dd>${fdt(k.pesan.at)}</dd>` : ''}${k.antar ? `<dt>Diantar</dt><dd>${fdt(k.antar.at)}</dd>${k.antar.total ? `<dt>Biaya</dt><dd class="num"><b>${rp(k.antar.total)}</b></dd>` : ''}` : ''}</dl></div>`) : ''}
+  </div><div>${card('Riwayat', `<div class="card-b">${timeline(k.log)}</div>`)}</div></div>`;
+}
+
+const KS_ACT = {
+  'ks-ok': d => { const k = S.kons.find(x => x.id === d.id); modal('Setujui & pesan konsumsi?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p><div class="f"><label>Dipesan dari <span class="faint">(opsional)</span></label><input type="text" name="vendor" placeholder="mis. GrabFood · Warung Padang"></div>${noteField('Catatan untuk pemohon')}`, 'Setujui', fd => {
+    k.status = 'dipesan'; k.pesan = { vendor: (fd.get('vendor') || '').trim(), at: Date.now() };
+    addLog(k, 'Menyetujui & memesan', [k.pesan.vendor, (fd.get('note') || '').trim()].filter(Boolean).join(' · '));
+    notify(k.userId, `Konsumsi ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} disetujui HCGA dan sedang dipesan`, `#/konsumsi/${k.id}`); rerender(); toast('Disetujui · tandai "Sudah diantar" setelah konsumsi sampai'); }); },
+  'ks-tolak': d => { const k = S.kons.find(x => x.id === d.id); modal('Tolak pengajuan konsumsi?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; } k.status = 'ditolak'; addLog(k, 'Menolak', fd.get('note')); notify(k.userId, `Pengajuan konsumsi ditolak: ${fd.get('note')}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan ditolak'); }, true); },
+  'ks-antar': d => { const k = S.kons.find(x => x.id === d.id); modal('Konsumsi sudah diantar?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} untuk ${esc(user(k.userId).nama)}.</p><div class="f"><label>Total biaya <span class="faint">(opsional)</span></label><input type="number" name="total" min="0" step="500" placeholder="0"><span class="hint">Untuk rekap pengeluaran konsumsi.</span></div>`, 'Sudah diantar', fd => {
+    k.status = 'selesai'; k.antar = { total: +fd.get('total') || 0, at: Date.now() };
+    addLog(k, 'Mengantar konsumsi', k.antar.total ? 'Biaya ' + rp(k.antar.total) : ''); notify(k.userId, `Konsumsi Anda sudah diantar ke ${LOKASI[k.lok] || 'lokasi'}`, `#/konsumsi/${k.id}`); rerender(); toast('Selesai'); }); },
+  'ks-batal': d => { const k = S.kons.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses HCGA.</p>', 'Batalkan', () => { k.status = 'dibatalkan'; addLog(k, 'Membatalkan'); notifyHCGA(`${me().nama} membatalkan pengajuan konsumsi ${k.no}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan dibatalkan'); }, true); }
+};
+const KS_FORMS = {
+  kons: (fd, f) => {
+    const jamV = wktBaca(f, 'jam');
+    const k = { tanggal: fd.get('tanggal'), jam: jamV, lok: fd.get('lok') || 'ho', items: fd.getAll('jenis').map(j => ({ j, porsi: +fd.get('porsi_' + j) || 0 })), lainKet: (fd.get('lainKet') || '').trim(), catatan: fd.get('catatan').trim(), alasan: fd.get('alasan').trim() };
+    if (!k.items.some(x => x.j === 'lain')) k.lainKet = '';
+    const err = [];
+    if (!k.tanggal || k.tanggal < TODAY) err.push('Tanggal dibutuhkan tidak valid.');
+    if (!k.jam) err.push('Isi jam dengan format 18:30 (antara 06:00 dan 23:00).');
+    else if (k.tanggal === TODAY && toMin(k.jam) < nowMin()) err.push('Jam dibutuhkan sudah lewat.');
+    if (!k.items.length) err.push('Pilih minimal satu jenis konsumsi.');
+    if (k.items.some(x => x.porsi < 1)) err.push('Jumlah porsi minimal 1.');
+    if (k.items.some(x => x.j === 'lain') && !k.lainKet) err.push('Sebutkan konsumsi "Lainnya".');
+    if (!k.alasan) err.push('Alasan wajib diisi.');
+    if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: me().id, status: 'menunggu_hcga', log: [] });
+    addLog(k, 'Mengajukan'); S.kons.push(k);
+    const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;
+    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${me().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
+    save(); go(`#/konsumsi/${k.id}`); toast('Terkirim ke HCGA');
   }
 };
 
@@ -4888,7 +5037,7 @@ function renderShell(cur, title) {
   let b = '';
   if (items.length > 1) {
     const vis = items.length > 4 && navOf().length > 5 ? items.slice(0, 4) : items;
-    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
+    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l === 'Pengajuan konsumsi' ? 'Konsumsi' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
     if (items.length > 5 || navOf().length > items.length) b += `<button data-act="more" class="${cur === 'karyawan' || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
   }
   $('#bnav').innerHTML = b;
@@ -4900,7 +5049,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
 }
 
-const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
+const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', konsumsi: 'Pengajuan konsumsi', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development' };
 let layarTimer = null;
 
 function render() {
@@ -4927,7 +5076,7 @@ function render() {
   }
   document.body.classList.remove('bare');
   const allowed = navOf().map(x => x[0]);
-  const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
+  const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
   const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'];
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
@@ -4975,6 +5124,7 @@ function render() {
   else if (p0 === 'tes') html = vTes(p1, parts[2]);
   else if (p0 === 'reaction') html = vReaction(p1);
   else if (p0 === 'aset') html = p1 === 'baru' ? vAsetForm() : p1 ? vAsetDetail(p1) : vAsetList(q);
+  else if (p0 === 'konsumsi') html = p1 === 'baru' ? vKonsForm() : p1 ? vKonsDetail(p1) : vKonsList(q);
   else html = notFound();
   renderShell(p0, TITLES[p0] || '');
   $('#view').innerHTML = html;
@@ -5290,9 +5440,9 @@ function regApply(u, f) { Object.assign(u, f, { role: f.role || 'karyawan', atas
 function regReject(u) { S.users = S.users.filter(x => x !== u); rerender(); toast('Pendaftaran ditolak'); }
 
 /* ===== admin: edit & hapus data di semua modul (hanya HC) ===== */
-const ADM_ROUTE = { dinas: 'trips', mobil: 'cars', ruang: 'roomb', aset: 'aset', training: 'trainings', onb: 'onb', fpk: 'fpk', kandidat: 'cands', l360: 'evals' };
-const ADM_NAMA = { trips: 'perjalanan dinas', cars: 'booking mobil', roomb: 'booking ruang', aset: 'pengajuan aset', trainings: 'training', onb: 'onboarding', fpk: 'FPK', cands: 'kandidat', evals: 'penilaian 360°', vehicles: 'kendaraan', reviews: 'review kontrak' };
-const ADM_BACK = { trips: '#/dinas', cars: '#/mobil', roomb: '#/ruang', aset: '#/aset', trainings: '#/lnd-training', onb: '#/lnd-onb', fpk: '#/ta-fpk', cands: '#/ta-kandidat', evals: '#/lnd-360', vehicles: '#/armada' };
+const ADM_ROUTE = { dinas: 'trips', mobil: 'cars', ruang: 'roomb', aset: 'aset', konsumsi: 'kons', training: 'trainings', onb: 'onb', fpk: 'fpk', kandidat: 'cands', l360: 'evals' };
+const ADM_NAMA = { trips: 'perjalanan dinas', cars: 'booking mobil', roomb: 'booking ruang', aset: 'pengajuan aset', kons: 'pengajuan konsumsi', trainings: 'training', onb: 'onboarding', fpk: 'FPK', cands: 'kandidat', evals: 'penilaian 360°', vehicles: 'kendaraan', reviews: 'review kontrak' };
+const ADM_BACK = { trips: '#/dinas', cars: '#/mobil', roomb: '#/ruang', aset: '#/aset', kons: '#/konsumsi', trainings: '#/lnd-training', onb: '#/lnd-onb', fpk: '#/ta-fpk', cands: '#/ta-kandidat', evals: '#/lnd-360', vehicles: '#/armada' };
 function adminBar(p0, p1) {
   const k = ADM_ROUTE[p0];
   if (!isHCGA() || !k || !p1 || p1 === 'baru' || !S[k].some(x => x.id === p1)) return;
@@ -5301,8 +5451,8 @@ function adminBar(p0, p1) {
   if (back) back.insertAdjacentHTML('afterend', bar); else $('#view').insertAdjacentHTML('afterbegin', bar);
 }
 // field yang diatur lewat alurnya sendiri (status, approval, log, lampiran) tidak ikut diedit langsung
-const ADM_SKIP = /^(id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
-const ADM_LABEL = { tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
+const ADM_SKIP = /^(items|pesan|antar|lok|id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
+const ADM_LABEL = { jam: 'Jam dibutuhkan', alasan: 'Alasan', catatan: 'Catatan', lainKet: 'Konsumsi lainnya', tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
 const admLabel = k => ADM_LABEL[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 function admInput(k, v) {
   const sel = { roomId: S.rooms.map(r => [r.id, r.nama]), wilayah: Object.entries(WIL), zona: Object.entries(ZONA), moda: MODA, level: LEVELS, company: COMPANIES, statusPeg: ['PKWT', 'PKWTT', 'Magang'], kategori: typeof v === 'string' && /^[AB]$/.test(v) ? [['A', 'Kategori A'], ['B', 'Kategori B']] : null, rateB: S.rateB.map(b => [b.id, `${b.kategori} · ${b.kendaraan}`]), caPic: S.users.filter(u => u.akun === 'aktif').map(u => [u.id, u.nama]) }[k];
@@ -5475,11 +5625,12 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, LND_ACT, TA_ACT, KR_ACT);
-Object.assign(FORMS, APPR_FORMS, ASET_FORMS, LND_FORMS, TA_FORMS);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,
+  kons: liveKons,
   training: liveTraining,
   l360: liveL360,
   dinas: liveDinas,
@@ -5579,7 +5730,7 @@ const CFG = window.__HCS_CLOUD__;
 const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
-const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', notifs: 'notifs' };
+const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', notifs: 'notifs' };
 const SETK = ['rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi', 'alur'];
 const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database

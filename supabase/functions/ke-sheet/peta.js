@@ -3,7 +3,7 @@
 // Jenis kolom: t teks, n angka, d tanggal 'YYYY-MM-DD', w waktu (ms).
 const T = (h, f) => [h, 't', f], N = (h, f) => [h, 'n', f], D = (h, f) => [h, 'd', f], W = (h, f) => [h, 'w', f];
 const WIL = { jabo: 'Jabodetabek', prov: 'Antar provinsi', pulau: 'Luar pulau', intl: 'Internasional' };
-const KONS = { snack: 'Snack & minum', makan: 'Makan siang' };
+const KONS = { snack: 'Snack & minum', makan: 'Makan siang', malam: 'Makan malam / lembur', lain: 'Lainnya' };
 const ST = { menunggu_atasan: 'Menunggu atasan', menunggu_hcga: 'Menunggu HCGA', menunggu_direktur: 'Menunggu Direktur', menunggu_hcm: 'Menunggu HC Manager', menunggu_ta: 'Menunggu TA', menunggu_driver: 'Menunggu driver',
   pemesanan: 'Pemesanan tiket & CA', siap: 'Disetujui, CA & tiket siap', settlement: 'Verifikasi settlement', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan', dijadwalkan: 'Dijadwalkan', berjalan: 'Berjalan',
   disetujui: 'Disetujui', proses_beli: 'Proses pembelian', dipesan: 'Dipesan', diterima: 'Diterima GA', diserahkan: 'Diserahkan ke karyawan', mencari: 'Dalam pencarian', terpenuhi: 'Terpenuhi', terlaksana: 'Pasca training' };
@@ -30,6 +30,9 @@ export const TAB = [
   { tbl: 'aset', nama: 'Pembelian aset', cols: [T('No', o => o.no), ...pemohon, T('Barang', o => o.nama), T('Kategori', o => o.kategori), N('Qty', o => o.qty), N('Perkiraan harga satuan', o => o.harga), D('Dibutuhkan', o => o.tanggal), T('Keperluan', o => o.keperluan), T('Link', o => o.link),
     T('Alur approval', (o, c) => (o.appr || []).map(x => `${c.nama(x.uid)}: ${x.tolak ? 'ditolak' : x.at ? 'disetujui' : 'menunggu'}`).join(' > ')), T('Vendor', o => o.beli?.vendor), N('Total pembelian', o => o.beli?.total), T('No order', o => o.beli?.order), D('Estimasi tiba', o => o.beli?.eta),
     T('Kode aset', o => o.terima?.kode), T('Kondisi', o => o.terima?.kondisi), W('Diterima GA', o => o.terima?.at), W('Dikonfirmasi pemohon', o => o.konfirmAt), T('Status', st), ...putusan] },
+  { tbl: 'konsumsi', nama: 'Pengajuan konsumsi', cols: [T('No', o => o.no), ...pemohon, D('Dibutuhkan', o => o.tanggal), T('Jam', o => o.jam), T('Lokasi', o => ({ ho: 'Head Office', kopo: 'Kopo' })[o.lok] || o.lok),
+    T('Konsumsi', o => (o.items || []).map(x => `${x.j === 'lain' && o.lainKet ? o.lainKet : KONS[x.j] || x.j} ${x.porsi} porsi`).join(' + ')), T('Catatan', o => o.catatan), T('Alasan', o => o.alasan),
+    T('Dipesan dari', o => o.pesan?.vendor), W('Diantar', o => o.antar?.at), N('Biaya', o => o.antar?.total), T('Status', st), ...putusan] },
   { tbl: 'fpk', nama: 'FPK', cols: [T('No', o => o.no), ...pemohon, T('Posisi', o => o.jabatan), T('Divisi posisi', o => o.dept), T('Perusahaan', o => o.company), T('Level', o => o.level), T('Status kepegawaian', o => o.statusPeg), N('Jumlah', o => o.jumlah), T('Alasan', o => o.alasanKet || o.alasan),
     D('Tanggal permintaan', o => o.tglMinta), D('Target mulai kerja', o => o.tglMulai), D('Deadline', o => o.deadline), T('PIC TA', (o, c) => c.nama(o.picTA)), W('Disetujui', o => o.approvedAt), T('Status', st)] },
   { tbl: 'cands', nama: 'Kandidat', cols: [T('Nama', o => o.nama), T('No FPK', (o, c) => c.fpk(o.fpkId)?.no), T('Posisi', (o, c) => c.fpk(o.fpkId)?.jabatan), T('Divisi', (o, c) => c.fpk(o.fpkId)?.dept || o.dept), T('Email', o => o.email), T('No WA', o => o.hp), T('Sumber', o => o.sumber), D('Tanggal melamar', o => o.tglLamar),

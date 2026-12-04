@@ -208,7 +208,7 @@ function seed() {
   ];
 
   return {
-    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
+    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
@@ -230,7 +230,7 @@ function seed() {
       { moda: 'Pesawat', ket: 'Perjalanan di luar pulau', z1: 'Ekonomi', z2: 'Ekonomi', z3: 'Ekonomi' }
     ],
     delegasi: null, alur: alurDefault(),
-    seq: { PD: 26, BM: 45, RM: 120, PA: 18, AST: 31, TR: 33, PGM: 5, FPK: 11 }
+    seq: { PD: 26, BM: 45, RM: 120, PA: 18, KS: 7, AST: 31, TR: 33, PGM: 5, FPK: 11 }
   };
 }
 
@@ -239,6 +239,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || S.v !== 12) S = seed();
 if (!S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
+if (!S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */
