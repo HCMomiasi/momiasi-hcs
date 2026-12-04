@@ -116,6 +116,20 @@ async function fn(action, body = {}) {
   return data;
 }
 
+/* ---------- jadwal mobil kantor (ringkasan dari server, terlihat semua karyawan) ---------- */
+let ARM_T = 0;
+jadwalMobil = () => {
+  const m = new Map((S.armada || []).map(c => [c.id, c]));
+  S.cars.forEach(c => { if (c.assign?.type === 'kantor') m.set(c.id, c); });   // milik sendiri / HC: data lengkap & terbaru
+  return [...m.values()].filter(c => c.assign?.type === 'kantor' && MOBIL_ST.includes(c.status));
+};
+armadaSegarkan = () => {
+  if (!S.loggedIn || Date.now() - ARM_T < 30000) return;
+  ARM_T = Date.now();
+  sb.rpc('jadwal_mobil').then(({ data, error }) => { if (error || !data) return; S.armada = data; if (/^#\/mobil(\?|$)/.test(location.hash)) rerenderQuiet(); });
+};
+setInterval(() => { if (/^#\/mobil(\?|$)/.test(location.hash) && !document.hidden) { ARM_T = 0; armadaSegarkan(); } }, 60000);
+
 /* ---------- unggah berkas ke Storage ---------- */
 document.addEventListener('change', async e => {
   const inp = e.target;

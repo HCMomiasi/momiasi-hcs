@@ -352,6 +352,11 @@ const carMulti = c => carPulang(c) !== c.tanggal;
 const carJam = c => carMulti(c) ? `${jam(c.mulai)} – ${fds(carPulang(c))} ${jam(c.selesai)}` : `${jam(c.mulai)}–${jam(c.selesai)}`;
 const carAktifPada = (c, d) => c.tanggal <= d && d <= carPulang(c);
 const carOverlap = (a, b) => `${a.tanggal} ${a.mulai}` < `${carPulang(b)} ${b.selesai}` && `${b.tanggal} ${b.mulai}` < `${carPulang(a)} ${a.selesai}`;
+/* jadwal mobil kantor untuk semua karyawan (siapa memakai, jam, tujuan, driver).
+   Prototype: dari S.cars; versi online: digabung dengan ringkasan dari server (S.armada). */
+const MOBIL_ST = ['menunggu_driver', 'dijadwalkan', 'berjalan', 'selesai'];
+let jadwalMobil = () => S.cars.filter(c => c.assign?.type === 'kantor' && MOBIL_ST.includes(c.status));
+let armadaSegarkan = () => {};
 function carBusy(field, id, c) {
   return S.cars.filter(x => x.id !== c.id && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && carOverlap(c, x));
 }

@@ -824,3 +824,18 @@ fieldset.fs{min-width:0}
 .lokseg a:hover{background:var(--bg)}
 .lokseg a.on{background:var(--brand-soft);color:var(--brand-ink)}
 .lokseg a.on small{color:var(--brand-ink);opacity:.8}
+/* booking mobil: status armada */
+.gb.go{background:var(--berry)}
+.rc-ni.mob{grid-template-columns:112px 1fr auto}
+.rc-ni.mob small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.rc-ni:not([data-href]){cursor:default}
+.rc-ni:not([data-href]):hover span:nth-child(2){text-decoration:none}
+
+.gmlist{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.gmi{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.35}
+.gmi+.gmi{border-top:1px dashed var(--line)}
+.gmi[data-href]{cursor:pointer}
+.gmi>i{flex:none;width:10px;height:10px;border-radius:3px;margin-top:4px;background:var(--brand)}
+.gmi.go>i{background:var(--berry)}.gmi.pend>i{background:#D69A2D}.gmi.done>i{background:#C9D0CC}
+.gmi span{display:block;color:var(--muted);font-size:12.5px}
+@media (max-width:600px){.gmlist{display:block}}
