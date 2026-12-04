@@ -15,7 +15,7 @@ export function cekEmail(raw: unknown): string {
   if (EMAIL_DOMAIN.includes(dom)) return '';
   const saran = ((d?: string) => d && `${lokal}@${d}`)(EMAIL_DOMAIN.map(d => [d, jarakEdit(dom, d)] as [string, number]).filter(([d, n]) => n <= 2 && dom.length >= 6 && d.split('.')[0] !== dom).sort((a, b) => a[1] - b[1])[0]?.[0]);
   if (saran) return `Sepertinya ada salah ketik. Maksud Anda ${saran}?`;
-  const tld = dom.split('.').slice(1).join('.'), akhir = dom.split('.').pop();
+  const tld = dom.split('.').slice(1).join('.'), akhir = dom.split('.').pop() || '';
   if (EMAIL_TLD_SALAH.includes(akhir) || EMAIL_TLD_SALAH.includes(tld)) return `Akhiran ".${akhir}" sepertinya salah ketik (misalnya .com). Periksa lagi email Anda.`;
   return '';
 }
