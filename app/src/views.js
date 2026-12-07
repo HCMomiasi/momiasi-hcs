@@ -290,8 +290,8 @@ function vDinasForm() {
           <div class="f" data-show="B"><label for="rateB">Kendaraan</label><select id="rateB" name="rateB">${opts(S.rateB.map(b => [b.id, `${b.kendaraan}${b.kategori.includes('cafe') ? ' · di cafe/resto' : ''}`]))}</select></div>
           <div class="f"><label for="tujuan">Kota tujuan</label><input type="text" id="tujuan" name="tujuan" placeholder="mis. Bandung" required></div>
           <div class="f" data-show="intl"><label for="negara">Negara</label><input type="text" id="negara" name="negara" placeholder="mis. Singapura"></div>
-          <div class="f"><label for="berangkat">Tanggal berangkat</label><input type="date" id="berangkat" name="berangkat" value="${addDays(TODAY, 7)}" min="${TODAY}"></div>
-          <div class="f"><label for="pulang">Tanggal kembali</label><input type="date" id="pulang" name="pulang" value="${addDays(TODAY, 8)}" min="${TODAY}"></div>
+          <div class="f"><label for="berangkat">Tanggal berangkat</label><input type="date" id="berangkat" name="berangkat" value="${addDays(TODAY, 7)}"></div>
+          <div class="f"><label for="pulang">Tanggal kembali</label><input type="date" id="pulang" name="pulang" value="${addDays(TODAY, 8)}"></div>
           <div class="f full"><label for="keperluan">Maksud perjalanan</label><textarea id="keperluan" name="keperluan" placeholder="Ceritakan singkat tujuan dan agenda perjalanan" required></textarea></div>
         </div>
       </fieldset>
