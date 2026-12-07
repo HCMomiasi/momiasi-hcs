@@ -864,6 +864,13 @@ fieldset.fs{min-width:0}
 .tvar:hover{border-color:var(--line-strong)}
 .tprev{margin-top:14px}
 .tprev .msg{margin-top:6px}
+/* Super Admin: ajukan atas nama karyawan */
+.untuk{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;max-width:820px;margin:0 0 16px;padding:12px 14px;border:1px dashed var(--line-strong);border-radius:var(--r);background:var(--surface-2)}
+.untuk .f{flex:0 1 320px;min-width:0;margin:0}
+.untuk select{width:100%}
+.untuk p{flex:1 1 260px;margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.untuk.on{border:1px solid var(--brand-line);background:var(--brand-soft)}
+.untuk.on p{color:var(--ink-2)}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1204,6 +1211,23 @@ const veh = id => S.vehicles.find(v => v.id === id);
 const me = () => user(S.meId || PERSONA[S.persona]);
 const isHCGA = () => S.persona === 'admin' || S.persona === 'superadmin';
 const isSuper = () => S.persona === 'superadmin';
+/* Super Admin bisa mengajukan atas nama karyawan lain (form ?untuk=<id>); pengajuan tetap milik orang itu & ikut alur persetujuannya */
+let ATAS_NAMA = null;
+const bisaDiwakili = u => u && u.akun !== 'nonaktif' && u.akun !== 'menunggu' && u.posisi !== 'Driver';
+const pengaju = () => (isSuper() && ATAS_NAMA && bisaDiwakili(S.users.find(u => u.id === ATAS_NAMA)) && S.users.find(u => u.id === ATAS_NAMA)) || me();
+const atasNama = () => pengaju().id !== me().id;
+function untukBar() {
+  if (!isSuper()) return '';
+  const p = pengaju(), lain = S.users.filter(u => u.id !== me().id && bisaDiwakili(u)).sort((a, b) => a.nama.localeCompare(b.nama));
+  return `<div class="untuk${atasNama() ? ' on' : ''}"><div class="f"><label for="untuk">Diajukan untuk</label><select id="untuk">${opts([['', `Saya sendiri · ${me().nama}`], ...lain.map(u => [u.id, `${u.nama} · ${u.dept || '-'}`])], atasNama() ? p.id : '')}</select></div>
+    <p>${atasNama() ? `Tercatat sebagai pengajuan <b>${esc(p.nama)}</b> dan masuk ke alur persetujuannya. ${esc(p.nama.split(' ')[0])} mendapat notifikasi, nama Anda tercatat di riwayat.` : 'Sebagai Super Admin, Anda bisa mengajukan atas nama karyawan lain. Pilih orangnya dulu sebelum mengisi form.'}</p></div>`;
+}
+/* dipanggil saat menyimpan pengajuan baru: tandai siapa yang membuat & kabari pemiliknya */
+function atasNamaSimpan(o, teks, link) {
+  if (!atasNama()) return;
+  o.oleh = me().id; o.log[o.log.length - 1].act = `Mengajukan atas nama ${pengaju().nama}`;
+  notify(o.userId, `${me().nama} (Super Admin) ${teks} atas nama Anda`, link);
+}
 const hcIds = () => S.users.filter(u => (u.role === 'admin' || u.role === 'superadmin') && u.akun !== 'nonaktif').sort((a, b) => (b.role === 'superadmin') - (a.role === 'superadmin')).map(u => u.id);
 const HCGA_IDS = { includes: id => hcIds().includes(id), forEach: f => hcIds().forEach(f), get 0() { return hcIds()[0]; } };
 const drivers = () => S.users.filter(u => u.posisi === 'Driver');
@@ -1674,10 +1698,11 @@ function vDinasList(q) {
 }
 
 function vDinasForm() {
-  const u = me(), at = user(u.atasan);
+  const u = pengaju(), at = user(u.atasan);
   const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
   <div class="page-head"><div><h1>Ajukan perjalanan dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
+  ${untukBar()}
   <form class="cols-main" data-form="dinas" data-live="dinas" novalidate>
     <div class="card"><div class="card-b form">
       <fieldset class="fs"><div class="fs-t">Jenis perjalanan</div>
@@ -1729,7 +1754,7 @@ function vDinasForm() {
         </div>
       </fieldset>
       <fieldset class="fs" data-show="A"><div class="fs-t">Uang muka (cash advance)</div>
-        <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (saya)` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
+        <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (${atasNama() ? 'pengaju' : 'saya'})` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
         <div class="tw cat"><table class="t"><thead><tr><th style="width:34%">Kebutuhan</th><th>Keterangan</th><th class="r" style="width:150px">Nominal</th><th style="width:40px"></th></tr></thead><tbody id="caRows">${caRowHtml({ jenis: CA_JENIS[0], ket: '', nominal: 0 }, true)}</tbody>
           <tfoot><tr><td colspan="2">Total CA diajukan</td><td class="r num" id="caTotal">Rp 0</td><td></td></tr></tfoot></table></div>
         <div><button type="button" class="btn sm" data-act="ca-add">${ic('plus')} Tambah kebutuhan</button></div>
@@ -1755,7 +1780,7 @@ function tripFromForm(f) {
   const caItems = [...f.querySelectorAll('#caRows tr')].map(tr => ({ jenis: tr.querySelector('[name=caJenis]').value, ket: tr.querySelector('[name=caKet]').value.trim(), nominal: +tr.querySelector('[name=caNom]').value || 0 })).filter(x => x.nominal || x.ket);
   const lat = parseFloat(g('lat')), lng = parseFloat(g('lng'));
   return {
-    userId: me().id, kategori: kat, kegiatan: g('kegiatan') === 'Lainnya' ? g('kegLain').trim() : g('kegiatan'), kegPilih: g('kegiatan'),
+    userId: pengaju().id, kategori: kat, kegiatan: g('kegiatan') === 'Lainnya' ? g('kegLain').trim() : g('kegiatan'), kegPilih: g('kegiatan'),
     tujuan: g('tujuan').trim(), negara: g('negara').trim(), wilayah: g('wilayah'), rateB: g('rateB'), berangkat: g('berangkat'), pulang: g('pulang'), keperluan: g('keperluan').trim(),
     moda: g('moda') === 'Lainnya' ? (g('modaLain').trim() || 'Lainnya') : g('moda'), modaPilih: g('moda'), zona: g('zona'),
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
@@ -1775,7 +1800,7 @@ function pesBHtml(t, rows, rb, nama, del, klaimSel) {
     <p class="hint" style="margin:8px 0 0">Kosongkan nominal bila sama dengan batas maksimal. Bukti boleh dilampirkan sekarang atau nanti saat mengajukan reimburse.</p>`;
 }
 function pesertaRender(f, t, rb) {
-  const isA = t.kategori === 'A', ids = tripOrang(t), me0 = me().id;
+  const isA = t.kategori === 'A', ids = tripOrang(t), me0 = t.userId;
   const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: lvOf(user(id)) })));
   const del = r => r.id === me0 ? '' : `<button type="button" class="ibtn" data-act="pes-del" data-id="${r.id}" aria-label="Hapus ${esc(r.nama)}" title="Hapus">${ic('x')}</button>`;
   const nama = r => `${esc(r.nama)}${r.id === me0 ? ' <span class="pill gray">PIC</span>' : ''}`;
@@ -2184,6 +2209,7 @@ function assignText(c) {
 function vMobilForm() {
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
   <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">HCGA akan menentukan mobil kantor & driver, atau mengarahkan ke mobil eksternal / transportasi umum bila armada penuh.</p></div></div>
+  ${untukBar()}
   <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label for="cTgl">Tanggal berangkat</label><input type="date" id="cTgl" name="tanggal" value="${addDays(TODAY, 1)}" min="${TODAY}"></div>
@@ -2374,6 +2400,7 @@ function vRuangForm(q) {
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
   <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Setelah disetujui HCGA, undangan Google Calendar dikirim ke peserta.</p></div></div>
+  ${untukBar()}
   <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b><span>${roomsDi(k).map(r => esc(r.nama)).join(', ') || 'Belum ada ruang'}</span></span></label>`).join('')}</div>
@@ -2924,9 +2951,10 @@ function vAsetList(q) {
 }
 
 function vAsetForm() {
-  const alur = alurUntuk(me(), 'aset');
+  const alur = alurUntuk(pengaju(), 'aset');
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
   <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
+  ${untukBar()}
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label for="anama">Nama barang</label><input type="text" id="anama" name="nama" placeholder="mis. Monitor 24 inch IPS" required></div>
@@ -3008,11 +3036,11 @@ const ASET_FORMS = {
     if (a.link && !/^https?:\/\//.test(a.link)) err.push('Link barang harus diawali http:// atau https://');
     if (!a.keperluan) err.push('Keperluan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    const appr = alurUntuk(me(), 'aset');
+    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    const appr = alurUntuk(pengaju(), 'aset');
     if (appr.length) Object.assign(a, { appr, status: 'menunggu_atasan' });
-    addLog(a, 'Mengajukan'); S.aset.push(a);
-    apprKabari(a, `${me().nama} mengajukan pembelian ${a.nama}`);
+    addLog(a, 'Mengajukan'); atasNamaSimpan(a, `mengajukan pembelian ${a.nama}`, `#/aset/${a.id}`); S.aset.push(a);
+    apprKabari(a, `${pengaju().nama} mengajukan pembelian ${a.nama}`);
     save(); go(`#/aset/${a.id}`); toast(`Terkirim ke ${appr.length ? user(appr[0].uid).nama : 'HCGA'}`);
   },
   'aset-beli': (fd, f) => {
@@ -3070,6 +3098,7 @@ function vKonsForm() {
   const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
   <div class="page-head"><div><h1>Ajukan konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  ${untukBar()}
   <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>
@@ -3153,10 +3182,10 @@ const KS_FORMS = {
     if (k.items.some(x => x.j === 'lain') && !k.lainKet) err.push('Sebutkan konsumsi "Lainnya".');
     if (!k.alasan) err.push('Alasan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(k, 'Mengajukan'); S.kons.push(k);
+    Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(k, 'Mengajukan'); atasNamaSimpan(k, `mengajukan konsumsi ${ksItems(k).join(' + ')}`, `#/konsumsi/${k.id}`); S.kons.push(k);
     const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;
-    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${me().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
+    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
     save(); go(`#/konsumsi/${k.id}`); toast('Terkirim ke HCGA');
   }
 };
@@ -5083,6 +5112,7 @@ function render() {
   const { parts, q } = parse();
   const home = S.persona === 'driver' ? 'jadwal' : 'beranda';
   const p0 = parts[0] || home, p1 = parts[1];
+  ATAS_NAMA = p1 === 'baru' ? q.untuk || null : null;
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
@@ -5538,20 +5568,20 @@ const FORMS = {
       if (n.bensin > r.bensin) err.push(`Bensin ${esc(r.nama)} melebihi batas ${rp(r.bensin)}.`);
       if (n.makan > r.makan) err.push(`Makan ${esc(r.nama)} melebihi batas ${rp(r.makan)}.`); });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = me().id; }
+    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = pengaju().id; }
     else { delete t.klaim; }
     if (t.kategori === 'B') { delete t.reimb; delete t.kendaraan; const ids = tripOrang(t);
       t.klaim = Object.fromEntries(ids.map(id => [id, klaimOf(t, id)]));
       const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([id, v]) => ids.includes(id) && (Array.isArray(v) ? v.length : Object.keys(v).length)));
       t.nom = pick(t.nom); t.bukti = pick(t.bukti); }
     else { delete t.nom; delete t.bukti; }
-    t.peserta = t.peserta.filter(x => x !== me().id);
+    t.peserta = t.peserta.filter(x => x !== t.userId);
     if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih;
-    const u = me();
+    const u = pengaju();
     Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [] });
-    addLog(t, 'Mengajukan');
+    addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     S.trips.push(t);
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
@@ -5608,9 +5638,9 @@ const FORMS = {
     else if (c.pulang < c.tanggal) err.push('Tanggal pulang tidak boleh sebelum tanggal berangkat.');
     else if (`${c.pulang} ${c.selesai}` <= `${c.tanggal} ${c.mulai}`) err.push('Waktu kembali harus setelah waktu berangkat.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(c, 'Mengajukan'); S.cars.push(c);
-    notifyHCGA(`${me().nama} mengajukan booking mobil ke ${c.tujuan}`, `#/mobil/${c.id}`);
+    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(c, 'Mengajukan'); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
+    notifyHCGA(`${pengaju().nama} mengajukan booking mobil ke ${c.tujuan}`, `#/mobil/${c.id}`);
     save(); go(`#/mobil/${c.id}`); toast('Terkirim ke HCGA');
   },
   assign: (fd, f) => {
@@ -5630,9 +5660,9 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(b, 'Mengajukan'); S.roomb.push(b);
-    notifyHCGA(`${me().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
+    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(b, 'Mengajukan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
+    notifyHCGA(`${pengaju().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
     save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast('Slot ditahan, menunggu persetujuan HCGA');
   },
   delegasi: fd => {
@@ -5744,6 +5774,7 @@ document.addEventListener('change', e => {
   if (e.target.matches('.csel-all')) document.querySelectorAll('.csel').forEach(x => { if (!x.closest('tr').hidden) x.checked = e.target.checked; });
   if (e.target.matches('.csel, .csel-all')) { const n = document.querySelectorAll('.csel:checked').length, b = $('#selbar'); if (b) { b.hidden = !n; $('#selN').textContent = n; } return; }
   if (e.target.id === 'persona') { S.persona = e.target.value; S.meId = null; S.loggedIn = true; save(); go('#/'); render(); toast(`Sekarang melihat sebagai ${PLABEL[S.persona]} · ${me().nama}`); return; }
+  if (e.target.id === 'untuk') { const { parts, q } = parse(); if (e.target.value) q.untuk = e.target.value; else delete q.untuk; const qs = new URLSearchParams(q).toString(); go('#/' + parts.join('/') + (qs ? '?' + qs : '')); return; }
   if (e.target.dataset.nav === 'laporan') { go(`#/laporan?m=${e.target.value}`); return; }
   if (e.target.dataset.nav === 'kand') { go(`#/ta-kandidat?f=${e.target.dataset.f}${e.target.value ? '&fpk=' + e.target.value : ''}`); return; }
   const ac = e.target.dataset.actChange;

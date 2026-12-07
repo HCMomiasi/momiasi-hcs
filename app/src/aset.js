@@ -52,9 +52,10 @@ function vAsetList(q) {
 }
 
 function vAsetForm() {
-  const alur = alurUntuk(me(), 'aset');
+  const alur = alurUntuk(pengaju(), 'aset');
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
   <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
+  ${untukBar()}
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label for="anama">Nama barang</label><input type="text" id="anama" name="nama" placeholder="mis. Monitor 24 inch IPS" required></div>
@@ -136,11 +137,11 @@ const ASET_FORMS = {
     if (a.link && !/^https?:\/\//.test(a.link)) err.push('Link barang harus diawali http:// atau https://');
     if (!a.keperluan) err.push('Keperluan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    const appr = alurUntuk(me(), 'aset');
+    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    const appr = alurUntuk(pengaju(), 'aset');
     if (appr.length) Object.assign(a, { appr, status: 'menunggu_atasan' });
-    addLog(a, 'Mengajukan'); S.aset.push(a);
-    apprKabari(a, `${me().nama} mengajukan pembelian ${a.nama}`);
+    addLog(a, 'Mengajukan'); atasNamaSimpan(a, `mengajukan pembelian ${a.nama}`, `#/aset/${a.id}`); S.aset.push(a);
+    apprKabari(a, `${pengaju().nama} mengajukan pembelian ${a.nama}`);
     save(); go(`#/aset/${a.id}`); toast(`Terkirim ke ${appr.length ? user(appr[0].uid).nama : 'HCGA'}`);
   },
   'aset-beli': (fd, f) => {

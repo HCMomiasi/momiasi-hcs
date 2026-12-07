@@ -279,6 +279,23 @@ const veh = id => S.vehicles.find(v => v.id === id);
 const me = () => user(S.meId || PERSONA[S.persona]);
 const isHCGA = () => S.persona === 'admin' || S.persona === 'superadmin';
 const isSuper = () => S.persona === 'superadmin';
+/* Super Admin bisa mengajukan atas nama karyawan lain (form ?untuk=<id>); pengajuan tetap milik orang itu & ikut alur persetujuannya */
+let ATAS_NAMA = null;
+const bisaDiwakili = u => u && u.akun !== 'nonaktif' && u.akun !== 'menunggu' && u.posisi !== 'Driver';
+const pengaju = () => (isSuper() && ATAS_NAMA && bisaDiwakili(S.users.find(u => u.id === ATAS_NAMA)) && S.users.find(u => u.id === ATAS_NAMA)) || me();
+const atasNama = () => pengaju().id !== me().id;
+function untukBar() {
+  if (!isSuper()) return '';
+  const p = pengaju(), lain = S.users.filter(u => u.id !== me().id && bisaDiwakili(u)).sort((a, b) => a.nama.localeCompare(b.nama));
+  return `<div class="untuk${atasNama() ? ' on' : ''}"><div class="f"><label for="untuk">Diajukan untuk</label><select id="untuk">${opts([['', `Saya sendiri · ${me().nama}`], ...lain.map(u => [u.id, `${u.nama} · ${u.dept || '-'}`])], atasNama() ? p.id : '')}</select></div>
+    <p>${atasNama() ? `Tercatat sebagai pengajuan <b>${esc(p.nama)}</b> dan masuk ke alur persetujuannya. ${esc(p.nama.split(' ')[0])} mendapat notifikasi, nama Anda tercatat di riwayat.` : 'Sebagai Super Admin, Anda bisa mengajukan atas nama karyawan lain. Pilih orangnya dulu sebelum mengisi form.'}</p></div>`;
+}
+/* dipanggil saat menyimpan pengajuan baru: tandai siapa yang membuat & kabari pemiliknya */
+function atasNamaSimpan(o, teks, link) {
+  if (!atasNama()) return;
+  o.oleh = me().id; o.log[o.log.length - 1].act = `Mengajukan atas nama ${pengaju().nama}`;
+  notify(o.userId, `${me().nama} (Super Admin) ${teks} atas nama Anda`, link);
+}
 const hcIds = () => S.users.filter(u => (u.role === 'admin' || u.role === 'superadmin') && u.akun !== 'nonaktif').sort((a, b) => (b.role === 'superadmin') - (a.role === 'superadmin')).map(u => u.id);
 const HCGA_IDS = { includes: id => hcIds().includes(id), forEach: f => hcIds().forEach(f), get 0() { return hcIds()[0]; } };
 const drivers = () => S.users.filter(u => u.posisi === 'Driver');

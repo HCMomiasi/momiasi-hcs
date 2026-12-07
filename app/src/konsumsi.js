@@ -43,6 +43,7 @@ function vKonsForm() {
   const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
   <div class="page-head"><div><h1>Ajukan konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  ${untukBar()}
   <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>
@@ -126,10 +127,10 @@ const KS_FORMS = {
     if (k.items.some(x => x.j === 'lain') && !k.lainKet) err.push('Sebutkan konsumsi "Lainnya".');
     if (!k.alasan) err.push('Alasan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(k, 'Mengajukan'); S.kons.push(k);
+    Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(k, 'Mengajukan'); atasNamaSimpan(k, `mengajukan konsumsi ${ksItems(k).join(' + ')}`, `#/konsumsi/${k.id}`); S.kons.push(k);
     const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;
-    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${me().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
+    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
     save(); go(`#/konsumsi/${k.id}`); toast('Terkirim ke HCGA');
   }
 };

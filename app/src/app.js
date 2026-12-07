@@ -45,6 +45,7 @@ function render() {
   const { parts, q } = parse();
   const home = S.persona === 'driver' ? 'jadwal' : 'beranda';
   const p0 = parts[0] || home, p1 = parts[1];
+  ATAS_NAMA = p1 === 'baru' ? q.untuk || null : null;
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
@@ -500,20 +501,20 @@ const FORMS = {
       if (n.bensin > r.bensin) err.push(`Bensin ${esc(r.nama)} melebihi batas ${rp(r.bensin)}.`);
       if (n.makan > r.makan) err.push(`Makan ${esc(r.nama)} melebihi batas ${rp(r.makan)}.`); });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = me().id; }
+    if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = pengaju().id; }
     else { delete t.klaim; }
     if (t.kategori === 'B') { delete t.reimb; delete t.kendaraan; const ids = tripOrang(t);
       t.klaim = Object.fromEntries(ids.map(id => [id, klaimOf(t, id)]));
       const pick = o => Object.fromEntries(Object.entries(o || {}).filter(([id, v]) => ids.includes(id) && (Array.isArray(v) ? v.length : Object.keys(v).length)));
       t.nom = pick(t.nom); t.bukti = pick(t.bukti); }
     else { delete t.nom; delete t.bukti; }
-    t.peserta = t.peserta.filter(x => x !== me().id);
+    t.peserta = t.peserta.filter(x => x !== t.userId);
     if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih;
-    const u = me();
+    const u = pengaju();
     Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [] });
-    addLog(t, 'Mengajukan');
+    addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     S.trips.push(t);
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
@@ -570,9 +571,9 @@ const FORMS = {
     else if (c.pulang < c.tanggal) err.push('Tanggal pulang tidak boleh sebelum tanggal berangkat.');
     else if (`${c.pulang} ${c.selesai}` <= `${c.tanggal} ${c.mulai}`) err.push('Waktu kembali harus setelah waktu berangkat.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(c, 'Mengajukan'); S.cars.push(c);
-    notifyHCGA(`${me().nama} mengajukan booking mobil ke ${c.tujuan}`, `#/mobil/${c.id}`);
+    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(c, 'Mengajukan'); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
+    notifyHCGA(`${pengaju().nama} mengajukan booking mobil ke ${c.tujuan}`, `#/mobil/${c.id}`);
     save(); go(`#/mobil/${c.id}`); toast('Terkirim ke HCGA');
   },
   assign: (fd, f) => {
@@ -592,9 +593,9 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: me().id, status: 'menunggu_hcga', log: [] });
-    addLog(b, 'Mengajukan'); S.roomb.push(b);
-    notifyHCGA(`${me().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
+    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
+    addLog(b, 'Mengajukan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
+    notifyHCGA(`${pengaju().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
     save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast('Slot ditahan, menunggu persetujuan HCGA');
   },
   delegasi: fd => {
@@ -706,6 +707,7 @@ document.addEventListener('change', e => {
   if (e.target.matches('.csel-all')) document.querySelectorAll('.csel').forEach(x => { if (!x.closest('tr').hidden) x.checked = e.target.checked; });
   if (e.target.matches('.csel, .csel-all')) { const n = document.querySelectorAll('.csel:checked').length, b = $('#selbar'); if (b) { b.hidden = !n; $('#selN').textContent = n; } return; }
   if (e.target.id === 'persona') { S.persona = e.target.value; S.meId = null; S.loggedIn = true; save(); go('#/'); render(); toast(`Sekarang melihat sebagai ${PLABEL[S.persona]} · ${me().nama}`); return; }
+  if (e.target.id === 'untuk') { const { parts, q } = parse(); if (e.target.value) q.untuk = e.target.value; else delete q.untuk; const qs = new URLSearchParams(q).toString(); go('#/' + parts.join('/') + (qs ? '?' + qs : '')); return; }
   if (e.target.dataset.nav === 'laporan') { go(`#/laporan?m=${e.target.value}`); return; }
   if (e.target.dataset.nav === 'kand') { go(`#/ta-kandidat?f=${e.target.dataset.f}${e.target.value ? '&fpk=' + e.target.value : ''}`); return; }
   const ac = e.target.dataset.actChange;

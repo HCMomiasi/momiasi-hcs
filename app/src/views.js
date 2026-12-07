@@ -267,10 +267,11 @@ function vDinasList(q) {
 }
 
 function vDinasForm() {
-  const u = me(), at = user(u.atasan);
+  const u = pengaju(), at = user(u.atasan);
   const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
   <div class="page-head"><div><h1>Ajukan perjalanan dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
+  ${untukBar()}
   <form class="cols-main" data-form="dinas" data-live="dinas" novalidate>
     <div class="card"><div class="card-b form">
       <fieldset class="fs"><div class="fs-t">Jenis perjalanan</div>
@@ -322,7 +323,7 @@ function vDinasForm() {
         </div>
       </fieldset>
       <fieldset class="fs" data-show="A"><div class="fs-t">Uang muka (cash advance)</div>
-        <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (saya)` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
+        <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (${atasNama() ? 'pengaju' : 'saya'})` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
         <div class="tw cat"><table class="t"><thead><tr><th style="width:34%">Kebutuhan</th><th>Keterangan</th><th class="r" style="width:150px">Nominal</th><th style="width:40px"></th></tr></thead><tbody id="caRows">${caRowHtml({ jenis: CA_JENIS[0], ket: '', nominal: 0 }, true)}</tbody>
           <tfoot><tr><td colspan="2">Total CA diajukan</td><td class="r num" id="caTotal">Rp 0</td><td></td></tr></tfoot></table></div>
         <div><button type="button" class="btn sm" data-act="ca-add">${ic('plus')} Tambah kebutuhan</button></div>
@@ -348,7 +349,7 @@ function tripFromForm(f) {
   const caItems = [...f.querySelectorAll('#caRows tr')].map(tr => ({ jenis: tr.querySelector('[name=caJenis]').value, ket: tr.querySelector('[name=caKet]').value.trim(), nominal: +tr.querySelector('[name=caNom]').value || 0 })).filter(x => x.nominal || x.ket);
   const lat = parseFloat(g('lat')), lng = parseFloat(g('lng'));
   return {
-    userId: me().id, kategori: kat, kegiatan: g('kegiatan') === 'Lainnya' ? g('kegLain').trim() : g('kegiatan'), kegPilih: g('kegiatan'),
+    userId: pengaju().id, kategori: kat, kegiatan: g('kegiatan') === 'Lainnya' ? g('kegLain').trim() : g('kegiatan'), kegPilih: g('kegiatan'),
     tujuan: g('tujuan').trim(), negara: g('negara').trim(), wilayah: g('wilayah'), rateB: g('rateB'), berangkat: g('berangkat'), pulang: g('pulang'), keperluan: g('keperluan').trim(),
     moda: g('moda') === 'Lainnya' ? (g('modaLain').trim() || 'Lainnya') : g('moda'), modaPilih: g('moda'), zona: g('zona'),
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
@@ -368,7 +369,7 @@ function pesBHtml(t, rows, rb, nama, del, klaimSel) {
     <p class="hint" style="margin:8px 0 0">Kosongkan nominal bila sama dengan batas maksimal. Bukti boleh dilampirkan sekarang atau nanti saat mengajukan reimburse.</p>`;
 }
 function pesertaRender(f, t, rb) {
-  const isA = t.kategori === 'A', ids = tripOrang(t), me0 = me().id;
+  const isA = t.kategori === 'A', ids = tripOrang(t), me0 = t.userId;
   const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: lvOf(user(id)) })));
   const del = r => r.id === me0 ? '' : `<button type="button" class="ibtn" data-act="pes-del" data-id="${r.id}" aria-label="Hapus ${esc(r.nama)}" title="Hapus">${ic('x')}</button>`;
   const nama = r => `${esc(r.nama)}${r.id === me0 ? ' <span class="pill gray">PIC</span>' : ''}`;
@@ -777,6 +778,7 @@ function assignText(c) {
 function vMobilForm() {
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
   <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">HCGA akan menentukan mobil kantor & driver, atau mengarahkan ke mobil eksternal / transportasi umum bila armada penuh.</p></div></div>
+  ${untukBar()}
   <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label for="cTgl">Tanggal berangkat</label><input type="date" id="cTgl" name="tanggal" value="${addDays(TODAY, 1)}" min="${TODAY}"></div>
@@ -967,6 +969,7 @@ function vRuangForm(q) {
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
   <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Setelah disetujui HCGA, undangan Google Calendar dikirim ke peserta.</p></div></div>
+  ${untukBar()}
   <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b><span>${roomsDi(k).map(r => esc(r.nama)).join(', ') || 'Belum ada ruang'}</span></span></label>`).join('')}</div>
