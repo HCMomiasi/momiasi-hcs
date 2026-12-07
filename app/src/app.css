@@ -68,7 +68,7 @@ ul.soon{margin:0;padding-left:18px;line-height:1.9;color:var(--ink-2)}
 .nav a.on{background:var(--brand-soft);color:var(--brand-ink)}
 .nav a.on svg{color:var(--brand)}
 .nav svg{color:var(--faint)}
-.cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--brand);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--berry);color:var(--surface);font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 .side-foot{margin-top:auto;padding:12px 10px 0;border-top:1px solid var(--line-2);display:flex;gap:10px;align-items:center}
 .av{width:32px;height:32px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-weight:600;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .side-foot .who{line-height:1.3;min-width:0}
@@ -883,3 +883,7 @@ fieldset.fs{min-width:0}
 /* pilih mobil kantor di form booking */
 .mobpick{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .mobpick label.off{opacity:.55;cursor:not-allowed}
+/* sub-judul di dalam tab Persetujuan (mis. Konsumsi: mendadak & meeting) */
+.psub{margin:0;padding:14px 16px 6px;font-size:13.5px;font-weight:600}
+.psub .muted{font-weight:400}
+.tw + .psub{border-top:1px solid var(--line);margin-top:4px}

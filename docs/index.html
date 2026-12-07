@@ -83,7 +83,7 @@ ul.soon{margin:0;padding-left:18px;line-height:1.9;color:var(--ink-2)}
 .nav a.on{background:var(--brand-soft);color:var(--brand-ink)}
 .nav a.on svg{color:var(--brand)}
 .nav svg{color:var(--faint)}
-.cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--brand);color:#fff;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--berry);color:var(--surface);font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 .side-foot{margin-top:auto;padding:12px 10px 0;border-top:1px solid var(--line-2);display:flex;gap:10px;align-items:center}
 .av{width:32px;height:32px;border-radius:50%;background:var(--brand-soft);color:var(--brand-ink);font-weight:600;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .side-foot .who{line-height:1.3;min-width:0}
@@ -898,6 +898,10 @@ fieldset.fs{min-width:0}
 /* pilih mobil kantor di form booking */
 .mobpick{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 .mobpick label.off{opacity:.55;cursor:not-allowed}
+/* sub-judul di dalam tab Persetujuan (mis. Konsumsi: mendadak & meeting) */
+.psub{margin:0;padding:14px 16px 6px;font-size:13.5px;font-weight:600}
+.psub .muted{font-weight:400}
+.tw + .psub{border-top:1px solid var(--line);margin-top:4px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1650,7 +1654,7 @@ function vBerandaHCGA(mode) {
     ['Settlement perlu diverifikasi', p.settle.length, '#/persetujuan?tab=settle'],
     ['Booking mobil perlu dijadwalkan', p.mobil.length, '#/persetujuan?tab=mobil'],
     ['Booking ruang meeting perlu disetujui', p.ruang.length, '#/persetujuan?tab=ruang'],
-    ['Konsumsi meeting perlu disetujui', p.ruangKons.length, '#/persetujuan?tab=ruang'],
+    ['Konsumsi meeting perlu disetujui', p.ruangKons.length, '#/persetujuan?tab=konsumsi'],
     ['Konsumsi mendadak perlu disetujui', p.kons.length, '#/persetujuan?tab=konsumsi'],
     ['Konsumsi sudah dipesan, perlu diantar', p.konsAntar.length, '#/persetujuan?tab=konsumsi'],
     ['Pengajuan aset menunggu persetujuan', p.aset.length, '#/persetujuan?tab=aset'],
@@ -2649,18 +2653,21 @@ function vPersetujuan(q) {
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
   }
   const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', p.ruang.length ? 'Ruang meeting' : 'Konsumsi meeting', p.ruang.length + p.ruangKons.length], ['konsumsi', 'Konsumsi', p.kons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
+  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
   if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
   if (tab === 'aset') body = asetTable(p.aset, true);
-  if (tab === 'konsumsi') body = p.kons.length + p.konsAntar.length ? konsTable([...p.kons, ...p.konsAntar].sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), true, true) : empty('Tidak ada pengajuan konsumsi yang menunggu.');
+  if (tab === 'konsumsi') {
+    const mendadak = p.kons.length + p.konsAntar.length ? konsTable([...p.kons, ...p.konsAntar].sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), true, true) : '';
+    const meeting = (p.ruangKons.length ? `<h3 class="psub">Konsumsi meeting <span class="muted">· ruang sudah terpesan, tinggal setujui konsumsinya</span></h3><div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th>Konsumsi</th><th></th></tr></thead><tbody>${p.ruangKons.map(b => `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang</span></td><td>${konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}${b.konsumsi.catatan ? `<span class="s">${esc(b.konsumsi.catatan)}</span>` : ''}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="rk-tolak" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="rk-ok" data-id="${b.id}">Setujui</button></div></td></tr>`).join('')}</tbody></table></div>` : '');
+    body = mendadak && meeting ? `<h3 class="psub">Pengajuan konsumsi mendadak</h3>${mendadak}${meeting}` : mendadak || meeting || empty('Tidak ada pengajuan konsumsi yang menunggu.');
+  }
   if (tab === 'akun') body = regTable();
   if (tab === 'training') body = trTable(lndPending().hc, true);
   if (tab === 'fpk') body = fpkTable(taPending().hc);
   if (tab === 'piagam') { const pg = lndPending().piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
-  if (tab === 'ruang') body = (p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : '') + (p.ruangKons.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th>Konsumsi</th><th></th></tr></thead><tbody>${p.ruangKons.map(b => `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang</span></td><td>${konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}${b.konsumsi.catatan ? `<span class="s">${esc(b.konsumsi.catatan)}</span>` : ''}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="rk-tolak" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="rk-ok" data-id="${b.id}">Setujui</button></div></td></tr>`).join('')}</tbody></table></div>` : '');
-  if (tab === 'ruang' && !body) body = empty('Tidak ada konsumsi meeting yang menunggu.');
+  if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
   return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan HCGA.</p></div></div>
   <div class="tabs">${tabs.filter(([k, , n]) => !['mobil', 'ruang'].includes(k) || n || tab === k).map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span></a>`).join('')}</div>
   ${fbar('appr', { dept: true })}
@@ -5081,7 +5088,7 @@ function vHome() {
   /* ---- actions ---- */
   const p = pending(), L = lndPending(), T = taPending();
   const chips = (isHCGA() ? [
-    ['Dinas', p.dinas.length + p.pesan.length + p.settle.length, '#/persetujuan?tab=dinas'], ['Mobil', p.mobil.length, '#/persetujuan?tab=mobil'], [p.ruang.length ? 'Ruang' : 'Konsumsi meeting', p.ruang.length + p.ruangKons.length, '#/persetujuan?tab=ruang'], ['Aset', p.aset.length, '#/persetujuan?tab=aset'],
+    ['Dinas', p.dinas.length + p.pesan.length + p.settle.length, '#/persetujuan?tab=dinas'], ['Mobil', p.mobil.length, '#/persetujuan?tab=mobil'], ['Ruang', p.ruang.length, '#/persetujuan?tab=ruang'], ['Konsumsi', p.kons.length + p.ruangKons.length, '#/persetujuan?tab=konsumsi'], ['Aset', p.aset.length, '#/persetujuan?tab=aset'],
     ['FPK', T.hc.length, '#/persetujuan?tab=fpk'], ['Training', L.hc.length, '#/persetujuan?tab=training'], ['Piagam', L.piagam.length, '#/persetujuan?tab=piagam'], ['Kontrak ≤ 30 hari', ending.length, '#/ta-kontrak']
   ] : [['Dinas tim', p.atasan.length, '#/persetujuan'], ['FPK', T.dir.length, '#/persetujuan'], ['Aset tim', p.asetAtasan.length, '#/persetujuan'], ['Training tim', L.atasan.length, '#/persetujuan']]).filter(c => c[1]);
 
@@ -5757,7 +5764,7 @@ const FORMS = {
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
     addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
     const ks = konsItems(b.konsumsi).length;
-    if (ks) notifyHCGA(`Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=ruang');
+    if (ks) notifyHCGA(`Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=konsumsi');
     save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${ks ? '. Konsumsi menunggu persetujuan HCGA' : b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
   },
   delegasi: fd => {
