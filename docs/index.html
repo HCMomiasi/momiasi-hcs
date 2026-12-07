@@ -2239,9 +2239,12 @@ function vMobilDetail(id) {
     const vOpts = S.vehicles.map(v => { const busy = carBusy('vehicleId', v.id, c).length; return `<option value="${v.id}" ${busy || v.kursi < c.penumpang ? 'disabled' : ''}>${esc(v.nama)} · ${v.plat} · ${v.kursi} kursi${busy ? ' · terpakai' : v.kursi < c.penumpang ? ' · kursi kurang' : ''}</option>`; }).join('');
     const dOpts = drivers().map(d => { const busy = carBusy('driverId', d.id, c).length; return `<option value="${d.id}" ${busy ? 'disabled' : ''}>${esc(d.nama)}${busy ? ' · bertugas' : ''}</option>`; }).join('');
     const anyV = S.vehicles.some(v => !carBusy('vehicleId', v.id, c).length && v.kursi >= c.penumpang);
-    act = `<form class="act block amber" data-form="assign" data-id="${c.id}" data-live="assign"><b>Jadwalkan perjalanan ini</b><p>${anyV ? 'Pilih armada untuk permintaan ini.' : 'Semua mobil kantor terpakai di jam ini. Gunakan mobil eksternal atau transportasi umum.'}</p>
+    const noV = !S.vehicles.length, bebas = S.vehicles.filter(v => !carBusy('vehicleId', v.id, c).length);
+    const alasan = noV ? 'Belum ada mobil kantor yang terdaftar' : !bebas.length ? 'Semua mobil kantor terpakai di jam ini' : `Kursi mobil kantor yang kosong kurang untuk ${c.penumpang} penumpang`;
+    act = `<form class="act block amber" data-form="assign" data-id="${c.id}" data-live="assign"><b>Jadwalkan perjalanan ini</b><p>${anyV ? 'Pilih armada untuk permintaan ini.' : noV ? 'Belum ada mobil kantor yang terdaftar. Tambahkan dulu mobilnya supaya bisa dipilih, atau gunakan mobil eksternal / transportasi umum.' : `${alasan}. Gunakan mobil eksternal atau transportasi umum.`}</p>
+      ${noV ? `<button type="button" class="btn" data-act="veh-add" style="margin-top:10px">${ic('plus')} Tambah mobil kantor</button>` : ''}
       <div class="choice" style="margin-top:12px">
-        <label><input type="radio" name="type" value="kantor" ${anyV ? 'checked' : 'disabled'}><span><b>${c.pakaiDriver !== false ? 'Mobil kantor + driver' : 'Mobil kantor (tanpa driver)'}</b><span>Cek ketersediaan otomatis</span></span></label>
+        <label><input type="radio" name="type" value="kantor" ${anyV ? 'checked' : 'disabled'}><span><b>${c.pakaiDriver === false ? 'Mobil kantor (tanpa driver)' : drivers().length ? 'Mobil kantor + driver' : 'Mobil kantor'}</b><span>${anyV ? 'Cek ketersediaan otomatis' : alasan}</span></span></label>
         <label><input type="radio" name="type" value="eksternal" ${anyV ? '' : 'checked'}><span><b>Mobil eksternal</b><span>Rental atau taksi online</span></span></label>
         <label><input type="radio" name="type" value="umum"><span><b>Transportasi umum</b><span>KRL, TransJakarta, dll. (reimburse)</span></span></label>
       </div>
