@@ -776,8 +776,9 @@ function assignText(c) {
 }
 
 function vMobilForm() {
+  armadaSegarkan(true);
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
-  <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">HCGA akan menentukan mobil kantor & driver, atau mengarahkan ke mobil eksternal / transportasi umum bila armada penuh.</p></div></div>
+  <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
@@ -788,14 +789,28 @@ function vMobilForm() {
       <div class="f"><label for="cPax">Jumlah penumpang</label><input type="number" id="cPax" name="penumpang" value="1" min="1" max="7"></div>
       <div class="f full"><label>Tujuan</label><input type="text" name="tujuan" placeholder="mis. Kantor klien, SCBD" required></div>
       <div class="f full"><span class="lb">Driver</span><div class="choice">
-        <label><input type="radio" name="pakaiDriver" value="1" checked><span><b>Pakai driver kantor</b><span>Driver menerima jadwal & bisa menerima atau menolak</span></span></label>
+        <label><input type="radio" name="pakaiDriver" value="1" checked><span><b>Pakai driver kantor</b><span>HCGA menyiapkan driver untuk perjalanan ini</span></span></label>
         <label><input type="radio" name="pakaiDriver" value="0"><span><b>Nyetir sendiri</b><span>Hanya pinjam mobil. Wajib punya SIM A aktif</span></span></label>
       </div></div>
       <div class="f full"><label>Keperluan & catatan untuk driver</label><textarea name="keperluan" placeholder="mis. Bawa alat shooting, jemput di lobby"></textarea></div>
+      <div class="f full"><span class="lb">Mobil</span><div id="cMobil"></div></div>
     </div>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/mobil">Batal</a><button class="btn primary">Kirim ke HCGA</button></div>
+    <div class="form-foot"><a class="btn" href="#/mobil">Batal</a><button class="btn primary" id="cKirim">Jadwalkan</button></div>
   </div></form>`;
+}
+
+/* pilihan mobil di form: yang bentrok / kursinya kurang tidak bisa dipilih */
+function mobilPilihan(f) {
+  const x = f.elements, c = { id: '', tanggal: x.tanggal.value, pulang: x.pulang.value || x.tanggal.value, mulai: wktBaca(f, 'mulai') || x.mulai.value, selesai: wktBaca(f, 'selesai') || x.selesai.value, penumpang: +x.penumpang.value || 1 };
+  const box = f.querySelector('#cMobil'), btn = f.querySelector('#cKirim'), lama = (f.querySelector('[name=vehicleId]:checked') || {}).value;
+  if (!S.vehicles.length) { box.innerHTML = `<div class="alert info">Belum ada mobil kantor yang terdaftar. Silakan atur transportasi sendiri, atau hubungi HCGA.</div>`; btn.disabled = true; return; }
+  const ok = c.tanggal && c.mulai && c.selesai && `${c.pulang} ${c.selesai}` > `${c.tanggal} ${c.mulai}`;
+  const st = S.vehicles.map(v => { const b = ok ? carBusy('vehicleId', v.id, c) : []; return { v, b, kurang: v.kursi < c.penumpang }; });
+  const bisa = st.filter(s => !s.b.length && !s.kurang), pilih = bisa.find(s => s.v.id === lama) || bisa[0];
+  box.innerHTML = `<div class="choice mobpick">${st.map(s => { const dis = s.b.length || s.kurang; return `<label${dis ? ' class="off"' : ''}><input type="radio" name="vehicleId" value="${s.v.id}" ${pilih && pilih.v.id === s.v.id ? 'checked' : ''} ${dis ? 'disabled' : ''}><span><b>${esc(s.v.nama)} · ${esc(s.v.plat)}</b><span>${s.b.length ? `Terpakai ${carJam(s.b[0])}${s.b[0].tujuan ? ' · ' + esc(s.b[0].tujuan) : ''}` : s.kurang ? `${s.v.kursi} kursi, kurang untuk ${c.penumpang} penumpang` : `${s.v.kursi} kursi · kosong di jam ini`}</span></span></label>`; }).join('')}</div>
+    ${ok && !bisa.length ? `<div class="alert" style="margin-top:10px">Semua mobil kantor terpakai${st.some(s => s.kurang && !s.b.length) ? ' atau kursinya kurang' : ''} di jam ini. Silakan atur transportasi sendiri (mis. taksi online), atau pilih jam lain.</div>` : ''}`;
+  btn.disabled = ok && !bisa.length;
 }
 
 function vMobilDetail(id) {
@@ -957,7 +972,7 @@ function vRuang(q) {
   if (LOKASI[q.lok] && q.lok !== lokRuang()) lokSimpan(q.lok);
   const lok = LOKASI[q.lok] ? q.lok : lokRuang(), qs = `${v === 'kalender' ? 'v=kalender&' : ''}${q.d ? 'd=' + q.d + '&' : ''}`;
   const mine = S.roomb.filter(b => b.userId === me().id && b.tanggal >= TODAY && ['disetujui', 'menunggu_hcga'].includes(b.status) && !['hangus', 'selesai'].includes(roomState(b))).sort((a, b) => (a.tanggal + a.mulai).localeCompare(b.tanggal + b.mulai));
-  return `<div class="page-head"><div><h1>Ruang meeting</h1><p class="muted">Booking disetujui HCGA dan tersinkron ke Google Calendar. Wajib check-in maksimal 15 menit setelah mulai.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
+  return `<div class="page-head"><div><h1>Ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong dan tersinkron ke Google Calendar. Wajib check-in maksimal 15 menit setelah mulai.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
   <div class="lokbar" role="group" aria-label="Lokasi kantor"><span class="muted">Lokasi</span><div class="lokseg">${Object.entries(LOKASI).map(([k, l]) => `<a href="#/ruang?${qs}lok=${k}" class="${k === lok ? 'on' : ''}"${k === lok ? ' aria-current="true"' : ''}>${l}<small>${roomsDi(k).length} ruang</small></a>`).join('')}</div></div>
   <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender booking</a></div>
   ${v === 'status' ? vRuangStatus(lok, q) : vRuangKalender(q, lok)}
@@ -972,7 +987,7 @@ function vRuangForm(q) {
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
-  <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Setelah disetujui HCGA, undangan Google Calendar dikirim ke peserta.</p></div></div>
+  <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
@@ -1000,7 +1015,7 @@ function vRuangForm(q) {
       <div class="f" data-g><label>Email peserta</label><textarea name="tamu" placeholder="pisahkan dengan koma, mis. dimas@..., fajar@..."></textarea></div>
     </fieldset>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/ruang?v=kalender&lok=${lok}&d=${d}">Batal</a><button class="btn primary">Kirim ke HCGA</button></div>
+    <div class="form-foot"><a class="btn" href="#/ruang?v=kalender&lok=${lok}&d=${d}">Batal</a><button class="btn primary">Pesan ruang</button></div>
   </div></form>`;
 }
 function konsFromForm(f) {
@@ -1183,7 +1198,7 @@ function vPersetujuan(q) {
   if (tab === 'piagam') { const pg = lndPending().piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
   if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
   return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan HCGA.</p></div></div>
-  <div class="tabs">${tabs.map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span></a>`).join('')}</div>
+  <div class="tabs">${tabs.filter(([k, , n]) => !['mobil', 'ruang'].includes(k) || n || tab === k).map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span></a>`).join('')}</div>
   ${fbar('appr', { dept: true })}
   <section class="card">${body}</section>`;
 }

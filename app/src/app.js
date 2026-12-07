@@ -591,11 +591,14 @@ const FORMS = {
     if (!c.mulai || !c.selesai) err.push('Isi jam berangkat dan perkiraan jam kembali (mis. 09:30).');
     else if (c.pulang < c.tanggal) err.push('Tanggal pulang tidak boleh sebelum tanggal berangkat.');
     else if (`${c.pulang} ${c.selesai}` <= `${c.tanggal} ${c.mulai}`) err.push('Waktu kembali harus setelah waktu berangkat.');
+    const vid = (f.querySelector('[name=vehicleId]:checked') || {}).value, v = veh(vid);
+    if (!err.length && (!vid || carBusy('vehicleId', vid, c).length || v.kursi < c.penumpang)) err.push('Pilih mobil kantor yang masih kosong di jam ini. Bila semua terpakai, silakan atur transportasi sendiri.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
-    addLog(c, 'Mengajukan'); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
-    notifyHCGA(`${pengaju().nama} mengajukan booking mobil ke ${c.tujuan}`, `#/mobil/${c.id}`);
-    save(); go(`#/mobil/${c.id}`); toast('Terkirim ke HCGA');
+    /* booking mobil langsung terjadwal ke mobil yang dipilih pemohon */
+    Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'dijadwalkan', assign: { type: 'kantor', vehicleId: vid, driverId: null, note: '' }, log: [] });
+    addLog(c, `Memesan ${v.nama} ${v.plat}`); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
+    if (c.pakaiDriver) notifyHCGA(`${pengaju().nama} memakai ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}: siapkan driver`, `#/mobil/${c.id}`);
+    save(); go(`#/mobil/${c.id}`); toast(`${v.nama} dijadwalkan untuk Anda`);
   },
   assign: (fd, f) => {
     const c = C(f.dataset.id), type = fd.get('type');
@@ -614,10 +617,12 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
-    addLog(b, 'Mengajukan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
-    notifyHCGA(`${pengaju().nama} memesan ${room(b.roomId).nama}: ${b.judul}`, `#/ruang/${b.id}`);
-    save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast('Slot ditahan, menunggu persetujuan HCGA');
+    /* booking ruang langsung disetujui bila slot kosong (bentrok dicek di sini & di server) */
+    Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
+    addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
+    const ks = konsItems(b.konsumsi);
+    if (ks.length) notifyHCGA(`${pengaju().nama} memesan ${room(b.roomId).nama} ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)} dengan konsumsi ${ks.map(x => `${x.porsi} porsi`).join(' + ')}: siapkan konsumsinya`, `#/ruang/${b.id}`);
+    save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
   },
   delegasi: fd => {
     if (fd.get('sampai') < fd.get('mulai')) { toast('Tanggal selesai harus setelah tanggal mulai'); return; }
@@ -671,6 +676,7 @@ const LIVE = {
     x.pulang.min = x.tanggal.value || TODAY;
     const n = x.tanggal.value && x.pulang.value >= x.tanggal.value ? daysBetween(x.tanggal.value, x.pulang.value) + 1 : 0;
     $('#cLama').textContent = n > 1 ? `${n} hari · mobil dipakai sampai tanggal pulang` : '';
+    if (!(e && e.target.name === 'vehicleId')) mobilPilihan(f);
   },
   assign: f => { const t = (f.querySelector('[name=type]:checked') || {}).value; f.querySelectorAll('[data-t]').forEach(el => { el.hidden = !el.dataset.t.split(' ').includes(t); }); }
 };

@@ -880,3 +880,6 @@ fieldset.fs{min-width:0}
 @media (max-width:640px){.pg-info{margin-left:0;order:3;width:100%}}
 /* tab Persetujuan: angka > 0 = masih ada yang belum diproses */
 .tabs .c.due{background:var(--berry);color:var(--surface);font-weight:700}
+/* pilih mobil kantor di form booking */
+.mobpick{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.mobpick label.off{opacity:.55;cursor:not-allowed}

@@ -123,10 +123,10 @@ jadwalMobil = () => {
   S.cars.forEach(c => { if (c.assign?.type === 'kantor') m.set(c.id, c); });   // milik sendiri / HC: data lengkap & terbaru
   return [...m.values()].filter(c => c.assign?.type === 'kantor' && MOBIL_ST.includes(c.status));
 };
-armadaSegarkan = () => {
-  if (!S.loggedIn || Date.now() - ARM_T < 30000) return;
+armadaSegarkan = (paksa) => {
+  if (!S.loggedIn || (!paksa && Date.now() - ARM_T < 30000)) return;
   ARM_T = Date.now();
-  sb.rpc('jadwal_mobil').then(({ data, error }) => { if (error || !data) return; S.armada = data; if (/^#\/mobil(\?|$)/.test(location.hash)) rerenderQuiet(); });
+  sb.rpc('jadwal_mobil').then(({ data, error }) => { if (error || !data) return; S.armada = data; if (/^#\/mobil(\?|$)/.test(location.hash)) rerenderQuiet(); else { const f = document.querySelector('form[data-form=mobil]'); if (f) mobilPilihan(f); } });
 };
 setInterval(() => { if (/^#\/mobil(\?|$)/.test(location.hash) && !document.hidden) { ARM_T = 0; armadaSegarkan(); } }, 60000);
 

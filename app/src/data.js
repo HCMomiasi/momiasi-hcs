@@ -399,7 +399,7 @@ const MOBIL_ST = ['menunggu_driver', 'dijadwalkan', 'berjalan', 'selesai'];
 let jadwalMobil = () => S.cars.filter(c => c.assign?.type === 'kantor' && MOBIL_ST.includes(c.status));
 let armadaSegarkan = () => {};
 function carBusy(field, id, c) {
-  return S.cars.filter(x => x.id !== c.id && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && carOverlap(c, x));
+  return jadwalMobil().filter(x => x.id !== c.id && ['dijadwalkan', 'berjalan', 'menunggu_driver'].includes(x.status) && x.assign?.type === 'kantor' && x.assign[field] === id && carOverlap(c, x));
 }
 function dueState(s) {
   if (!s) return null;
