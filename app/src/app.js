@@ -139,15 +139,35 @@ function setupFilter() {
   const bar = $('#view .fbar'); if (!bar) return;
   const st = FSTATE[bar.dataset.fkey] || {}, sel = $('#fst');
   if (sel) { const vals = [...new Set(filterRows(bar).flatMap(r => [...r.querySelectorAll('.pill')].map(p => p.textContent.trim())))].filter(Boolean).sort(); sel.insertAdjacentHTML('beforeend', vals.map(v => `<option ${v === st.status ? 'selected' : ''}>${esc(v)}</option>`).join('')); }
-  applyFilter();
+  applyFilter(true);
 }
-function applyFilter() {
+/* halaman tabel (Data karyawan): 20 / 50 / 100 baris, diingat per browser */
+const PER_OPS = [20, 50, 100];
+let PER = (() => { try { return +localStorage.getItem('hcs-per') || 20; } catch (e) { return 20; } })();
+function pagerHtml(n, page, pages) {
+  const a = (page - 1) * PER + 1, b = Math.min(page * PER, n);
+  const nums = [...Array(pages)].map((_, i) => i + 1).filter(p => pages <= 7 || p === 1 || p === pages || Math.abs(p - page) <= 1);
+  const btns = nums.map((p, i) => `${i && p - nums[i - 1] > 1 ? '<span class="pg-gap">…</span>' : ''}<button type="button" class="pg-n${p === page ? ' on' : ''}" data-act="pg" data-p="${p}"${p === page ? ' aria-current="page"' : ''}>${p}</button>`).join('');
+  return `<label class="pg-per">Tampilkan <select id="perpage" aria-label="Baris per halaman">${PER_OPS.map(v => `<option ${v === PER ? 'selected' : ''}>${v}</option>`).join('')}</select> per halaman</label>
+    <span class="pg-info num">${n ? `${a}–${b} dari ${n}` : '0 data'}</span>
+    <div class="pg-nav"><button type="button" class="ibtn" data-act="pg" data-p="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">${ic('left')}</button>${btns}<button type="button" class="ibtn" data-act="pg" data-p="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">${ic('right')}</button></div>`;
+}
+function applyFilter(keepPage) {
   const bar = $('#view .fbar'); if (!bar) return;
-  const st = FSTATE[bar.dataset.fkey] = { q: ($('#fq') || {}).value || '', status: ($('#fst') || {}).value || '', dept: ($('#fdept') || {}).value || '' };
+  const prev = FSTATE[bar.dataset.fkey] || {};
+  const st = FSTATE[bar.dataset.fkey] = { q: ($('#fq') || {}).value || '', status: ($('#fst') || {}).value || '', dept: ($('#fdept') || {}).value || '', page: keepPage === true ? prev.page || 1 : typeof keepPage === 'number' ? keepPage : 1 };
   const words = st.q.toLowerCase().split(/\s+/).filter(Boolean), rows = filterRows(bar); let n = 0;
   rows.forEach(r => { const tx = r.textContent.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || r.textContent.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
   const any = st.q || st.status || st.dept;
   $('#fcount').textContent = any ? `${n} dari ${rows.length} ditampilkan` : `${rows.length} data`;
+  const pg = $('#pager');
+  if (pg) {
+    const vis = rows.filter(r => !r.hidden), pages = Math.max(1, Math.ceil(vis.length / PER));
+    st.page = Math.min(Math.max(1, st.page), pages);
+    vis.forEach((r, i) => { r.hidden = i < (st.page - 1) * PER || i >= st.page * PER; });
+    pg.hidden = vis.length <= PER_OPS[0];
+    pg.innerHTML = pg.hidden ? '' : pagerHtml(vis.length, st.page, pages);
+  }
   $('#view').querySelectorAll('.fnone').forEach(x => x.remove());
   if (any && !n) bar.insertAdjacentHTML('afterend', `<div class="fnone">Tidak ada data yang cocok. <button class="btn sm" data-act="freset">Hapus filter</button></div>`);
 }
@@ -344,6 +364,7 @@ const ACT = {
     rerender(); toast('Mobil kantor ditambahkan');
   }),
   csv: d => exportCsv(d.k, d.m),
+  pg: d => { applyFilter(+d.p); const t = $('#view .fbar'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   freset: () => { const bar = $('#view .fbar'); if (bar) delete FSTATE[bar.dataset.fkey]; rerender(); },
   theme: () => { THEME = THEME_NEXT[THEME]; setPref('hcs-theme', THEME); applyTheme(); rerender(); toast(THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]); },
   lang: () => { LANG = LANG === 'en' ? 'id' : 'en'; setPref('hcs-lang', LANG); applyLang(); rerender(); },
@@ -704,6 +725,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'fst' || e.target.id === 'fdept') { applyFilter(); return; }
+  if (e.target.id === 'perpage') { PER = +e.target.value || 20; try { localStorage.setItem('hcs-per', PER); } catch (x) {} applyFilter(); return; }
   if (e.target.matches('.csel-all')) document.querySelectorAll('.csel').forEach(x => { if (!x.closest('tr').hidden) x.checked = e.target.checked; });
   if (e.target.matches('.csel, .csel-all')) { const n = document.querySelectorAll('.csel:checked').length, b = $('#selbar'); if (b) { b.hidden = !n; $('#selN').textContent = n; } return; }
   if (e.target.id === 'persona') { S.persona = e.target.value; S.meId = null; S.loggedIn = true; save(); go('#/'); render(); toast(`Sekarang melihat sebagai ${PLABEL[S.persona]} · ${me().nama}`); return; }

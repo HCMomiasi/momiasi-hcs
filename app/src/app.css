@@ -866,3 +866,15 @@ fieldset.fs{min-width:0}
 .thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .krt td:first-child{min-width:190px}
 .krt td:nth-child(2){white-space:nowrap}
+/* halaman tabel */
+.pager{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.pg-per{display:flex;align-items:center;gap:8px;margin:0;font-weight:400;color:var(--muted)}
+.pg-per select{width:auto;min-width:0;height:32px;padding-top:0;padding-bottom:0}
+.pg-info{margin-left:auto}
+.pg-nav{display:flex;align-items:center;gap:4px}
+.pg-n{min-width:32px;height:32px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:none;color:var(--ink-2);font:inherit;cursor:pointer}
+.pg-n:hover{background:var(--surface-2);border-color:var(--line)}
+.pg-n.on{background:var(--brand-soft);border-color:var(--brand-line);color:var(--brand-ink);font-weight:600}
+.pg-gap{padding:0 2px;color:var(--faint)}
+.pager .ibtn:disabled{opacity:.35;cursor:default}
+@media (max-width:640px){.pg-info{margin-left:0;order:3;width:100%}}
