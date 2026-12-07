@@ -2387,7 +2387,8 @@ function gantt(dISO, rooms = S.rooms) {
   return `<div class="gantt"><div class="gh"><div></div><div class="gx">${ticks}</div></div>${rows}${now}</div>`;
 }
 
-function vRuangStatus(lok) {
+function vRuangStatus(lok, q = {}) {
+  const dj = /^\d{4}-\d{2}-\d{2}$/.test(q.d || '') ? q.d : TODAY, nav = x => `#/ruang?lok=${lok}&d=${x}`;
   const rooms = roomsDi(lok), all = rooms.map(roomStatus);
   const d = new Date();
   const free = all.filter(x => x.cls === 'free').length;
@@ -2400,7 +2401,7 @@ function vRuangStatus(lok) {
   return `<div class="syncbar"><span class="sdot"></span>Sumber jadwal: Google Calendar ruang meeting · diperbarui ${pad(d.getHours())}.${pad(d.getMinutes())}<span class="sp"></span><a class="link" href="#/layar/semua">${ic('screen')} Mode layar TV</a></div>
   <p class="headline">${all.length === 1 ? (free ? `${esc(all[0].r.nama)} kosong saat ini.` : `${esc(all[0].r.nama)} sedang terpakai.`) : free === all.length ? 'Semua ruang meeting kosong saat ini.' : free ? `${free} dari ${all.length} ruang kosong saat ini.` : 'Semua ruang meeting sedang terpakai.'}</p>
   <div class="rcards">${tiles}</div>
-  ${card('Jadwal hari ini', `<div class="card-b">${gantt(TODAY, rooms)}<div class="legend" style="margin:12px 0 0"><span><i style="background:var(--brand)"></i>Terpakai / disetujui</span><span><i style="background:#D69A2D"></i>Menunggu HCGA</span><span><i style="background:#C9D0CC"></i>Selesai / hangus</span></div></div>`, '<a class="link" href="#/ruang?v=kalender">Buka kalender</a>')}
+  ${card(`Jadwal ruang · ${dj === TODAY ? 'hari ini' : HARIL[new Date(dj + 'T00:00').getDay()] + ', ' + fds(dj)}`, `<div class="card-b"><div class="rbar" style="margin:0 0 12px"><a class="btn sm" href="${nav(addDays(dj, -1))}" aria-label="Hari sebelumnya">${ic('left')}</a><a class="btn sm" href="${nav(TODAY)}"${dj === TODAY ? ' aria-current="date"' : ''}>Hari ini</a><a class="btn sm" href="${nav(addDays(dj, 1))}" aria-label="Hari berikutnya">${ic('right')}</a>${dj >= TODAY ? `<a class="btn sm primary" href="#/ruang/baru?lok=${lok}&date=${dj}" style="margin-left:auto">${ic('plus')} Pesan ${dj === TODAY ? 'hari ini' : 'di tanggal ini'}</a>` : ''}</div>${gantt(dj, rooms)}<div class="legend" style="margin:12px 0 0"><span><i style="background:var(--brand)"></i>Terpakai / disetujui</span><span><i style="background:#D69A2D"></i>Menunggu HCGA</span><span><i style="background:#C9D0CC"></i>Selesai / hangus</span></div></div>`, `<a class="link" href="#/ruang?v=kalender&lok=${lok}&d=${dj}">Buka kalender</a>`)}
   ${card('Pemakaian hari ini', `<div class="tw"><table class="t"><thead><tr><th>Ruangan</th><th class="r">Meeting</th><th class="r">Total durasi</th><th style="width:40%">Terisi</th><th class="r">%</th></tr></thead><tbody>${sumRows}</tbody></table></div>`)}`;
 }
 
@@ -2412,7 +2413,7 @@ function vRuang(q) {
   return `<div class="page-head"><div><h1>Ruang meeting</h1><p class="muted">Booking disetujui HCGA dan tersinkron ke Google Calendar. Wajib check-in maksimal 15 menit setelah mulai.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
   <div class="lokbar" role="group" aria-label="Lokasi kantor"><span class="muted">Lokasi</span><div class="lokseg">${Object.entries(LOKASI).map(([k, l]) => `<a href="#/ruang?${qs}lok=${k}" class="${k === lok ? 'on' : ''}"${k === lok ? ' aria-current="true"' : ''}>${l}<small>${roomsDi(k).length} ruang</small></a>`).join('')}</div></div>
   <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender booking</a></div>
-  ${v === 'status' ? vRuangStatus(lok) : vRuangKalender(q, lok)}
+  ${v === 'status' ? vRuangStatus(lok, q) : vRuangKalender(q, lok)}
   ${card('Booking saya', mine.length ? `<div class="list">${mine.map(b => roomRow(b)).join('')}</div>` : empty('Belum ada booking mendatang.'))}`;
 }
 
