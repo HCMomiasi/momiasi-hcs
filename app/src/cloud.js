@@ -140,7 +140,9 @@ document.addEventListener('change', async e => {
   if (files.some(f => f.size > 10 * 1024 * 1024)) { toast('Maksimal 10 MB per file'); inp.value = ''; return; }
   const form = inp.form, btn = form && form.querySelector('button:not([type=button])'); if (btn) btn.disabled = true;
   try {
-    for (const f of files) {
+    for (const f0 of files) {
+      const f = await keJpg(f0);   // foto iPhone (HEIC) disimpan sebagai JPG supaya bisa dibuka di semua perangkat
+      if (f !== f0) UPL.set(fkey(f0), { file: f.name });
       const path = `${S.meId}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_')}`;
       const up = await sb.storage.from('files').upload(path, f); if (up.error) throw up.error;
       const r = await sb.from('uploads').insert({ name: f.name, path, viewers: viewersFor() }); if (r.error) throw r.error;
@@ -150,7 +152,7 @@ document.addEventListener('change', async e => {
         if (error) {   // Drive sedang bermasalah: berkas tetap aman di HCS (hanya pengunggah, HC & atasan yang bisa membuka)
           let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {}
           inp.dataset.driveGagal = 1; toast('Belum bisa ke Google Drive (' + m + '). File disimpan sementara di HCS.');
-        } else UPL.set(fkey(f), { file: data.name, drive: data.url });
+        } else UPL.set(fkey(f0), { file: data.name, drive: data.url });
       }
     }
     if (!inp.dataset.driveGagal) toast(inp.dataset.doc ? 'Tersimpan di Google Drive HC' : files.length > 1 ? `${files.length} file terunggah` : 'File terunggah');
@@ -158,6 +160,16 @@ document.addEventListener('change', async e => {
   finally { if (btn) btn.disabled = false; }
 }, true);
 const UPL = new Map(), fkey = f => `${f.name}|${f.size}|${f.lastModified}`;
+let HEIC_LIB = null;
+async function keJpg(f) {
+  if (!/\.hei[cf]$/i.test(f.name) && !/^image\/hei[cf]/i.test(f.type)) return f;
+  try {
+    toast('Mengubah foto HEIC ke JPG…');
+    HEIC_LIB = HEIC_LIB || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js'; s.onload = () => ok(window.HeicTo); s.onerror = () => { HEIC_LIB = null; no(new Error('konverter gagal dimuat')); }; document.head.appendChild(s); });
+    const b = await (await HEIC_LIB)({ blob: f, type: 'image/jpeg', quality: 0.85 });
+    return new File([b], f.name.replace(/\.hei[cf]$/i, '') + '.jpg', { type: 'image/jpeg', lastModified: f.lastModified });
+  } catch (_) { return f; }   // gagal konversi: simpan file aslinya, halaman link tetap mencoba menampilkannya
+}
 fileRef = f => UPL.get(fkey(f)) || { file: f.name };
 /* siapa saja yang boleh membuka berkas ini selain pengunggah & HC: pemilik pengajuan yang sedang dibuka + atasannya */
 function viewersFor() {

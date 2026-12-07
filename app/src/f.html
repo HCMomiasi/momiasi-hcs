@@ -52,10 +52,24 @@ h1{margin:0;font-size:16px;font-weight:600;flex:1;min-width:0;overflow-wrap:anyw
     document.getElementById('nama').textContent = d.nama;
     document.getElementById('unduh').href = d.unduh;
     document.getElementById('bar').hidden = false; document.getElementById('hint').hidden = false;
-    if (d.tipe === 'gambar') { const i = new Image(); i.alt = d.nama; i.src = d.url; view.replaceChildren(i); }
+    if (d.tipe === 'gambar') {
+      const i = new Image(); i.alt = d.nama;
+      // HEIC (foto iPhone) hanya tampil di Safari; browser lain dikonversi ke JPG di sini
+      if (/\.hei[cf]$/i.test(d.nama)) i.onerror = () => heicTampil(d);
+      i.src = d.url; view.replaceChildren(i);
+    }
     else if (d.tipe === 'pdf') { const f = document.createElement('iframe'); f.title = d.nama; f.src = d.url; view.replaceChildren(f); }
     else gagal('Pratinjau tidak tersedia', 'Tekan Unduh untuk membuka file ini.');
   } catch (e) { gagal('Gagal memuat', 'Periksa koneksi internet lalu muat ulang halaman.'); }
+  async function heicTampil(d) {
+    view.innerHTML = '<div class="msg">Mengubah foto iPhone (HEIC) supaya bisa ditampilkan…</div>';
+    try {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+      const jpg = await HeicTo({ blob: await (await fetch(d.url)).blob(), type: 'image/jpeg', quality: 0.9 });
+      const u = URL.createObjectURL(jpg), i = new Image(); i.alt = d.nama; i.src = u; view.replaceChildren(i);
+      const a = document.getElementById('unduh'); a.href = u; a.download = d.nama.replace(/\.hei[cf]$/i, '.jpg'); a.textContent = 'Unduh JPG';
+    } catch (e) { console.warn('HEIC', e); gagal('Pratinjau tidak tersedia', 'Foto ini berformat HEIC (iPhone). Tekan Unduh lalu buka di perangkat yang mendukung HEIC.'); }
+  }
   const b = document.getElementById('salin'), link = location.origin + '/f/' + k;
   b.onclick = async () => {
     try { await navigator.clipboard.writeText(link); b.textContent = 'Link tersalin'; }
