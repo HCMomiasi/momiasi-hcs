@@ -238,8 +238,8 @@ const KEY = 'momiasi-ga-proto';
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || S.v !== 12) S = seed();
-if (!S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
-if (!S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
+if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
+if (S && !S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
 /* ===== domain helpers ===== */
