@@ -844,3 +844,8 @@ fieldset.fs{min-width:0}
 .ks-form{max-width:820px}
 .choice.ks-j{display:grid;grid-template-columns:1fr 1fr}
 @media (max-width:600px){.choice.ks-j{grid-template-columns:1fr}}
+.tvars{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tvar{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:3px 10px;cursor:pointer}
+.tvar:hover{border-color:var(--line-strong)}
+.tprev{margin-top:14px}
+.tprev .msg{margin-top:6px}

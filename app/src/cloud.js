@@ -7,8 +7,8 @@ const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
 const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', notifs: 'notifs' };
-const SETK = ['rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi', 'alur'];
-const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
+const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi', 'alur'];
+const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
 let SNAP = {}, SESSION = null, BUSY = 0, PUB = null;
 S = blank();
@@ -316,8 +316,8 @@ regApply = async (u, f) => {
     const r = await fn('approve', { id: u.id, profile: f });
     await loadAll(); render(); toast(`Akun ${u.nama} aktif`);
     const p = r.profile;
-    sendModal(`Kabari ${p.nama}`, [{ ke: p.nama, hp: p.hp || '', email: p.email, subjek: 'Akun Momiasi HCS Anda sudah aktif',
-      text: `Halo ${p.nama.split(' ')[0]},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di ${BASE} memakai email ${p.email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi` }]);
+    const m = akunPesan('disetujui', p);
+    sendModal(`Kabari ${p.nama}`, [{ ke: p.nama, hp: p.hp || '', email: p.email, subjek: m.subjek, text: m.text }]);
   } catch (e) { toast(e.message); }
 };
 regReject = async u => { try { await fn('reject', { id: u.id }); await loadAll(); render(); toast('Pendaftaran ditolak'); } catch (e) { toast(e.message); } };
@@ -335,8 +335,8 @@ Object.assign(ACT, {
     try {
       const { link } = await fn('link', { id: u.id });
       const baru = u.akun === 'undangan';
-      const text = `Halo ${u.nama.split(' ')[0]},\n\n${baru ? 'HCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda.' : 'Berikut link untuk membuat password baru Momiasi HCS Anda.'} Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat ${BASE} dengan email ${u.email}.\n\nTim HCGA Momiasi`;
-      sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: baru ? 'Akun Momiasi HCS Anda' : 'Reset password Momiasi HCS', text }]);
+      const p = baru ? akunPesan('undangan', u, link) : { subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat ${BASE} dengan email ${u.email}.\n\nTim HCGA Momiasi` };
+      sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: p.subjek, text: p.text }]);
     } catch (e) { toast(e.message); }
   },
   'reset-link': d => ACT['invite-view'](d),

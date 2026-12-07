@@ -859,6 +859,11 @@ fieldset.fs{min-width:0}
 .ks-form{max-width:820px}
 .choice.ks-j{display:grid;grid-template-columns:1fr 1fr}
 @media (max-width:600px){.choice.ks-j{grid-template-columns:1fr}}
+.tvars{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tvar{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2);border-radius:999px;padding:3px 10px;cursor:pointer}
+.tvar:hover{border-color:var(--line-strong)}
+.tprev{margin-top:14px}
+.tprev .msg{margin-top:6px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1169,6 +1174,18 @@ const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', 
 /* uang saku kat. A mengikuti level jabatan; tarif lama (Staff / Lead/Koor / Head) dipetakan bila belum diubah */
 const TARIF_LAMA = { Staff: 'Staff', Officer: 'Staff', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
 function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || r.Staff || {}) }])); }
+/* template pesan akun (diatur Super Admin di Pengaturan → Template pesan akun); teks bawaan dipakai bila belum diubah */
+const AKUN_TPL = {
+  undangan: { judul: 'Undangan akun baru', ket: 'Dikirim HCGA lewat tombol Undangan untuk akun yang dibuat HCGA. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
+    subjek: 'Akun Momiasi HCS Anda',
+    wa: 'Halo {nama},\n\nHCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
+  disetujui: { judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
+    subjek: 'Akun Momiasi HCS Anda sudah aktif',
+    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' }
+};
+const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
+const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';
+const akunPesan = (k, u, link) => { const t = akunTpl(k), v = { nama: u.nama.split(' ')[0], email: u.email, link: link || '', situs: situsHCS() }; return { subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v) }; };
 const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';
 const tarifA = u => S.rateA[lvOf(u)] || S.rateA[TARIF_LAMA[lvOf(u)]] || S.rateA.Staff || {};
 if (S && S.rateA.Head) S.rateA = rateAPerLevel(S.rateA);   // tarif lama per posisi → per level
@@ -2617,12 +2634,32 @@ function vLaporan(q) {
   ${card('Approval tertunda', R.pend.length ? `<div class="tw"><table class="t"><thead><tr><th>Jenis</th><th>No.</th><th>Pemohon</th><th>Tahap</th><th class="r">Menunggu</th></tr></thead><tbody>${R.pend.map(x => `<tr class="click" data-href="${x.href}"><td><span class="tag">${x.jenis}</span></td><td class="num">${x.no}</td><td>${esc(x.siapa)}</td><td>${x.tahap}</td><td class="r num">${umurTxt(x.umur)}</td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada approval tertunda.'), dl('pend'), 'saat ini')}`;
 }
 
+/* ===== PENGATURAN: template pesan akun ===== */
+const AKUN_CONTOH = () => ({ nama: me().nama.split(' ')[0], email: me().email, link: situsHCS() + '?aktivasi=1#…', situs: situsHCS() });
+function vAkunTpl() {
+  return `<p class="muted" style="margin:0 0 16px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat.</p>
+  <form data-form="akuntpl" data-live="akuntpl" novalidate>${Object.keys(AKUN_TPL).map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k];
+    return card(esc(t.judul), `<div class="card-b form"><p class="muted" style="margin:0 0 12px;font-size:13px">${esc(t.ket)}</p>
+      <div class="f"><label for="at-${k}-s">Subjek email</label><input type="text" id="at-${k}-s" name="${k}_subjek" value="${esc(t.subjek)}"></div>
+      <div class="f"><label for="at-${k}-w">Isi pesan</label><textarea id="at-${k}-w" name="${k}_wa" rows="9" style="font-family:inherit" data-tpl="${k}">${esc(t.wa)}</textarea>
+        <div class="tvars">${t.vars.map(v => `<button type="button" class="tvar" data-act="tpl-var" data-k="${k}" data-v="${v}">{${v}}</button>`).join('')}</div></div>
+      <div class="tprev"><div class="rc-nh">Pratinjau</div><pre class="msg" id="at-${k}-p"></pre></div></div>`,
+      ubah ? `<button type="button" class="btn sm" data-act="tpl-reset" data-k="${k}">Kembalikan teks bawaan</button>` : '<span class="muted" style="font-size:12.5px">Teks bawaan</span>');
+  }).join('')}
+  <div id="formErr"></div>
+  <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>`;
+}
+function liveAkunTpl(f) {
+  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH()); });
+}
+
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan akun</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
+  if (tab === 'pesan') body = vAkunTpl();
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
     body = `<form data-form="tarif">
@@ -5382,7 +5419,7 @@ const ACT = {
   'akun-on': d => { user(d.id).akun = 'aktif'; rerender(); toast('Akun diaktifkan kembali'); },
   'reset-link': d => { const u = user(d.id), link = `${location.href.split('#')[0]}#/aktivasi?u=${u.id}`;
     sendModal(`Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat halaman Momiasi HCS dengan email ${u.email}.\n\nTim HCGA Momiasi` }]); },
-  'invite-view': d => { const u = user(d.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: Akun Momiasi HCS (Human Capital System) Anda</div><p>Halo ${esc(u.nama.split(' ')[0])},</p><p>HCGA sudah membuatkan akun untuk Anda di Momiasi HCS (Human Capital System): tempat mengajukan perjalanan dinas, booking mobil & ruang meeting, pembelian aset, dan layanan HC lainnya.</p><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p><p class="muted" style="font-size:12px">Link berlaku 7 hari.</p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
+  'invite-view': d => { const u = user(d.id), m = akunPesan('undangan', u, location.origin + location.pathname + '#/aktivasi?u=' + u.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: ${esc(m.subjek)}</div><pre class="msg">${esc(m.text)}</pre><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
   'mclose-go': d => { closeModal(); S.loggedIn = false; save(); go(d.href2); },
   'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Level</label><select name="level">${opts(LEVELS, 'Staff')}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
     const nama = fd.get('nama').trim(), email = fd.get('email').trim().toLowerCase();
@@ -5423,7 +5460,7 @@ const ACT = {
 
 let NOAT = null;
 function confirmNoAtasan(u) { if (NOAT === u.id) return true; NOAT = u.id; toast('Belum memilih atasan: pengajuan dinas & training akan langsung ke HCGA. Klik Setujui lagi bila memang benar.'); return false; }
-function regApply(u, f) { Object.assign(u, f, { role: f.role || 'karyawan', atasan: f.atasan || null, akun: 'aktif' }); notify(u.id, 'Akun Anda disetujui HC. Selamat datang di Momiasi HCS!', '#/'); rerender(); toast(`Akun ${u.nama} aktif`); }
+function regApply(u, f) { Object.assign(u, f, { role: f.role || 'karyawan', atasan: f.atasan || null, akun: 'aktif' }); notify(u.id, 'Akun Anda disetujui HC. Selamat datang di Momiasi HCS!', '#/'); rerender(); toast(`Akun ${u.nama} aktif`); const m = akunPesan('disetujui', u); sendModal(`Kabari ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: m.subjek, text: m.text }]); }
 function regReject(u) { S.users = S.users.filter(x => x !== u); rerender(); toast('Pendaftaran ditolak'); }
 
 /* ===== admin: edit & hapus data di semua modul (hanya HC) ===== */
@@ -5613,11 +5650,27 @@ const FORMS = {
 };
 
 Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT);
+Object.assign(FORMS, {
+  akuntpl: fd => {
+    const baru = {}, err = [];
+    Object.keys(AKUN_TPL).forEach(k => { const s = (fd.get(k + '_subjek') || '').trim(), w = (fd.get(k + '_wa') || '').trim();
+      if (!s || !w) err.push(`${AKUN_TPL[k].judul}: subjek dan isi pesan wajib diisi.`);
+      if (k === 'undangan' && !w.includes('{link}')) err.push('Undangan akun baru harus memuat {link}, supaya karyawan bisa membuat password.');
+      if (s !== AKUN_TPL[k].subjek || w !== AKUN_TPL[k].wa) baru[k] = { subjek: s, wa: w }; });
+    if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    S.akunTpl = baru; rerender(); toast('Template pesan akun disimpan');
+  }
+});
+Object.assign(ACT, {
+  'tpl-var': d => { const t = $(`textarea[data-tpl="${d.k}"]`), v = `{${d.v}}`, a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a; t.value = t.value.slice(0, a) + v + t.value.slice(b); t.focus(); t.selectionStart = t.selectionEnd = a + v.length; liveAkunTpl(t.form); },
+  'tpl-reset': d => { const f = $('form[data-form=akuntpl]'); f.elements[d.k + '_subjek'].value = AKUN_TPL[d.k].subjek; f.elements[d.k + '_wa'].value = AKUN_TPL[d.k].wa; liveAkunTpl(f); toast('Teks bawaan dipasang, klik Simpan template untuk menyimpan'); }
+});
 Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,
   kons: liveKons,
+  akuntpl: liveAkunTpl,
   training: liveTraining,
   l360: liveL360,
   dinas: liveDinas,
@@ -5717,8 +5770,8 @@ const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
 const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', notifs: 'notifs' };
-const SETK = ['rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi', 'alur'];
-const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
+const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'delegasi', 'alur'];
+const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
 let SNAP = {}, SESSION = null, BUSY = 0, PUB = null;
 S = blank();
@@ -6026,8 +6079,8 @@ regApply = async (u, f) => {
     const r = await fn('approve', { id: u.id, profile: f });
     await loadAll(); render(); toast(`Akun ${u.nama} aktif`);
     const p = r.profile;
-    sendModal(`Kabari ${p.nama}`, [{ ke: p.nama, hp: p.hp || '', email: p.email, subjek: 'Akun Momiasi HCS Anda sudah aktif',
-      text: `Halo ${p.nama.split(' ')[0]},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di ${BASE} memakai email ${p.email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi` }]);
+    const m = akunPesan('disetujui', p);
+    sendModal(`Kabari ${p.nama}`, [{ ke: p.nama, hp: p.hp || '', email: p.email, subjek: m.subjek, text: m.text }]);
   } catch (e) { toast(e.message); }
 };
 regReject = async u => { try { await fn('reject', { id: u.id }); await loadAll(); render(); toast('Pendaftaran ditolak'); } catch (e) { toast(e.message); } };
@@ -6045,8 +6098,8 @@ Object.assign(ACT, {
     try {
       const { link } = await fn('link', { id: u.id });
       const baru = u.akun === 'undangan';
-      const text = `Halo ${u.nama.split(' ')[0]},\n\n${baru ? 'HCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda.' : 'Berikut link untuk membuat password baru Momiasi HCS Anda.'} Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat ${BASE} dengan email ${u.email}.\n\nTim HCGA Momiasi`;
-      sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: baru ? 'Akun Momiasi HCS Anda' : 'Reset password Momiasi HCS', text }]);
+      const p = baru ? akunPesan('undangan', u, link) : { subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat ${BASE} dengan email ${u.email}.\n\nTim HCGA Momiasi` };
+      sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: p.subjek, text: p.text }]);
     } catch (e) { toast(e.message); }
   },
   'reset-link': d => ACT['invite-view'](d),

@@ -249,6 +249,18 @@ const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', 
 /* uang saku kat. A mengikuti level jabatan; tarif lama (Staff / Lead/Koor / Head) dipetakan bila belum diubah */
 const TARIF_LAMA = { Staff: 'Staff', Officer: 'Staff', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
 function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || r.Staff || {}) }])); }
+/* template pesan akun (diatur Super Admin di Pengaturan → Template pesan akun); teks bawaan dipakai bila belum diubah */
+const AKUN_TPL = {
+  undangan: { judul: 'Undangan akun baru', ket: 'Dikirim HCGA lewat tombol Undangan untuk akun yang dibuat HCGA. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
+    subjek: 'Akun Momiasi HCS Anda',
+    wa: 'Halo {nama},\n\nHCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
+  disetujui: { judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
+    subjek: 'Akun Momiasi HCS Anda sudah aktif',
+    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' }
+};
+const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
+const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';
+const akunPesan = (k, u, link) => { const t = akunTpl(k), v = { nama: u.nama.split(' ')[0], email: u.email, link: link || '', situs: situsHCS() }; return { subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v) }; };
 const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';
 const tarifA = u => S.rateA[lvOf(u)] || S.rateA[TARIF_LAMA[lvOf(u)]] || S.rateA.Staff || {};
 if (S && S.rateA.Head) S.rateA = rateAPerLevel(S.rateA);   // tarif lama per posisi → per level

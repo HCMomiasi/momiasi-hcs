@@ -1230,12 +1230,32 @@ function vLaporan(q) {
   ${card('Approval tertunda', R.pend.length ? `<div class="tw"><table class="t"><thead><tr><th>Jenis</th><th>No.</th><th>Pemohon</th><th>Tahap</th><th class="r">Menunggu</th></tr></thead><tbody>${R.pend.map(x => `<tr class="click" data-href="${x.href}"><td><span class="tag">${x.jenis}</span></td><td class="num">${x.no}</td><td>${esc(x.siapa)}</td><td>${x.tahap}</td><td class="r num">${umurTxt(x.umur)}</td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada approval tertunda.'), dl('pend'), 'saat ini')}`;
 }
 
+/* ===== PENGATURAN: template pesan akun ===== */
+const AKUN_CONTOH = () => ({ nama: me().nama.split(' ')[0], email: me().email, link: situsHCS() + '?aktivasi=1#…', situs: situsHCS() });
+function vAkunTpl() {
+  return `<p class="muted" style="margin:0 0 16px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat.</p>
+  <form data-form="akuntpl" data-live="akuntpl" novalidate>${Object.keys(AKUN_TPL).map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k];
+    return card(esc(t.judul), `<div class="card-b form"><p class="muted" style="margin:0 0 12px;font-size:13px">${esc(t.ket)}</p>
+      <div class="f"><label for="at-${k}-s">Subjek email</label><input type="text" id="at-${k}-s" name="${k}_subjek" value="${esc(t.subjek)}"></div>
+      <div class="f"><label for="at-${k}-w">Isi pesan</label><textarea id="at-${k}-w" name="${k}_wa" rows="9" style="font-family:inherit" data-tpl="${k}">${esc(t.wa)}</textarea>
+        <div class="tvars">${t.vars.map(v => `<button type="button" class="tvar" data-act="tpl-var" data-k="${k}" data-v="${v}">{${v}}</button>`).join('')}</div></div>
+      <div class="tprev"><div class="rc-nh">Pratinjau</div><pre class="msg" id="at-${k}-p"></pre></div></div>`,
+      ubah ? `<button type="button" class="btn sm" data-act="tpl-reset" data-k="${k}">Kembalikan teks bawaan</button>` : '<span class="muted" style="font-size:12.5px">Teks bawaan</span>');
+  }).join('')}
+  <div id="formErr"></div>
+  <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>`;
+}
+function liveAkunTpl(f) {
+  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH()); });
+}
+
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan akun</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
+  if (tab === 'pesan') body = vAkunTpl();
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
     body = `<form data-form="tarif">
