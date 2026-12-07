@@ -202,7 +202,7 @@ function seed() {
     { id: uid(), userId: 'u2', text: 'Fajar Nugroho mengajukan perjalanan dinas ke Yogyakarta', link: '#/dinas/t3', t: now - 26 * H, read: false },
     { id: uid(), userId: 'u3', text: 'Nadia Putri mengajukan booking mobil ke SCBD', link: '#/mobil/c3', t: now - 3 * H, read: false },
     { id: uid(), userId: 'u3', text: 'Yoga Pradana mengajukan settlement PD/' + mo + '/018', link: '#/dinas/t6', t: now - 20 * H, read: false },
-    { id: uid(), userId: 'u3', text: 'Pajak STNK Toyota Avanza (B 2241 MSI) jatuh tempo dalam 19 hari', link: '#/armada', t: now - 5 * H, read: true },
+    { id: uid(), userId: 'u3', text: 'Pajak STNK Toyota Avanza (B 2241 MSI) jatuh tempo dalam 19 hari', link: '#/mobil?v=status', t: now - 5 * H, read: true },
     { id: uid(), userId: 'u1', text: 'Mobil untuk Gudang Cikarang sudah dijadwalkan: Innova B 1734 MOA, driver Agus', link: '#/mobil/c1', t: now - 20 * H, read: false },
     { id: uid(), userId: 'u4', text: 'Tugas baru: Gudang Cikarang, hari ini 13.00', link: '#/jadwal', t: now - 20 * H, read: false }
   ];

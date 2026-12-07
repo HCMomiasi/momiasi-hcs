@@ -64,6 +64,7 @@ function render() {
     return;
   }
   document.body.classList.remove('bare');
+  if (p0 === 'armada') { go('#/mobil?v=status'); return; }   // modul Armada & driver dihapus; daftar mobil kantor ada di Booking mobil
   const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
   const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'];
@@ -75,7 +76,6 @@ function render() {
   else if (p0 === 'ruang') html = p1 === 'baru' ? vRuangForm(q) : p1 ? vRuangDetail(p1) : vRuang(q);
   else if (p0 === 'persetujuan') html = vPersetujuan(q);
   else if (p0 === 'jadwal') html = vJadwal();
-  else if (p0 === 'armada') html = vArmada();
   else if (p0 === 'laporan') html = vLaporan(q);
   else if (p0 === 'pengaturan') html = vPengaturan(q);
   else if (SOON.includes(p0)) html = vSoon(p0);
@@ -337,10 +337,10 @@ const ACT = {
   'room-cancel': d => { const b = B(d.id); modal('Batalkan booking ruang?', '<p style="margin:0">Slot akan dilepas untuk orang lain.</p>', 'Batalkan', () => { b.status = 'dibatalkan'; addLog(b, 'Membatalkan'); rerender(); toast('Booking dibatalkan'); }, true); },
 
   'deleg-clear': () => { S.delegasi = null; rerender(); toast('Delegasi dihapus'); },
-  'veh-add': () => modal('Tambah kendaraan', `<div class="fgrid"><div class="f full"><label>Nama / model</label><input type="text" name="nama" placeholder="mis. Toyota Avanza" autofocus required></div><div class="f"><label>Plat nomor</label><input type="text" name="plat" placeholder="B 1234 ABC" required></div><div class="f"><label>Kursi penumpang</label><input type="number" name="kursi" value="6" min="1"></div><div class="f"><label>Odometer (km)</label><input type="number" name="odo" value="0" min="0"></div><div class="f"><label>Servis berikut</label><input type="date" name="servis"></div><div class="f"><label>Pajak STNK</label><input type="date" name="pajak"></div><div class="f"><label>Uji KIR</label><input type="date" name="kir"></div></div>`, 'Simpan', fd => {
+  'veh-add': () => modal('Tambah mobil kantor', `<div class="fgrid"><div class="f full"><label>Nama / model</label><input type="text" name="nama" placeholder="mis. Toyota Avanza" autofocus required></div><div class="f"><label>Plat nomor</label><input type="text" name="plat" placeholder="B 1234 ABC" required></div><div class="f"><label>Kursi penumpang</label><input type="number" name="kursi" value="6" min="1"></div></div>`, 'Simpan', fd => {
     if (!fd.get('nama').trim() || !fd.get('plat').trim()) { toast('Nama dan plat wajib diisi'); return false; }
-    S.vehicles.push({ id: 'v' + uid(), nama: fd.get('nama').trim(), plat: fd.get('plat').trim().toUpperCase(), kursi: +fd.get('kursi') || 1, odo: +fd.get('odo') || 0, servis: fd.get('servis'), pajak: fd.get('pajak'), kir: fd.get('kir') });
-    rerender(); toast('Kendaraan ditambahkan');
+    S.vehicles.push({ id: 'v' + uid(), nama: fd.get('nama').trim(), plat: fd.get('plat').trim().toUpperCase(), kursi: +fd.get('kursi') || 1, odo: 0 });
+    rerender(); toast('Mobil kantor ditambahkan');
   }),
   csv: d => exportCsv(d.k, d.m),
   freset: () => { const bar = $('#view .fbar'); if (bar) delete FSTATE[bar.dataset.fkey]; rerender(); },
@@ -431,7 +431,7 @@ function regReject(u) { S.users = S.users.filter(x => x !== u); rerender(); toas
 /* ===== admin: edit & hapus data di semua modul (hanya HC) ===== */
 const ADM_ROUTE = { dinas: 'trips', mobil: 'cars', ruang: 'roomb', aset: 'aset', konsumsi: 'kons', training: 'trainings', onb: 'onb', fpk: 'fpk', kandidat: 'cands', l360: 'evals' };
 const ADM_NAMA = { trips: 'perjalanan dinas', cars: 'booking mobil', roomb: 'booking ruang', aset: 'pengajuan aset', kons: 'pengajuan konsumsi', trainings: 'training', onb: 'onboarding', fpk: 'FPK', cands: 'kandidat', evals: 'penilaian 360°', vehicles: 'kendaraan', reviews: 'review kontrak' };
-const ADM_BACK = { trips: '#/dinas', cars: '#/mobil', roomb: '#/ruang', aset: '#/aset', kons: '#/konsumsi', trainings: '#/lnd-training', onb: '#/lnd-onb', fpk: '#/ta-fpk', cands: '#/ta-kandidat', evals: '#/lnd-360', vehicles: '#/armada' };
+const ADM_BACK = { trips: '#/dinas', cars: '#/mobil', roomb: '#/ruang', aset: '#/aset', kons: '#/konsumsi', trainings: '#/lnd-training', onb: '#/lnd-onb', fpk: '#/ta-fpk', cands: '#/ta-kandidat', evals: '#/lnd-360', vehicles: '#/mobil?v=status' };
 function adminBar(p0, p1) {
   const k = ADM_ROUTE[p0];
   if (!isHCGA() || !k || !p1 || p1 === 'baru' || !S[k].some(x => x.id === p1)) return;
@@ -440,7 +440,7 @@ function adminBar(p0, p1) {
   if (back) back.insertAdjacentHTML('afterend', bar); else $('#view').insertAdjacentHTML('afterbegin', bar);
 }
 // field yang diatur lewat alurnya sendiri (status, approval, log, lampiran) tidak ikut diedit langsung
-const ADM_SKIP = /^(items|pesan|antar|lok|id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
+const ADM_SKIP = /^(odo|servis|pajak|kir|items|pesan|antar|lok|id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
 const ADM_LABEL = { jam: 'Jam dibutuhkan', alasan: 'Alasan', catatan: 'Catatan', lainKet: 'Konsumsi lainnya', tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
 const admLabel = k => ADM_LABEL[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 function admInput(k, v) {
@@ -578,7 +578,7 @@ const FORMS = {
   assign: (fd, f) => {
     const c = C(f.dataset.id), type = fd.get('type');
     if (type === 'kantor') {
-      const needD = c.pakaiDriver !== false;
+      const needD = c.pakaiDriver !== false && drivers().length > 0;
       if (!fd.get('vehicleId') || (needD && !fd.get('driverId'))) { toast('Pilih mobil dan driver yang tersedia'); return; }
       c.assign = { type, vehicleId: fd.get('vehicleId'), driverId: needD ? fd.get('driverId') : null, note: fd.get('note') };
       if (needD) notify(c.assign.driverId, `Jadwal menyetir baru: ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}. Mohon terima atau tolak.`, '#/jadwal');

@@ -45,7 +45,7 @@ const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', sys: 'Sistem' };
 const NAV_ALL = {
   beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal saya', 'cal', null],
-  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'], armada: ['Armada & driver', 'wrench', 'ga'],
+  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'],
   'dash-ga': ['Dashboard', 'chart', 'ga'], 'dash-ta': ['Dashboard', 'chart', 'ta'], 'dash-lnd': ['Dashboard', 'chart', 'lnd'],
   karyawan: ['Data karyawan', 'users', 'adm'], 'ta-reminder': ['Reminder kontrak', 'bell', 'ta'],
   ta: ['Talent Acquisition', 'users', 'ta'],
@@ -61,8 +61,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'armada', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -203,11 +203,6 @@ function vBerandaHCGA(mode) {
   const todoHtml = `<div class="list">${todo.map(([l, n, href]) => `<div class="row nw" data-href="${href}" role="link" tabindex="0"><span class="rm"><span class="rt" style="font-weight:500;white-space:normal">${l}</span></span><span class="rr"><b class="num" style="font-size:16px;${n ? '' : 'color:var(--faint)'}">${n}</b>${ic('right')}</span></div>`).join('')}</div>`;
   const carsToday = S.cars.filter(c => carAktifPada(c, TODAY) && !['ditolak', 'dibatalkan'].includes(c.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
   const roomsToday = S.roomb.filter(b => b.tanggal === TODAY && ['disetujui', 'menunggu_hcga'].includes(b.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
-  const reminders = [];
-  S.vehicles.forEach(v => [['servis', 'Servis berkala'], ['pajak', 'Pajak STNK'], ['kir', 'Uji KIR']].forEach(([k, l]) => {
-    const s = dueState(v[k]); if (s) reminders.push({ v, l, d: v[k], s });
-  }));
-  reminders.sort((a, b) => a.d.localeCompare(b.d));
   const caOpen = S.trips.filter(t => t.caPaidAt && (tstat(t) === 'perlu_settle' || t.status === 'settlement'));
   const konsumsi = roomsToday.filter(b => b.konsumsi.jenis !== 'none' && b.status === 'disetujui');
 
@@ -232,7 +227,7 @@ function vBerandaHCGA(mode) {
   ].map(([l, st], i) => ({ label: l, value: aktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' }));
   const kmRows = S.vehicles.map(v => { const cs = S.cars.filter(c => c.status === 'selesai' && c.assign?.vehicleId === v.id && c.tanggal.slice(0, 7) === m0 && c.trip); const km = cs.reduce((a, c) => a + c.trip.odoEnd - c.trip.odoStart, 0); return { label: v.nama.replace(/^(Toyota|Daihatsu) /, ''), sub: v.plat, value: km, tip: `${v.nama} · ${km} km · ${cs.length} trip · BBM ${rp(cs.reduce((a, c) => a + c.trip.bbm, 0))}` }; });
 
-  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">General Affairs & Admin</div><h1>Dashboard GA</h1><p class="muted">Perjalanan dinas, armada, ruang meeting, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
+  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">General Affairs & Admin</div><h1>Dashboard GA</h1><p class="muted">Perjalanan dinas, mobil kantor, ruang meeting, konsumsi, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
   ${tiles}
   <div class="cols">
     <div>${card('CA perjalanan dinas dicairkan', `<div class="card-b">${trend}</div>`, '', '6 bulan terakhir')}
@@ -240,7 +235,7 @@ function vBerandaHCGA(mode) {
       ${card('CA dinas per departemen', `<div class="card-b">${hbar(depts, rpc)}</div>`, '', BULAN[+m0.slice(5) - 1])}</div>
     <div>${card('Kepadatan ruang meeting', `<div class="card-b">${heatCard(4)}</div>`, '<a class="link" href="#/ruang">Status sekarang</a>', '4 minggu terakhir')}
       ${card('Pembelian aset per kategori', `<div class="card-b">${hbar(asetByKat(m0), rpc)}</div>`, '<a class="link" href="#/aset">Semua</a>', BULAN[+m0.slice(5) - 1])}
-      ${card('Jarak tempuh mobil kantor', `<div class="card-b">${hbar(kmRows, v => v.toLocaleString('id-ID') + ' km')}</div>`, '<a class="link" href="#/armada">Armada</a>', BULAN[+m0.slice(5) - 1])}</div>
+      ${card('Jarak tempuh mobil kantor', `<div class="card-b">${hbar(kmRows, v => v.toLocaleString('id-ID') + ' km')}</div>`, '<a class="link" href="#/mobil">Booking mobil</a>', BULAN[+m0.slice(5) - 1])}</div>
   </div>`;
 
   const gaAct = p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.kons.length + p.aset.length;
@@ -253,7 +248,6 @@ function vBerandaHCGA(mode) {
   </div>
   <div class="cols">
     <div>${card('Perlu tindakan', todoHtml)}
-      ${card('Pengingat armada', reminders.length ? `<div class="list">${reminders.map(r => row({ href: '#/armada', title: `${r.l} · ${esc(r.v.nama)}`, sub: `${r.v.plat} · jatuh tempo ${fd(r.d)}`, right: `<span class="pill ${r.s}">${daysBetween(TODAY, r.d) < 0 ? 'Terlewat' : daysBetween(TODAY, r.d) + ' hari lagi'}</span>` })).join('')}</div>` : empty('Semua dokumen & servis aman.'))}
       ${card('CA belum diselesaikan', caOpen.length ? `<div class="list">${caOpen.map(t => row({ href: `#/dinas/${t.id}`, title: `${esc(user(t.userId).nama)} · ${esc(t.tujuan)}`, sub: `${t.no} · pulang ${fds(t.pulang)} · ${Math.max(0, daysBetween(t.pulang, TODAY))} hari lalu`, right: `<span class="num">${rp(t.ca)}</span>` })).join('')}</div>` : empty('Tidak ada CA yang menggantung.'))}</div>
     <div>${card('Mobil hari ini', carsToday.length ? `<div class="list">${carsToday.map(c => carRow(c, true)).join('')}</div>` : empty('Tidak ada perjalanan mobil hari ini.'), '<a class="link" href="#/mobil">Semua</a>')}
       ${card('Ruang meeting hari ini', roomsToday.length ? `<div class="list">${roomsToday.map(b => roomRow(b, true)).join('')}</div>` : empty('Belum ada booking hari ini.'), '<a class="link" href="#/ruang">Status</a>')}
@@ -706,7 +700,7 @@ function vSPPD(id) {
 const M0 = 5 * 60, M1 = 23 * 60;
 const carAt = (c, d, t) => `${c.tanggal} ${c.mulai}` <= `${d} ${t}` && `${d} ${t}` < `${carPulang(c)} ${c.selesai}`;
 const bolehLihatMobil = c => isHCGA() || c.userId === me().id || c.assign?.driverId === me().id;
-const sopir = c => c.assign?.driverId ? esc(user(c.assign.driverId).nama.split(' ')[0]) : 'nyetir sendiri';
+const sopir = c => c.assign?.driverId ? esc(user(c.assign.driverId).nama.split(' ')[0]) : c.pakaiDriver === false ? 'nyetir sendiri' : 'diatur HCGA';
 const sampai = c => carMulti(c) ? `${carPulang(c) === TODAY ? '' : fds(carPulang(c)) + ' '}${jam(c.selesai)}` : jam(c.selesai);
 function mobilStatus(v) {
   const n = fromMin(nowMin()), list = jadwalMobil().filter(c => c.assign.vehicleId === v.id);
@@ -755,10 +749,12 @@ function vMobilStatus(q) {
     <div class="rc-state"><i></i>${x.state}</div><div class="rc-main">${x.main}</div><div class="rc-sub">${x.sub}</div>
     ${x.prog != null ? `<div class="meter" role="img" aria-label="${Math.round(x.prog * 100)}% waktu pemakaian berjalan"><span style="width:${Math.round(x.prog * 100)}%"></span></div>` : ''}
     <div class="rc-next"><div class="rc-nh">Jadwal berikutnya</div>${x.next.length ? x.next.slice(0, 3).map(c => `<div class="rc-ni mob"${bolehLihatMobil(c) ? ` data-href="#/mobil/${c.id}"` : ''}><span class="num">${c.tanggal === TODAY ? '' : fds(c.tanggal) + ' '}${jam(c.mulai)}<small>s/d ${sampai(c)}</small></span><span>${esc(c.tujuan)}</span><span class="muted">${esc(user(c.userId).nama.split(' ')[0])}</span></div>`).join('') : '<div class="muted" style="font-size:13px">Belum ada</div>'}</div></section>`).join('');
+  const kelola = isHCGA() ? card('Daftar mobil kantor', S.vehicles.length ? `<div class="tw"><table class="t"><thead><tr><th>Mobil</th><th>Plat</th><th class="r">Kursi</th><th></th></tr></thead><tbody>${S.vehicles.map(v => `<tr><td><b>${esc(v.nama)}</b></td><td class="num">${esc(v.plat)}</td><td class="r num">${v.kursi}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="adm-edit" data-k="vehicles" data-id="${v.id}">Edit</button><button class="btn sm danger" data-act="adm-del" data-k="vehicles" data-id="${v.id}">Hapus</button></div></td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada mobil kantor.'), `<button class="btn sm" data-act="veh-add">${ic('plus')} Tambah mobil</button>`, 'Hanya terlihat oleh HCGA') : '';
+  if (!all.length) return `<div class="empty" style="margin:8px 0 16px">Belum ada mobil kantor yang terdaftar.${isHCGA() ? ' Tambahkan lewat tombol <b>Tambah mobil</b> di bawah supaya bisa dipilih saat menjadwalkan booking.' : ' Booking tetap bisa diajukan; HCGA akan mengarahkan ke mobil eksternal atau transportasi umum.'}</div>${kelola}`;
   return `<p class="headline">${free === all.length ? 'Semua mobil kantor tersedia saat ini.' : free ? `${free} dari ${all.length} mobil tersedia saat ini.` : 'Semua mobil kantor sedang dipakai atau terjadwal.'}</p>
   <div class="rcards">${tiles}</div>
   ${card(`Jadwal mobil · ${d === TODAY ? 'hari ini' : HARIL[new Date(d + 'T00:00').getDay()] + ', ' + fds(d)}`, `<div class="card-b"><div class="rbar" style="margin:0 0 12px"><a class="btn sm" href="#/mobil?v=status&d=${addDays(d, -1)}" aria-label="Hari sebelumnya">${ic('left')}</a><a class="btn sm" href="#/mobil?v=status&d=${TODAY}">Hari ini</a><a class="btn sm" href="#/mobil?v=status&d=${addDays(d, 1)}" aria-label="Hari berikutnya">${ic('right')}</a></div>${ganttMobil(d)}${gmList(d)}<div class="legend" style="margin:12px 0 0"><span><i style="background:var(--berry)"></i>Sedang jalan</span><span><i style="background:var(--brand)"></i>Terjadwal</span><span><i style="background:#D69A2D"></i>Menunggu driver</span><span><i style="background:#C9D0CC"></i>Selesai</span></div></div>`)}
-  <p class="muted" style="font-size:12.5px;margin:-4px 0 16px">Arahkan kursor ke blok (di HP: lihat daftar di bawah grafik) untuk melihat pemakai, tujuan, jam, dan driver. Mobil dipilihkan HCGA saat menyetujui booking.</p>`;
+  <p class="muted" style="font-size:12.5px;margin:-4px 0 16px">Arahkan kursor ke blok (di HP: lihat daftar di bawah grafik) untuk melihat pemakai, tujuan, jam, dan driver. Mobil dipilihkan HCGA saat menyetujui booking.</p>${kelola}`;
 }
 function vMobilList(q) {
   const all = (isHCGA() ? S.cars : S.cars.filter(c => c.userId === me().id)).slice().sort((a, b) => (b.tanggal + b.mulai).localeCompare(a.tanggal + a.mulai));
@@ -818,7 +814,7 @@ function vMobilDetail(id) {
       </div>
       <div class="fgrid" style="margin-top:14px">
         <div class="f" data-t="kantor"><label>Mobil</label><select name="vehicleId">${vOpts}</select></div>
-        ${c.pakaiDriver !== false ? `<div class="f" data-t="kantor"><label>Driver</label><select name="driverId">${dOpts}</select><span class="hint">Driver akan diminta konfirmasi terima / tolak.</span></div>` : `<div class="f" data-t="kantor"><span class="lb">Driver</span><div class="muted" style="padding-top:8px">Pemohon nyetir sendiri</div></div>`}
+        ${c.pakaiDriver !== false && dOpts ? `<div class="f" data-t="kantor"><label>Driver</label><select name="driverId">${dOpts}</select><span class="hint">Driver akan diminta konfirmasi terima / tolak.</span></div>` : c.pakaiDriver !== false ? `<div class="f" data-t="kantor"><span class="lb">Driver</span><div class="muted" style="padding-top:8px">Diatur langsung oleh HCGA</div></div>` : `<div class="f" data-t="kantor"><span class="lb">Driver</span><div class="muted" style="padding-top:8px">Pemohon nyetir sendiri</div></div>`}
         <div class="f" data-t="eksternal" hidden><label>Vendor</label><select name="vendor">${opts(['Grab Car', 'Gocar', 'Bluebird', 'Rental (TRAC)', 'Rental lainnya'])}</select></div>
         <div class="f" data-t="eksternal umum" hidden><label>Estimasi biaya</label><input type="number" name="biaya" min="0" step="1000" placeholder="0"></div>
         <div class="f full"><label>Catatan untuk pemohon</label><input type="text" name="note" placeholder="opsional"></div>
@@ -1185,23 +1181,6 @@ function vPersetujuan(q) {
   <section class="card">${body}</section>`;
 }
 
-/* ===== ARMADA ===== */
-function vArmada() {
-  const due = s => { const st = dueState(s); if (!s) return '<span class="faint">–</span>'; const n = daysBetween(TODAY, s); return `${fds(s)} ${dt(s).getFullYear()}${st ? `<span class="s" style="color:var(--${st})">${n < 0 ? 'terlewat ' + -n + ' hari' : n + ' hari lagi'}</span>` : ''}`; };
-  const vehRows = S.vehicles.map(v => {
-    const today = S.cars.filter(c => carAktifPada(c, TODAY) && c.assign?.vehicleId === v.id && ['dijadwalkan', 'berjalan'].includes(c.status));
-    return `<tr><td><b>${esc(v.nama)}</b><span class="s num">${v.plat} · ${v.kursi} kursi</span></td><td class="r num">${v.odo.toLocaleString('id-ID')} km</td><td class="num">${due(v.servis)}</td><td class="num">${due(v.pajak)}</td><td class="num">${due(v.kir)}</td><td>${today.length ? `<span class="pill blue">${today.length} tugas hari ini</span>` : '<span class="pill teal">Tersedia</span>'}</td>${isHCGA() ? `<td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="adm-edit" data-k="vehicles" data-id="${v.id}">Edit</button><button class="btn sm danger" data-act="adm-del" data-k="vehicles" data-id="${v.id}">Hapus</button></div></td>` : ''}</tr>`;
-  }).join('');
-  const drvRows = drivers().map(d => {
-    const tasks = S.cars.filter(c => c.assign?.driverId === d.id);
-    const today = tasks.filter(c => carAktifPada(c, TODAY) && ['dijadwalkan', 'berjalan'].includes(c.status));
-    const month = tasks.filter(c => c.status === 'selesai' && c.tanggal.slice(0, 7) === TODAY.slice(0, 7));
-    return `<tr><td><b>${esc(d.nama)}</b></td><td>${today.length ? today.map(c => `${jam(c.mulai)} ${esc(c.tujuan)}`).join('<br>') : '<span class="faint">Tidak ada tugas</span>'}</td><td class="r num">${month.length}</td><td class="r num">${month.reduce((a, c) => a + (c.trip ? c.trip.odoEnd - c.trip.odoStart : 0), 0)} km</td></tr>`;
-  }).join('');
-  return `<div class="page-head"><div><h1>Armada & driver</h1><p class="muted">Kendaraan operasional, jadwal servis, pajak STNK, dan uji KIR.</p></div><button class="btn" data-act="veh-add">${ic('plus')} Tambah kendaraan</button></div>
-  ${card('Kendaraan', `<div class="tw"><table class="t"><thead><tr><th>Kendaraan</th><th class="r">Odometer</th><th>Servis berikut</th><th>Pajak STNK</th><th>Uji KIR</th><th>Hari ini</th>${isHCGA() ? '<th></th>' : ''}</tr></thead><tbody>${vehRows}</tbody></table></div>`)}
-  ${card('Driver', `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Tugas hari ini</th><th class="r">Trip bulan ini</th><th class="r">Jarak bulan ini</th></tr></thead><tbody>${drvRows}</tbody></table></div>`)}`;
-}
 
 /* ===== LAPORAN ===== */
 function reportData(ym) {
@@ -1281,7 +1260,7 @@ function vPengaturan(q) {
       ['Mentor onboarding & acc tugas onboarding', N, T, Y, Y],
       ['Melihat riwayat training & hasil 360°', N, T, Y, Y],
       ['Persetujuan HC (dinas, mobil, ruang, konsumsi, aset, training, piagam)', N, N, Y, Y],
-      ['Proses operasional (tiket & CA, jadwalkan mobil, beli aset, armada)', N, N, Y, Y],
+      ['Proses operasional (tiket & CA, jadwalkan mobil, beli aset, daftar mobil kantor)', N, N, Y, Y],
       ['Kelola onboarding, progres training, penilaian 360°, bank soal & template LnD', N, N, Y, Y],
       ['Dashboard modul & laporan', N, N, Y, Y],
       ['Kelola karyawan, akun & peran', N, N, N, Y],
