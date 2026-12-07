@@ -354,6 +354,15 @@ const ACT = {
       b.status = 'ditolak'; addLog(b, 'Menolak', fd.get('note')); notify(b.userId, `Booking ruang "${b.judul}" ditolak: ${fd.get('note')}`, `#/ruang/${b.id}`); rerender(); toast('Booking ditolak');
     }, true);
   },
+  'rk-ok': d => { const b = B(d.id); b.konsumsi.status = 'disetujui'; addLog(b, 'Menyetujui konsumsi meeting', konsTeks(b.konsumsi)); notify(b.userId, `Konsumsi untuk "${b.judul}" disetujui HCGA`, `#/ruang/${b.id}`); rerender(); toast('Konsumsi meeting disetujui'); },
+  'rk-tolak': d => {
+    const b = B(d.id);
+    modal('Tolak konsumsi meeting?', '<p style="margin:0 0 10px">Booking ruangnya tetap berlaku, hanya konsumsinya yang ditolak.</p>' + noteField('Alasan', true), 'Tolak konsumsi', fd => {
+      if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; }
+      b.konsumsi.status = 'ditolak'; b.konsumsi.alasan = fd.get('note').trim(); addLog(b, 'Menolak konsumsi meeting', fd.get('note'));
+      notify(b.userId, `Konsumsi untuk "${b.judul}" ditolak HCGA: ${fd.get('note')}`, `#/ruang/${b.id}`); rerender(); toast('Konsumsi meeting ditolak');
+    }, true);
+  },
   'room-checkin': d => { const b = B(d.id); b.checkinAt = Date.now(); addLog(b, 'Check-in'); rerender(); toast(`Check-in berhasil · ${room(b.roomId).nama}`); },
   'room-cancel': d => { const b = B(d.id); modal('Batalkan booking ruang?', '<p style="margin:0">Slot akan dilepas untuk orang lain.</p>', 'Batalkan', () => { b.status = 'dibatalkan'; addLog(b, 'Membatalkan'); rerender(); toast('Booking dibatalkan'); }, true); },
 
@@ -620,9 +629,9 @@ const FORMS = {
     /* booking ruang langsung disetujui bila slot kosong (bentrok dicek di sini & di server) */
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
     addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
-    const ks = konsItems(b.konsumsi);
-    if (ks.length) notifyHCGA(`${pengaju().nama} memesan ${room(b.roomId).nama} ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)} dengan konsumsi ${ks.map(x => `${x.porsi} porsi`).join(' + ')}: siapkan konsumsinya`, `#/ruang/${b.id}`);
-    save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
+    const ks = konsItems(b.konsumsi).length;
+    if (ks) notifyHCGA(`Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=ruang');
+    save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${ks ? '. Konsumsi menunggu persetujuan HCGA' : b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
   },
   delegasi: fd => {
     if (fd.get('sampai') < fd.get('mulai')) { toast('Tanggal selesai harus setelah tanggal mulai'); return; }

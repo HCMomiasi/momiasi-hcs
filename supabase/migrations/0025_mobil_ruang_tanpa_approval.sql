@@ -1,5 +1,6 @@
 -- Booking ruang meeting & mobil kantor tidak lagi menunggu HCGA:
---  * ruang: boleh langsung 'disetujui' (cek kapasitas & bentrok di tg_guard tetap berlaku)
+--  * ruang: boleh langsung 'disetujui' (cek kapasitas & bentrok di tg_guard tetap berlaku);
+--    konsumsi meeting (data.konsumsi.status) tetap menunggu persetujuan HCGA
 --  * mobil: pemohon memilih mobil kantor yang kosong → langsung 'dijadwalkan'; server menolak bila mobil bentrok / kursi kurang
 do $$ declare d text; lama text; begin
   d := pg_get_functiondef('public.tg_guard()'::regprocedure);
@@ -7,7 +8,11 @@ do $$ declare d text; lama text; begin
 
   lama := $r$    if tg_op = 'INSERT' and n <> 'menunggu_hcga' then perform deny('Booking ruang harus menunggu HCGA'); end if;$r$;
   if position(lama in d) = 0 then raise exception 'patch ruang gagal'; end if;
-  d := replace(d, lama, $r$    if tg_op = 'INSERT' and n not in ('menunggu_hcga', 'disetujui') then perform deny('Booking ruang baru harus menunggu HCGA atau langsung disetujui'); end if;$r$);
+  d := replace(d, lama, $r$    if tg_op = 'INSERT' and n not in ('menunggu_hcga', 'disetujui') then perform deny('Booking ruang baru harus menunggu HCGA atau langsung disetujui'); end if;
+    -- konsumsi meeting tetap disetujui HCGA (di tab Persetujuan); pemesan tidak bisa menyetujuinya sendiri
+    if tg_op = 'INSERT' and not is_hc() and coalesce(new.data->'konsumsi'->>'jenis', 'none') <> 'none' then
+      new.data := jsonb_set(new.data, '{konsumsi,status}', '"menunggu"');
+    end if;$r$);
 
   lama := $r$    if tg_op = 'INSERT' then
       if n <> 'menunggu_hcga' then perform deny('Booking mobil harus menunggu HCGA'); end if;$r$;

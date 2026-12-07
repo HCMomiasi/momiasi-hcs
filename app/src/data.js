@@ -43,6 +43,7 @@ const PLABEL = { karyawan: 'Karyawan', timkoor: 'Karyawan · tim koordinator', b
 const KONSUMSI = { snack: 'Snack & minum', makan: 'Makan siang' };
 /* bisa lebih dari satu: items [{ j, porsi }]. Data lama hanya punya jenis + porsi. */
 const konsItems = k => !k || k.jenis === 'none' ? [] : k.items || [{ j: k.jenis, porsi: k.porsi }];
+const KONS_ST = { menunggu: 'Menunggu persetujuan HCGA', disetujui: 'Disetujui HCGA', ditolak: 'Ditolak HCGA' };
 const konsTeks = k => konsItems(k).map(x => `${KONSUMSI[x.j]} ${x.porsi} porsi`).join(' + ') || 'Tidak perlu';
 
 const ST = {
