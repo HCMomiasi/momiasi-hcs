@@ -21,5 +21,5 @@ const COMPANIES = ["Momiasi Indonesia", "Little Mommies"];
 const F_HR = ["Persiapan", "Penampilan", "Sikap", "Daya Tanggap / Respon", "Pengetahuan Tentang Pekerjaan", "Pengalaman", "Cara Berkomunikasi", "Antusias / Motivasi Kerja", "Inisiatif", "Ambisi", "Kecocokan dengan Organisasi", "Kepemimpinan (Leadership)"];
 const F_SELF = ["Pencapaian utama apa yang menurut Anda berhasil diraih selama masa probation/kontrak?", "Tantangan atau kendala apa yang Anda hadapi selama masa probation/kontrak?", "Dukungan apa yang Anda rasa masih dibutuhkan untuk peran Anda ke depan?", "Bagaimana pendapat Anda mengenai proses onboarding, bimbingan, dan komunikasi dengan atasan/tim selama masa probation/kontrak?", "Target atau area pengembangan apa yang ingin Anda fokuskan pada 3-6 bulan ke depan?", "Apakah ada masukan atau harapan lain yang ingin Anda sampaikan kepada perusahaan/tim HC?"];
 const F_PERF_REK = ["Layak direkomendasikan lanjut", "Perlu pertimbangan lebih lanjut", "Tidak direkomendasikan"];
-const LEVELS = ["Staff", "Officer", "Koordinator", "Manager", "Direktur"];
+const LEVELS = ["Intern", "Staff", "Officer", "Supervisor", "Koordinator", "Manager", "Direktur"];
 const KANTOR = "Jl. Moh. Ramdan No. 54, Kota Bandung";

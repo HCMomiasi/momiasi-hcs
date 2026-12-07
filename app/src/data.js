@@ -215,8 +215,10 @@ function seed() {
       { id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' }
     ],
     rateA: {
+      Intern: { jabo: 75000, prov: 75000, pulau: 75000, intl: 75000 },
       Staff: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
       Officer: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
+      Supervisor: { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
       Koordinator: { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
       Manager: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
       Direktur: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 }
@@ -247,8 +249,9 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 /* ===== domain helpers ===== */
 const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', dept: '' };
 /* uang saku kat. A mengikuti level jabatan; tarif lama (Staff / Lead/Koor / Head) dipetakan bila belum diubah */
-const TARIF_LAMA = { Staff: 'Staff', Officer: 'Staff', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
-function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || r.Staff || {}) }])); }
+const TARIF_LAMA = { Intern: 'Intern', Staff: 'Staff', Officer: 'Staff', Supervisor: 'Koordinator', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
+const TARIF_INTERN = { jabo: 75000, prov: 75000, pulau: 75000, intl: 75000 };
+function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || (lv === 'Supervisor' && r['Lead/Koor']) || (lv === 'Intern' && TARIF_INTERN) || r.Staff || {}) }])); }
 /* template pesan akun (diatur Super Admin di Pengaturan → Template pesan akun); teks bawaan dipakai bila belum diubah */
 const AKUN_TPL = {
   undangan: { judul: 'Undangan akun baru', ket: 'Dikirim HCGA lewat tombol Undangan untuk akun yang dibuat HCGA. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
@@ -262,8 +265,8 @@ const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
 const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';
 const akunPesan = (k, u, link) => { const t = akunTpl(k), v = { nama: u.nama.split(' ')[0], email: u.email, link: link || '', situs: situsHCS() }; return { subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v) }; };
 const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';
-const tarifA = u => S.rateA[lvOf(u)] || S.rateA[TARIF_LAMA[lvOf(u)]] || S.rateA.Staff || {};
-if (S && S.rateA.Head) S.rateA = rateAPerLevel(S.rateA);   // tarif lama per posisi → per level
+const tarifA = u => { const lv = lvOf(u); return S.rateA[lv] || S.rateA[TARIF_LAMA[lv]] || (lv === 'Intern' ? TARIF_INTERN : S.rateA.Staff) || {}; };
+if (S && (S.rateA.Head || LEVELS.some(lv => !S.rateA[lv]))) S.rateA = rateAPerLevel(S.rateA);   // tarif lama / level baru → lengkapi per level
 const room = id => S.rooms.find(r => r.id === id);
 /* lokasi kantor ruang meeting; ruang tanpa lokasi = Head Office */
 const LOKASI = { ho: 'Head Office', kopo: 'Kopo' };

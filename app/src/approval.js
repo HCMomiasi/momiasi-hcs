@@ -4,7 +4,7 @@
    Di versi online daftar ini dihitung ulang server (fungsi alur_approval); logikanya harus sama dengan alurUntuk(). */
 const ALUR_MAX = 3;
 const ALUR_LEVELS = ['Koordinator', 'Manager', 'Direktur'];
-function alurDefault() { return { aset: { Staff: ['lv:Koordinator', 'lv:Manager'], Officer: ['lv:Koordinator', 'lv:Manager'], Koordinator: ['lv:Manager'], Manager: ['lv:Direktur'], Direktur: [] } }; }
+function alurDefault() { return { aset: { Intern: ['lv:Koordinator', 'lv:Manager'], Staff: ['lv:Koordinator', 'lv:Manager'], Officer: ['lv:Koordinator', 'lv:Manager'], Supervisor: ['lv:Manager'], Koordinator: ['lv:Manager'], Manager: ['lv:Direktur'], Direktur: [] } }; }
 const alurAktif = u => u && u.akun === 'aktif';
 const lapisLabel = s => s === 'atasan' ? 'Atasan langsung' : s.startsWith('lv:') ? s.slice(3) : s.startsWith('u:') ? 'Ditunjuk' : s;
 function alurCari(u, s) {

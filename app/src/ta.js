@@ -139,7 +139,7 @@ function vFpkForm() {
       <div class="f"><label>Nama perusahaan</label><select name="company">${opts(COMPANIES)}</select></div>
       <div class="f"><label>Departemen</label><select name="dept">${opts(DIVISI, u.dept)}</select></div>
       <div class="f"><label>Jabatan</label><input type="text" name="jabatan" placeholder="mis. Video Editor"></div>
-      <div class="f"><label>Level</label><select name="level">${opts(LEVELS.slice(0, 4), 'Staff')}</select></div>
+      <div class="f"><label>Level</label><select name="level">${opts(LEVELS.filter(lv => lv !== 'Direktur'), 'Staff')}</select></div>
       <div class="f"><label>Kisaran gaji minimum</label><input type="number" name="gajiMin" step="100000" min="0"><span class="hint">Hanya terlihat oleh Anda, Direktur, dan HC.</span></div>
       <div class="f"><label>Kisaran gaji maksimum</label><input type="number" name="gajiMax" step="100000" min="0"></div>
       <div class="f"><label>Status pegawai</label><select name="statusPeg">${opts(['PKWT', 'PKWTT', 'Magang', 'Freelance'])}</select></div>
