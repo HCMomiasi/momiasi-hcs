@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Lampiran · Momiasi HCS</title>
+<link rel="icon" href="/assets/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F5F4;--surface:#fff;--line:#E2E6E4;--ink:#17201D;--muted:#66726D;--brand:#1F7D69;--brand-soft:#E5F2EE;--brand-ink:#155C4C;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111614;--surface:#191F1D;--line:#2D3633;--ink:#E4EAE7;--muted:#92A09A;--brand:#24866F;--brand-soft:#173430;--brand-ink:#7FD3BD;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:14px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--surface)}
+header img{height:26px}
+header span{color:var(--muted);font-size:12.5px;border-left:1px solid var(--line);padding-left:12px}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;font-size:16px;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.view{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;justify-content:center;align-items:center;min-height:280px}
+.view img{display:block;max-width:100%;max-height:78vh;object-fit:contain}
+.view iframe{width:100%;height:78vh;border:0}
+.msg{text-align:center;padding:48px 20px;color:var(--muted)}
+.msg b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><img src="%LOGO%" alt="Momiasi"><span>Lampiran pengajuan</span></header>
+<main>
+  <div class="bar" id="bar" hidden><h1 id="nama"></h1><button class="btn" id="salin" type="button">Salin link</button><a class="btn primary" id="unduh" href="#">Unduh</a></div>
+  <div class="view" id="view"><div class="msg">Memuat lampiran…</div></div>
+  <p class="hint" id="hint" hidden>Link ini permanen dan bisa dibuka tanpa login. Bagikan hanya ke pihak yang berkepentingan.</p>
+</main>
+<script>
+(async () => {
+  const m = location.pathname.match(/^\/f\/([A-Za-z0-9]{10})\/?$/), k = m ? m[1] : new URLSearchParams(location.search).get('k');
+  if (!k) { location.replace('/'); return; }
+  const view = document.getElementById('view'), gagal = (j, t) => { view.innerHTML = `<div class="msg"><b>${j}</b>${t}</div>`; };
+  try {
+    const r = await fetch('%URL%/functions/v1/f?k=' + encodeURIComponent(k)), d = await r.json();
+    if (!r.ok) return gagal(d.error || 'File tidak ditemukan', 'Link mungkin salah ketik atau lampirannya sudah dihapus.');
+    document.title = d.nama + ' · Momiasi HCS';
+    document.getElementById('nama').textContent = d.nama;
+    document.getElementById('unduh').href = d.unduh;
+    document.getElementById('bar').hidden = false; document.getElementById('hint').hidden = false;
+    if (d.tipe === 'gambar') { const i = new Image(); i.alt = d.nama; i.src = d.url; view.replaceChildren(i); }
+    else if (d.tipe === 'pdf') { const f = document.createElement('iframe'); f.title = d.nama; f.src = d.url; view.replaceChildren(f); }
+    else gagal('Pratinjau tidak tersedia', 'Tekan Unduh untuk membuka file ini.');
+  } catch (e) { gagal('Gagal memuat', 'Periksa koneksi internet lalu muat ulang halaman.'); }
+  const b = document.getElementById('salin'), link = location.origin + '/f/' + k;
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(link); b.textContent = 'Link tersalin'; }
+    catch (_) { prompt('Salin link ini:', link); }
+    setTimeout(() => { b.textContent = 'Salin link'; }, 2000);
+  };
+})();
+</script>
+</body>
+</html>

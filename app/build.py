@@ -47,7 +47,9 @@ out = root.parent / 'docs'
 out.mkdir(parents=True, exist_ok=True)
 (out / 'index.html').write_text(chtml)
 (out / 'assets').mkdir(exist_ok=True)
-for f in ['favicon-32.png', 'favicon-192.png', 'apple-touch-icon.png']:
+for f in ['favicon-32.png', 'favicon-192.png', 'apple-touch-icon.png', 'logo-full.png']:
     (out / 'assets' / f).write_bytes((root / 'assets' / f).read_bytes())
 (out / '.nojekyll').write_text('')
+# link pendek lampiran: hcga.momiasi.com/f/<kode> (GitHub Pages menyajikan 404.html untuk path yang tidak ada)
+(out / '404.html').write_text((src / 'f.html').read_text().replace('%LOGO%', '/assets/logo-full.png').replace('%URL%', CLOUD['url']))
 print('cloud', len(chtml)//1024, 'KB')

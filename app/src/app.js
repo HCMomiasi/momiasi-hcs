@@ -288,6 +288,16 @@ const ACT = {
       notify(t.userId, `Pengembalian dana ${t.no} perlu direvisi: ${fd.get('note')}`, `#/dinas/${t.id}`); rerender(); toast('Dikembalikan ke karyawan');
     });
   },
+  'tanpa-reimb': d => {
+    const t = T(d.id);
+    modal('Selesaikan tanpa reimburse?', `<p style="margin:0 0 12px">${esc(t.no)} · ${esc(user(t.userId).nama)} · ${esc(t.tujuan)}. Perjalanan langsung ditandai selesai dan karyawan tidak bisa mengajukan reimburse lagi.</p>${noteField('Alasan', true)}`, 'Selesaikan', fd => {
+      const note = fd.get('note').trim();
+      if (!note) { toast('Alasan wajib diisi'); return false; }
+      t.status = 'selesai'; t.tanpaReimb = { at: Date.now(), by: me().id }; addLog(t, 'Menyelesaikan tanpa reimburse', note);
+      tripOrang(t).forEach(x => notify(x, `Perjalanan dinas ${t.no} ke ${t.tujuan} diselesaikan tanpa reimburse: ${note}`, `#/dinas/${t.id}`));
+      rerender(); toast('Perjalanan dinas selesai');
+    });
+  },
   'settle-revise': d => {
     const t = T(d.id);
     modal('Minta revisi settlement', noteField('Yang perlu diperbaiki', true), 'Kirim', fd => {

@@ -2000,10 +2000,12 @@ function tripAction(t) {
       </div>
       <div class="form-foot"><button class="btn primary">Simpan & tandai siap berangkat</button></div></form>`;
   }
+  const lewatiBtn = isSuper() && t.kategori === 'B' && t.status === 'siap' ? `<button class="btn" data-act="tanpa-reimb" data-id="${t.id}">Selesaikan tanpa reimburse</button>` : '';
+  if (lewatiBtn && t.userId !== m.id) return `<div class="act"><div><b>${st === 'perlu_settle' ? 'Menunggu reimburse dari karyawan' : st === 'dinas' ? 'Sedang kunjungan' : `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}`}</b><p>Bila kunjungan ini tidak ada biaya yang perlu diganti, Super Admin bisa langsung menyelesaikannya.</p></div><div class="btns">${lewatiBtn}</div></div>`;
   if (t.kategori === 'B' && t.userId === m.id && t.status === 'siap') {
     const rb = rombongan(t);
-    if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${[rb.nB && 'bensin', rb.nM && 'makan'].filter(Boolean).join(' & ')}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns"><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
-    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan struk (foto atau PDF). Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${[rb.nB && 'bensin', rb.nM && 'makan'].filter(Boolean).join(' & ')}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns">${lewatiBtn}<button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan struk (foto atau PDF). Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns">${lewatiBtn}<button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
   }
   if ((t.userId === m.id || t.caPic === m.id) && t.status === 'siap') {
     if (st === 'siap') return `<div class="act"><div><b>Siap berangkat ${relDay(t.berangkat).toLowerCase()}</b><p>Tiket & CA sudah siap. Settlement bisa diajukan setelah perjalanan selesai.</p></div><div class="btns"><a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;
@@ -5422,6 +5424,16 @@ const ACT = {
       notify(t.userId, `Pengembalian dana ${t.no} perlu direvisi: ${fd.get('note')}`, `#/dinas/${t.id}`); rerender(); toast('Dikembalikan ke karyawan');
     });
   },
+  'tanpa-reimb': d => {
+    const t = T(d.id);
+    modal('Selesaikan tanpa reimburse?', `<p style="margin:0 0 12px">${esc(t.no)} · ${esc(user(t.userId).nama)} · ${esc(t.tujuan)}. Perjalanan langsung ditandai selesai dan karyawan tidak bisa mengajukan reimburse lagi.</p>${noteField('Alasan', true)}`, 'Selesaikan', fd => {
+      const note = fd.get('note').trim();
+      if (!note) { toast('Alasan wajib diisi'); return false; }
+      t.status = 'selesai'; t.tanpaReimb = { at: Date.now(), by: me().id }; addLog(t, 'Menyelesaikan tanpa reimburse', note);
+      tripOrang(t).forEach(x => notify(x, `Perjalanan dinas ${t.no} ke ${t.tujuan} diselesaikan tanpa reimburse: ${note}`, `#/dinas/${t.id}`));
+      rerender(); toast('Perjalanan dinas selesai');
+    });
+  },
   'settle-revise': d => {
     const t = T(d.id);
     modal('Minta revisi settlement', noteField('Yang perlu diperbaiki', true), 'Kirim', fd => {
@@ -6071,12 +6083,12 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('.file'); if (!el || !S.loggedIn || e.target.closest('[data-act]')) return;
   if (el.dataset.drive) { if (isHCGA()) window.open(el.dataset.drive, '_blank', 'noopener'); else toast('Dokumen ini tersimpan di Google Drive HC dan hanya bisa dibuka tim HC'); return; }
   const name = el.dataset.f || el.textContent.trim(), w = window.open('', '_blank');
-  let q = sb.from('uploads').select('path').eq('name', name);
+  let q = sb.from('uploads').select('kode').eq('name', name);
   if (el.dataset.o) q = q.eq('owner', el.dataset.o);
   const { data } = await q.order('created_at', { ascending: false }).limit(1);
-  const s = data?.length ? await sb.storage.from('files').createSignedUrl(data[0].path, 300) : null;
-  if (!s || s.error) { w?.close(); return toast(s ? s.error.message : 'File tidak ditemukan atau Anda tidak berhak membukanya'); }
-  if (w) { w.opener = null; w.location = s.data.signedUrl; } else location.href = s.data.signedUrl;
+  if (!data?.length) { w?.close(); return toast('File tidak ditemukan atau Anda tidak berhak membukanya'); }
+  const link = `${location.origin}/f/${data[0].kode}`;   // link pendek permanen (lihat app/src/f.html & fungsi 'f')
+  if (w) { w.opener = null; w.location = link; } else location.href = link;
 });
 
 /* ---------- realtime: perubahan dari pengguna lain langsung tampil tanpa refresh ---------- */

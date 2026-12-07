@@ -537,10 +537,12 @@ function tripAction(t) {
       </div>
       <div class="form-foot"><button class="btn primary">Simpan & tandai siap berangkat</button></div></form>`;
   }
+  const lewatiBtn = isSuper() && t.kategori === 'B' && t.status === 'siap' ? `<button class="btn" data-act="tanpa-reimb" data-id="${t.id}">Selesaikan tanpa reimburse</button>` : '';
+  if (lewatiBtn && t.userId !== m.id) return `<div class="act"><div><b>${st === 'perlu_settle' ? 'Menunggu reimburse dari karyawan' : st === 'dinas' ? 'Sedang kunjungan' : `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}`}</b><p>Bila kunjungan ini tidak ada biaya yang perlu diganti, Super Admin bisa langsung menyelesaikannya.</p></div><div class="btns">${lewatiBtn}</div></div>`;
   if (t.kategori === 'B' && t.userId === m.id && t.status === 'siap') {
     const rb = rombongan(t);
-    if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${[rb.nB && 'bensin', rb.nM && 'makan'].filter(Boolean).join(' & ')}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns"><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
-    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan struk (foto atau PDF). Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns"><button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    if (st === 'siap' || st === 'dinas') return `<div class="act"><div><b>${st === 'siap' ? `Disetujui · kunjungan ${relDay(t.berangkat).toLowerCase()}` : 'Sedang kunjungan'}</b><p>Simpan struk ${[rb.nB && 'bensin', rb.nM && 'makan'].filter(Boolean).join(' & ')}. Setelah kunjungan, ajukan reimburse (maks. ${rp(rb.max)}).</p></div><div class="btns">${lewatiBtn}<button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
+    return `<div class="act amber"><div><b>Kunjungan selesai, ajukan reimburse</b><p>Lampirkan struk (foto atau PDF). Yang diganti sesuai struk, maksimal ${rp(rb.max)}.</p></div><div class="btns">${lewatiBtn}<button class="btn primary" data-act="settle-open" data-id="${t.id}">Ajukan reimburse</button></div></div>`;
   }
   if ((t.userId === m.id || t.caPic === m.id) && t.status === 'siap') {
     if (st === 'siap') return `<div class="act"><div><b>Siap berangkat ${relDay(t.berangkat).toLowerCase()}</b><p>Tiket & CA sudah siap. Settlement bisa diajukan setelah perjalanan selesai.</p></div><div class="btns"><a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a><button class="btn" data-act="settle-open" data-id="${t.id}">Ajukan settlement</button></div></div>`;

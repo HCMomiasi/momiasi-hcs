@@ -170,12 +170,12 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('.file'); if (!el || !S.loggedIn || e.target.closest('[data-act]')) return;
   if (el.dataset.drive) { if (isHCGA()) window.open(el.dataset.drive, '_blank', 'noopener'); else toast('Dokumen ini tersimpan di Google Drive HC dan hanya bisa dibuka tim HC'); return; }
   const name = el.dataset.f || el.textContent.trim(), w = window.open('', '_blank');
-  let q = sb.from('uploads').select('path').eq('name', name);
+  let q = sb.from('uploads').select('kode').eq('name', name);
   if (el.dataset.o) q = q.eq('owner', el.dataset.o);
   const { data } = await q.order('created_at', { ascending: false }).limit(1);
-  const s = data?.length ? await sb.storage.from('files').createSignedUrl(data[0].path, 300) : null;
-  if (!s || s.error) { w?.close(); return toast(s ? s.error.message : 'File tidak ditemukan atau Anda tidak berhak membukanya'); }
-  if (w) { w.opener = null; w.location = s.data.signedUrl; } else location.href = s.data.signedUrl;
+  if (!data?.length) { w?.close(); return toast('File tidak ditemukan atau Anda tidak berhak membukanya'); }
+  const link = `${location.origin}/f/${data[0].kode}`;   // link pendek permanen (lihat app/src/f.html & fungsi 'f')
+  if (w) { w.opener = null; w.location = link; } else location.href = link;
 });
 
 /* ---------- realtime: perubahan dari pengguna lain langsung tampil tanpa refresh ---------- */
