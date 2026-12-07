@@ -708,7 +708,7 @@ function exportCsv(k, ym) {
   if (k === 'dinas') rows = [['Departemen', 'Perjalanan', 'Hari dinas', 'CA dicairkan', 'Realisasi']].concat(R.dinas.map(x => [x.dept, x.n, x.hari, x.ca, x.real]));
   if (k === 'ca') rows = [['No', 'Karyawan', 'Tujuan', 'Pulang', 'CA', 'Hari sejak pulang']].concat(R.caOpen.map(({ t, umur }) => [t.no, user(t.userId).nama, t.tujuan, t.pulang, t.ca, umur]));
   if (k === 'mobil') rows = [['Kendaraan', 'Plat', 'Trip', 'Km', 'BBM', 'Tol & parkir']].concat(R.mobil.map(x => [x.v.nama, x.v.plat, x.n, x.km, x.bbm, x.tolpk]));
-  if (k === 'ruang') rows = [['Ruangan', 'Booking', 'Hangus', 'Jam terpakai', 'Utilisasi %']].concat(R.ruang.map(x => [x.r.nama, x.n, x.hangus, x.jam.toFixed(1), Math.round(x.util * 100)]));
+  if (k === 'ruang') rows = [['Ruangan', 'Booking', 'Jam terpakai', 'Utilisasi %']].concat(R.ruang.map(x => [x.r.nama, x.n, x.jam.toFixed(1), Math.round(x.util * 100)]));
   if (k === 'aset') rows = [['No', 'Pemohon', 'Barang', 'Kategori', 'Qty', 'Nilai', 'Status']].concat(S.aset.filter(a => a.no.includes('/' + ym.replace('-', '/') + '/')).map(a => [a.no, user(a.userId).nama, a.nama, a.kategori, a.qty, asetTotal(a), ST[a.status] ? ST[a.status][0] : a.status]));
   if (k === 'pend') rows = [['Jenis', 'No', 'Pemohon', 'Tahap', 'Menunggu (hari)']].concat(R.pend.map(x => [x.jenis, x.no, x.siapa, x.tahap, x.umur.toFixed(1)]));
   const csv = '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');

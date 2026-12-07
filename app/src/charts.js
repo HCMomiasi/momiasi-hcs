@@ -52,7 +52,7 @@ function roomHeat(weeks) {
   const vals = days.map(() => hours.map(() => 0));
   let nDays = days.map(() => 0);
   for (let o = 1; o <= weeks * 7; o++) { const dd = addDays(TODAY, -o), wd = dt(dd).getDay(); if (wd >= 1 && wd <= 5) nDays[wd - 1]++; }
-  S.roomb.filter(b => b.status === 'disetujui' && b.checkinAt && b.tanggal < TODAY && daysBetween(b.tanggal, TODAY) <= weeks * 7).forEach(b => {
+  S.roomb.filter(b => b.status === 'disetujui' && b.tanggal < TODAY && daysBetween(b.tanggal, TODAY) <= weeks * 7).forEach(b => {
     const wd = dt(b.tanggal).getDay(); if (wd < 1 || wd > 5) return;
     hours.forEach((h, j) => { const ov = Math.max(0, Math.min(toMin(b.selesai), (h + 1) * 60) - Math.max(toMin(b.mulai), h * 60)); vals[wd - 1][j] += ov / 60; });
   });

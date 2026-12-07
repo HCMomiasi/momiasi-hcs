@@ -377,12 +377,10 @@ function settleTotal(t) { return (t.settlement?.items || []).reduce((a, x) => a 
 function roomState(b) {
   if (b.status !== 'disetujui') return b.status;
   const n = nowMin(), st = toMin(b.mulai), en = toMin(b.selesai);
-  if (b.tanggal < TODAY) return b.checkinAt ? 'selesai' : 'hangus';
+  // tanpa check-in: booking yang disetujui memegang ruangan sampai jam selesai
+  if (b.tanggal < TODAY) return 'selesai';
   if (b.tanggal > TODAY) return 'disetujui';
-  if (b.checkinAt) return n >= en ? 'selesai' : 'berlangsung';
-  if (n > st + 15) return 'hangus';
-  if (n >= st - 15) return 'checkin';
-  return 'disetujui';
+  return n >= en ? 'selesai' : n >= st ? 'berlangsung' : 'disetujui';
 }
 function overlap(a1, a2, b1, b2) { return toMin(a1) < toMin(b2) && toMin(b1) < toMin(a2); }
 function roomConflicts(roomId, tanggal, mulai, selesai, exceptId) {
