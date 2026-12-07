@@ -215,9 +215,11 @@ function seed() {
       { id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' }
     ],
     rateA: {
-      Head: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
-      'Lead/Koor': { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
-      Staff: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 }
+      Staff: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
+      Officer: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
+      Koordinator: { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
+      Manager: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
+      Direktur: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 }
     },
     rateB: [
       { id: 'b1', kategori: 'Operational visit', kendaraan: 'Motor', transport: 35000, lunch: 30000 },
@@ -244,6 +246,12 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 
 /* ===== domain helpers ===== */
 const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', dept: '' };
+/* uang saku kat. A mengikuti level jabatan; tarif lama (Staff / Lead/Koor / Head) dipetakan bila belum diubah */
+const TARIF_LAMA = { Staff: 'Staff', Officer: 'Staff', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
+function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || r.Staff || {}) }])); }
+const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';
+const tarifA = u => S.rateA[lvOf(u)] || S.rateA[TARIF_LAMA[lvOf(u)]] || S.rateA.Staff || {};
+if (S && S.rateA.Head) S.rateA = rateAPerLevel(S.rateA);   // tarif lama per posisi → per level
 const room = id => S.rooms.find(r => r.id === id);
 /* lokasi kantor ruang meeting; ruang tanpa lokasi = Head Office */
 const LOKASI = { ho: 'Head Office', kopo: 'Kopo' };
@@ -281,8 +289,8 @@ function allowance(t) {
   const u = user(t.userId);
   const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1);
   if (t.kategori === 'A') {
-    const r = (S.rateA[u.posisi] || S.rateA.Staff)[t.wilayah] || 0;
-    return { days, per: r, total: r * days, label: `Kategori A · ${u.posisi === 'Driver' ? 'Staff' : u.posisi} · ${WIL[t.wilayah] || ''}` };
+    const r = tarifA(u)[t.wilayah] || 0;
+    return { days, per: r, total: r * days, label: `Kategori A · ${lvOf(u)} · ${WIL[t.wilayah] || ''}` };
   }
   const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
   const per = b.transport + b.lunch;
@@ -304,7 +312,7 @@ const hotelIn = t => t.hotelInfo?.checkin || t.berangkat;
 function caItemsOf(t) { return t.caItems && t.caItems.length ? t.caItems : [{ jenis: CA_JENIS[0], ket: '', nominal: t.ca }]; }
 /* ===== rombongan & reimburse =====
    Pengaju = PIC. peserta = karyawan lain yang ikut (id akun).
-   Kat. A (luar kota): uang saku tiap orang sesuai posisinya, dicairkan dulu ke PIC (CA).
+   Kat. A (luar kota): uang saku tiap orang sesuai level jabatannya, dicairkan dulu ke PIC (CA).
    Kat. B (ops visit): reimburse setelah kunjungan sesuai struk, maks. tarif.
      Klaim dipilih per orang: bensin saja, bensin + makan, atau makan saja (membonceng). */
 const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan', makan: 'Makan saja' };
@@ -314,14 +322,14 @@ const ikutDinas = (t, id) => (t.peserta || []).includes(id);
 function rombongan(t) {
   const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1), ids = tripOrang(t);
   if (t.kategori === 'A') {
-    const rows = ids.map(id => { const u = user(id), pos = u.posisi === 'Driver' || !S.rateA[u.posisi] ? 'Staff' : u.posisi, per = S.rateA[pos][t.wilayah] || 0; return { id, nama: u.nama, posisi: pos, per, total: per * days }; });
+    const rows = ids.map(id => { const u = user(id), per = tarifA(u)[t.wilayah] || 0; return { id, nama: u.nama, posisi: lvOf(u), per, total: per * days }; });
     return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
   }
   const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
   // nominal diajukan per orang (t.nom) boleh lebih kecil dari batas; kosong = sebesar batas
   const aju = (id, j, cap) => { const v = t.nom?.[id]?.[j]; return v == null || v === '' ? cap : Math.min(Math.max(0, +v || 0), cap); };
   const rows = ids.map(id => { const k = klaimOf(t, id), bn = k.includes('bensin') ? b.transport * days : 0, mk = k.includes('makan') ? b.lunch * days : 0, ab = aju(id, 'bensin', bn), am = aju(id, 'makan', mk);
-    return { id, nama: user(id).nama, posisi: user(id).posisi, klaim: k, bensin: bn, makan: mk, total: bn + mk, ajuB: ab, ajuM: am, aju: ab + am, bukti: t.bukti?.[id] || [] }; });
+    return { id, nama: user(id).nama, posisi: lvOf(user(id)), klaim: k, bensin: bn, makan: mk, total: bn + mk, ajuB: ab, ajuM: am, aju: ab + am, bukti: t.bukti?.[id] || [] }; });
   const sum = k => rows.reduce((a, r) => a + r[k], 0), nB = rows.filter(r => r.klaim.includes('bensin')).length, nM = rows.filter(r => r.klaim.includes('makan')).length;
   return { days, n: ids.length, b, nB, nM, bensin: sum('bensin'), makan: sum('makan'), max: sum('total'), ajuB: sum('ajuB'), ajuM: sum('ajuM'), aju: sum('aju'), rows };
 }

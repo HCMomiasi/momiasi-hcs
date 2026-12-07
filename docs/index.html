@@ -1136,9 +1136,11 @@ function seed() {
       { id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' }
     ],
     rateA: {
-      Head: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
-      'Lead/Koor': { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
-      Staff: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 }
+      Staff: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
+      Officer: { jabo: 100000, prov: 170000, pulau: 200000, intl: 300000 },
+      Koordinator: { jabo: 125000, prov: 200000, pulau: 250000, intl: 400000 },
+      Manager: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 },
+      Direktur: { jabo: 150000, prov: 230000, pulau: 300000, intl: 500000 }
     },
     rateB: [
       { id: 'b1', kategori: 'Operational visit', kendaraan: 'Motor', transport: 35000, lunch: 30000 },
@@ -1164,6 +1166,12 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e
 
 /* ===== domain helpers ===== */
 const user = id => S.users.find(u => u.id === id) || { nama: '—', posisi: '', dept: '' };
+/* uang saku kat. A mengikuti level jabatan; tarif lama (Staff / Lead/Koor / Head) dipetakan bila belum diubah */
+const TARIF_LAMA = { Staff: 'Staff', Officer: 'Staff', Koordinator: 'Lead/Koor', Manager: 'Head', Direktur: 'Head' };
+function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || r.Staff || {}) }])); }
+const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';
+const tarifA = u => S.rateA[lvOf(u)] || S.rateA[TARIF_LAMA[lvOf(u)]] || S.rateA.Staff || {};
+if (S && S.rateA.Head) S.rateA = rateAPerLevel(S.rateA);   // tarif lama per posisi → per level
 const room = id => S.rooms.find(r => r.id === id);
 /* lokasi kantor ruang meeting; ruang tanpa lokasi = Head Office */
 const LOKASI = { ho: 'Head Office', kopo: 'Kopo' };
@@ -1201,8 +1209,8 @@ function allowance(t) {
   const u = user(t.userId);
   const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1);
   if (t.kategori === 'A') {
-    const r = (S.rateA[u.posisi] || S.rateA.Staff)[t.wilayah] || 0;
-    return { days, per: r, total: r * days, label: `Kategori A · ${u.posisi === 'Driver' ? 'Staff' : u.posisi} · ${WIL[t.wilayah] || ''}` };
+    const r = tarifA(u)[t.wilayah] || 0;
+    return { days, per: r, total: r * days, label: `Kategori A · ${lvOf(u)} · ${WIL[t.wilayah] || ''}` };
   }
   const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
   const per = b.transport + b.lunch;
@@ -1224,7 +1232,7 @@ const hotelIn = t => t.hotelInfo?.checkin || t.berangkat;
 function caItemsOf(t) { return t.caItems && t.caItems.length ? t.caItems : [{ jenis: CA_JENIS[0], ket: '', nominal: t.ca }]; }
 /* ===== rombongan & reimburse =====
    Pengaju = PIC. peserta = karyawan lain yang ikut (id akun).
-   Kat. A (luar kota): uang saku tiap orang sesuai posisinya, dicairkan dulu ke PIC (CA).
+   Kat. A (luar kota): uang saku tiap orang sesuai level jabatannya, dicairkan dulu ke PIC (CA).
    Kat. B (ops visit): reimburse setelah kunjungan sesuai struk, maks. tarif.
      Klaim dipilih per orang: bensin saja, bensin + makan, atau makan saja (membonceng). */
 const REIMB = { bensin: 'Bensin saja', 'bensin+makan': 'Bensin + makan', makan: 'Makan saja' };
@@ -1234,14 +1242,14 @@ const ikutDinas = (t, id) => (t.peserta || []).includes(id);
 function rombongan(t) {
   const days = Math.max(1, daysBetween(t.berangkat, t.pulang) + 1), ids = tripOrang(t);
   if (t.kategori === 'A') {
-    const rows = ids.map(id => { const u = user(id), pos = u.posisi === 'Driver' || !S.rateA[u.posisi] ? 'Staff' : u.posisi, per = S.rateA[pos][t.wilayah] || 0; return { id, nama: u.nama, posisi: pos, per, total: per * days }; });
+    const rows = ids.map(id => { const u = user(id), per = tarifA(u)[t.wilayah] || 0; return { id, nama: u.nama, posisi: lvOf(u), per, total: per * days }; });
     return { days, n: ids.length, rows, total: rows.reduce((a, r) => a + r.total, 0) };
   }
   const b = S.rateB.find(x => x.id === t.rateB) || S.rateB[0];
   // nominal diajukan per orang (t.nom) boleh lebih kecil dari batas; kosong = sebesar batas
   const aju = (id, j, cap) => { const v = t.nom?.[id]?.[j]; return v == null || v === '' ? cap : Math.min(Math.max(0, +v || 0), cap); };
   const rows = ids.map(id => { const k = klaimOf(t, id), bn = k.includes('bensin') ? b.transport * days : 0, mk = k.includes('makan') ? b.lunch * days : 0, ab = aju(id, 'bensin', bn), am = aju(id, 'makan', mk);
-    return { id, nama: user(id).nama, posisi: user(id).posisi, klaim: k, bensin: bn, makan: mk, total: bn + mk, ajuB: ab, ajuM: am, aju: ab + am, bukti: t.bukti?.[id] || [] }; });
+    return { id, nama: user(id).nama, posisi: lvOf(user(id)), klaim: k, bensin: bn, makan: mk, total: bn + mk, ajuB: ab, ajuM: am, aju: ab + am, bukti: t.bukti?.[id] || [] }; });
   const sum = k => rows.reduce((a, r) => a + r[k], 0), nB = rows.filter(r => r.klaim.includes('bensin')).length, nM = rows.filter(r => r.klaim.includes('makan')).length;
   return { days, n: ids.length, b, nB, nM, bensin: sum('bensin'), makan: sum('makan'), max: sum('total'), ajuB: sum('ajuB'), ajuM: sum('ajuM'), aju: sum('aju'), rows };
 }
@@ -1678,7 +1686,7 @@ function vDinasForm() {
         </div>
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Peserta</div>
-        <p class="muted" style="margin:0 0 12px;font-size:13px">Anda tercatat sebagai PIC. Pergi bersama rekan? Tambahkan nama mereka di sini, jadi cukup Anda yang mengajukan. <span data-show="A">Uang saku tiap orang dihitung otomatis sesuai posisinya.</span><span data-show="B">Pilih klaim tiap orang: bensin saja, bensin + makan, atau makan saja (bila membonceng).</span></p>
+        <p class="muted" style="margin:0 0 12px;font-size:13px">Anda tercatat sebagai PIC. Pergi bersama rekan? Tambahkan nama mereka di sini, jadi cukup Anda yang mengajukan. <span data-show="A">Uang saku tiap orang dihitung otomatis sesuai level jabatannya.</span><span data-show="B">Pilih klaim tiap orang: bensin saja, bensin + makan, atau makan saja (bila membonceng).</span></p>
         <input type="hidden" name="peserta" value=""><input type="hidden" name="bukti" value="{}">
         <div id="pesTbl"></div>
         <div class="fgrid" style="margin-top:12px">
@@ -1754,7 +1762,7 @@ function pesBHtml(t, rows, rb, nama, del, klaimSel) {
 }
 function pesertaRender(f, t, rb) {
   const isA = t.kategori === 'A', ids = tripOrang(t), me0 = me().id;
-  const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: user(id).posisi })));
+  const rows = (rb ? rb.rows : ids.map(id => ({ id, nama: user(id).nama, posisi: lvOf(user(id)) })));
   const del = r => r.id === me0 ? '' : `<button type="button" class="ibtn" data-act="pes-del" data-id="${r.id}" aria-label="Hapus ${esc(r.nama)}" title="Hapus">${ic('x')}</button>`;
   const nama = r => `${esc(r.nama)}${r.id === me0 ? ' <span class="pill gray">PIC</span>' : ''}`;
   const klaimSel = r => `<select data-klaim="${r.id}" aria-label="Klaim ${esc(r.nama)}" style="height:32px;width:auto">${opts(Object.entries(REIMB), klaimOf(t, r.id))}</select>`;
@@ -1767,7 +1775,7 @@ function pesertaRender(f, t, rb) {
     return;
   }
   f.dataset.pesSig = sig;
-  $('#pesTbl').innerHTML = isA ? `<div class="tw"><table class="t pes"><thead><tr><th>Nama</th><th>Posisi</th><th class="r">Uang saku / hari</th><th class="r">Subtotal</th><th style="width:40px"></th></tr></thead><tbody>${rows.map(r => `<tr><td>${nama(r)}</td><td>${esc(r.posisi)}</td><td class="r num">${rp(r.per || 0)}</td><td class="r num">${rp(r.total || 0)}</td><td>${del(r)}</td></tr>`).join('')}</tbody>${rb && rb.n > 1 ? `<tfoot><tr><td colspan="3">Total uang saku · ${rb.n} orang × ${rb.days} hari</td><td class="r num">${rp(rb.total)}</td><td></td></tr></tfoot>` : ''}</table></div>`
+  $('#pesTbl').innerHTML = isA ? `<div class="tw"><table class="t pes"><thead><tr><th>Nama</th><th>Level</th><th class="r">Uang saku / hari</th><th class="r">Subtotal</th><th style="width:40px"></th></tr></thead><tbody>${rows.map(r => `<tr><td>${nama(r)}</td><td>${esc(r.posisi)}</td><td class="r num">${rp(r.per || 0)}</td><td class="r num">${rp(r.total || 0)}</td><td>${del(r)}</td></tr>`).join('')}</tbody>${rb && rb.n > 1 ? `<tfoot><tr><td colspan="3">Total uang saku · ${rb.n} orang × ${rb.days} hari</td><td class="r num">${rp(rb.total)}</td><td></td></tr></tfoot>` : ''}</table></div>`
     : pesBHtml(t, rows, rb, nama, del, klaimSel);
   const sel = f.querySelector('#pesertaAdd');
   sel.innerHTML = `<option value="">Pilih karyawan…</option>` + S.users.filter(x => x.akun !== 'nonaktif' && x.akun !== 'menunggu' && x.posisi !== 'Driver' && !ids.includes(x.id)).sort((p, q) => p.nama.localeCompare(q.nama)).map(x => `<option value="${x.id}">${esc(x.nama)} · ${esc(x.posisi)}${x.dept && x.dept !== '-' ? ' · ' + esc(x.dept) : ''}</option>`).join('');
@@ -2015,7 +2023,7 @@ function vDinasDetail(id) {
   <div class="cols-main"><div>`;
   h += card('Detail perjalanan', `<div class="card-b"><dl class="d">
     <dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan)}</dd>
-    <dt>Departemen</dt><dd>${esc(u.dept)} · posisi ${esc(u.posisi)}</dd>
+    <dt>Departemen</dt><dd>${esc(u.dept)} · level ${esc(lvOf(u))}</dd>
     <dt>Atasan</dt><dd>${u.atasan ? esc(user(u.atasan).nama) : '–'}</dd>
     <dt>Kategori</dt><dd>${t.kategori === 'A' ? 'A · Dinas luar kota' : 'B · Operational visit (reimburse)'} · ${esc(t.kegiatan)}</dd>
     <dt>Tujuan</dt><dd>${esc(t.tujuan)}${t.negara ? ', ' + esc(t.negara) : ''}${t.kategori === 'A' ? ` <span class="muted">(${WIL[t.wilayah]})</span>` : ''}</dd>
@@ -2026,7 +2034,7 @@ function vDinasDetail(id) {
     const dua = (v, cap) => cap ? `${rp(v)}${v < cap ? `<span class="s">maks. ${rp(cap)}</span>` : ''}` : '<span class="faint">–</span>';
     h += card(t.peserta?.length ? `Peserta · ${rb.n} orang` : 'Rincian reimburse', `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Klaim</th><th class="r hide-sm">Bensin</th><th class="r hide-sm">Makan</th><th class="r">Diajukan</th><th class="hide-sm">Bukti</th></tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}<span class="s">${esc(r.posisi)}</span></td><td>${REIMB[r.klaim]}</td><td class="r num hide-sm">${dua(r.ajuB, r.bensin)}</td><td class="r num hide-sm">${dua(r.ajuM, r.makan)}</td><td class="r num"><b>${rp(r.aju)}</b></td><td class="hide-sm">${r.bukti.length ? `<div class="files">${r.bukti.map(n => fileChip(n, t.userId)).join(' ')}</div>` : '<span class="faint">Menyusul</span>'}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">Total · ${rb.days} hari<span class="s">maks. ${rp(rb.max)}</span></td><td class="r num hide-sm">${rp(rb.ajuB)}</td><td class="r num hide-sm">${rp(rb.ajuM)}</td><td class="r num">${rp(rb.aju)}</td><td class="hide-sm"></td></tr></tfoot></table></div>`); }
   else if (t.peserta?.length) { const rb = rombongan(t);
-    h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Posisi</th>${t.kategori === 'A' ? '<th class="r">Uang saku</th>' : ''}</tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${t.kategori === 'A' ? `<td class="r num">${rp(r.per)} × ${rb.days} = ${rp(r.total)}</td>` : ''}</tr>`).join('')}</tbody>${t.kategori === 'A' ? `<tfoot><tr><td colspan="2">Total uang saku</td><td class="r num">${rp(rb.total)}</td></tr></tfoot>` : ''}</table></div>`); }
+    h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Level</th>${t.kategori === 'A' ? '<th class="r">Uang saku</th>' : ''}</tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${t.kategori === 'A' ? `<td class="r num">${rp(r.per)} × ${rb.days} = ${rp(r.total)}</td>` : ''}</tr>`).join('')}</tbody>${t.kategori === 'A' ? `<tfoot><tr><td colspan="2">Total uang saku</td><td class="r num">${rp(rb.total)}</td></tr></tfoot>` : ''}</table></div>`); }
   h += lokasiCard(t);
   if (t.booking) h += card('Tiket & akomodasi', `<div class="card-b"><dl class="d">${t.booking.transport ? `<dt>Tiket</dt><dd>${esc(t.booking.transport)}</dd>` : ''}${t.booking.kode ? `<dt>Kode booking</dt><dd class="num"><b>${esc(t.booking.kode)}</b></dd>` : ''}${t.booking.hotel ? `<dt>Hotel</dt><dd>${esc(t.booking.hotel)}</dd>` : ''}${t.booking.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${t.booking.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`);
   if (t.settlement && t.status !== 'siap' && t.kategori === 'B') {
@@ -2060,13 +2068,13 @@ function vSPPD(id) {
   const sA = appr.find(l => !HCGA_IDS.includes(l.by)) || appr[0], sH = appr.find(l => HCGA_IDS.includes(l.by));
   const no = 'SPPD/' + t.no.split('/').slice(1).join('/');
   const rows = [
-    ['Nama pegawai', u.nama], ['Jabatan / posisi', `${u.jabatan} · ${u.posisi}`], ['Departemen', u.dept],
+    ['Nama pegawai', u.nama], ['Jabatan / level', `${u.jabatan} · ${lvOf(u)}`], ['Departemen', u.dept],
     ['Maksud perjalanan dinas', t.keperluan], ['Jenis kegiatan', `Kategori ${t.kategori} · ${t.kegiatan}`],
     ['Tempat tujuan', t.tujuan + (t.negara ? ', ' + t.negara : '')], ['Tanggal berangkat', fdl(t.berangkat)], ['Tanggal kembali', fdl(t.pulang)], ['Lama perjalanan', `${a.days} hari`],
     ['Alat angkutan', t.kategori === 'A' ? `${t.moda}${k ? ' · kelas ' + k : ''}${t.booking?.transport ? ' (' + t.booking.transport + ')' : ''}` : a.b.kendaraan],
     ['Lokasi acara', t.lokasi?.alamat || '–'],
     ['Penginapan', t.hotel ? `${t.booking?.hotel || 'Hotel'} · ${nights(t)} malam (${fds(hotelIn(t))} – ${fds(addDays(hotelIn(t), nights(t)))})` : '–'],
-    ...(t.peserta?.length ? [['Pengikut / peserta lain', t.peserta.map(x => `${user(x).nama} (${user(x).posisi})`).join(', ')]] : []),
+    ...(t.peserta?.length ? [['Pengikut / peserta lain', t.peserta.map(x => `${user(x).nama} (${lvOf(user(x))})`).join(', ')]] : []),
     ...(t.kategori === 'B' ? [['Biaya', `Reimburse ${t.peserta?.length ? 'bensin/makan' : REIMB[klaimOf(t, t.userId)].toLowerCase()} sesuai struk, maks. ${rp(rombongan(t).max)}`]]
       : [['Daily allowance', t.peserta?.length ? `${rombongan(t).n} orang · total ${rp(rombongan(t).total)}` : `${rp(a.per)} × ${a.days} hari = ${rp(a.total)}`], ['Uang muka (CA)', `${rp(t.ca)} · diterima ${user(t.caPic || t.userId).nama}`]])
   ];
@@ -2639,7 +2647,7 @@ function vPengaturan(q) {
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
     body = `<form data-form="tarif">
-    ${card('Daily allowance kategori A', `<div class="tw"><table class="t"><thead><tr><th>Posisi</th>${Object.values(WIL).map(w => `<th class="r">${w}</th>`).join('')}</tr></thead><tbody>${Object.entries(S.rateA).map(([p, r]) => `<tr><td><b>${p}</b></td>${Object.keys(WIL).map(k => `<td>${num(`A|${p}|${k}`, r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="card-b muted" style="font-size:12.5px">Berlaku untuk shooting di luar kota, event, seminar, atau awarding. Nominal per hari.</div>`)}
+    ${card('Daily allowance kategori A', `<div class="tw"><table class="t"><thead><tr><th>Level jabatan</th>${Object.values(WIL).map(w => `<th class="r">${w}</th>`).join('')}</tr></thead><tbody>${LEVELS.filter(lv => S.rateA[lv]).map(lv => [lv, S.rateA[lv]]).map(([p, r]) => `<tr><td><b>${p}</b></td>${Object.keys(WIL).map(k => `<td>${num(`A|${p}|${k}`, r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="card-b muted" style="font-size:12.5px">Berlaku untuk shooting di luar kota, event, seminar, atau awarding. Nominal per hari.</div>`)}
     ${card('Daily allowance kategori B', `<div class="tw"><table class="t"><thead><tr><th>Kategori</th><th>Kendaraan</th><th class="r">Transport</th><th class="r">Lunch</th></tr></thead><tbody>${S.rateB.map(b => `<tr><td>${esc(b.kategori)}</td><td>${esc(b.kendaraan)}</td><td>${num(`B|${b.id}|transport`, b.transport)}</td><td>${num(`B|${b.id}|lunch`, b.lunch)}</td></tr>`).join('')}</tbody></table></div><div class="card-b muted" style="font-size:12.5px">Berlaku untuk visit vendor, gudang, shooting di Bandung, meeting client. Nominal per hari kunjungan.</div>`)}
     ${card('Kelas transportasi berdasarkan zona', `<div class="tw"><table class="t"><thead><tr><th>Moda</th><th>Ketentuan</th>${Object.values(ZONA).map(z => `<th>${z}</th>`).join('')}</tr></thead><tbody>${S.zona.map((z, i) => `<tr><td><b>${z.moda}</b></td><td>${esc(z.ket)}</td>${['z1', 'z2', 'z3'].map(k => `<td><select name="Z|${i}|${k}" style="height:32px">${opts(['Ekonomi', 'Bisnis', 'Eksekutif'], z[k])}</select></td>`).join('')}</tr>`).join('')}</tbody></table></div>`)}
     <div class="form-foot"><button class="btn primary">Simpan perubahan tarif</button></div></form>`;
@@ -2647,7 +2655,7 @@ function vPengaturan(q) {
   if (tab === 'karyawan') {
     const akunPill = a => a === 'aktif' ? '<span class="pill teal">Aktif</span>' : a === 'undangan' ? '<span class="pill amber">Undangan terkirim</span>' : a === 'menunggu' ? '<span class="pill amber">Menunggu persetujuan</span>' : '<span class="pill gray">Nonaktif</span>';
     const nA = S.users.filter(u => u.akun === 'aktif').length, nU = S.users.filter(u => u.akun === 'undangan').length;
-    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th>Posisi</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td><select data-act-change="user-posisi" data-id="${u.id}" style="height:32px;width:auto">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi)}</select></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
+    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
   }
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
@@ -2666,7 +2674,7 @@ function vPengaturan(q) {
       ['Kelola karyawan, akun & peran', N, N, N, Y],
       ['Ubah tarif, kebijakan & data ruang meeting', N, N, N, Y]
     ];
-    body = `<div class="alert info" style="margin-bottom:16px">Peran diatur per karyawan di tab <a href="#/pengaturan?tab=karyawan">Karyawan & peran</a>. Persetujuan atasan selalu mengikuti kolom <b>Atasan</b> masing-masing karyawan. Driver memakai peran Karyawan dengan posisi Driver, dan otomatis mendapat tampilan Jadwal saya.</div>` + card('Hak akses per peran', `<div class="tw"><table class="t matrix"><thead><tr><th>Akses</th>${Object.values(ROLES).map(r => `<th class="c">${r}<span class="s">${S.users.filter(u => ROLES[u.role] === r).length} orang</span></th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="c">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    body = `<div class="alert info" style="margin-bottom:16px">Peran diatur per karyawan di tab <a href="#/pengaturan?tab=karyawan">Karyawan & peran</a>. Persetujuan atasan selalu mengikuti kolom <b>Atasan</b> masing-masing karyawan.</div>` + card('Hak akses per peran', `<div class="tw"><table class="t matrix"><thead><tr><th>Akses</th>${Object.values(ROLES).map(r => `<th class="c">${r}<span class="s">${S.users.filter(u => ROLES[u.role] === r).length} orang</span></th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td>${r.slice(1).map(c => `<td class="c">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
   }
   if (tab === 'ruang') {
     body = card('Ruang meeting', `<div class="tw"><table class="t"><thead><tr><th>Ruangan</th><th>Lokasi</th><th class="r">Kapasitas</th><th>Fasilitas</th></tr></thead><tbody>${S.rooms.map(r => `<tr><td><b>${r.nama}</b></td><td>${LOKASI[lokRoom(r)]}</td><td class="r num">${r.kap} orang</td><td>${r.fas ? esc(r.fas) : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody></table></div><div class="card-b muted" style="font-size:12.5px">Aturan: approval HCGA · check-in dibuka 15 menit sebelum mulai · booking hangus jika tidak check-in 15 menit setelah mulai.</div>`);
@@ -5365,10 +5373,10 @@ const ACT = {
     modal(`Setujui akun ${esc(u.nama)}`, `<p class="muted" style="margin:0">${esc(u.email)} · ${esc(u.hp || 'tanpa no. WA')}</p><div class="fgrid">
       <div class="f"><label>Company</label><select name="company">${opts(COMPANIES, u.company)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts(DIVISI, u.dept)}</select></div>
       <div class="f full"><label>Jabatan</label><input type="text" name="jabatan" value="${esc(u.jabatan || '')}"></div>
-      <div class="f"><label>Level</label><select name="level">${opts(LEVELS, u.level || 'Staff')}</select></div><div class="f"><label>Posisi (tarif)</label><select name="posisi">${opts(['Head', 'Lead/Koor', 'Staff', 'Driver'], u.posisi || 'Staff')}</select></div>
+      <div class="f full"><label>Level</label><select name="level">${opts(LEVELS, u.level || 'Staff')}</select><span class="hint">Uang saku dinas luar kota mengikuti level ini.</span></div>
       <div class="f full"><label>Atasan (approver)</label><select name="atasan"><option value="">Tanpa atasan</option>${opts(S.users.filter(x => x.akun === 'aktif' && x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, `${x.nama} · ${x.jabatan || x.dept}`]))}</select></div>
       ${isSuper() ? `<div class="f full"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div>` : ''}</div>`, 'Setujui & aktifkan', fd => {
-      const f = Object.fromEntries(['company', 'dept', 'jabatan', 'level', 'posisi', 'atasan', 'role'].map(k => [k, (fd.get(k) || '').trim()]));
+      const f = Object.fromEntries(['company', 'dept', 'jabatan', 'level', 'atasan', 'role'].map(k => [k, (fd.get(k) || '').trim()]));
       if (!f.jabatan) { toast('Isi jabatan'); return false; }
       if (!f.atasan && !confirmNoAtasan(u)) return false;
       regApply(u, f);
@@ -5397,12 +5405,12 @@ const ACT = {
     sendModal(`Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat halaman Momiasi HCS dengan email ${u.email}.\n\nTim HCGA Momiasi` }]); },
   'invite-view': d => { const u = user(d.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: Akun Momiasi HCS (Human Capital System) Anda</div><p>Halo ${esc(u.nama.split(' ')[0])},</p><p>HCGA sudah membuatkan akun untuk Anda di Momiasi HCS (Human Capital System): tempat mengajukan perjalanan dinas, booking mobil & ruang meeting, pembelian aset, dan layanan HC lainnya.</p><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p><p class="muted" style="font-size:12px">Link berlaku 7 hari.</p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
   'mclose-go': d => { closeModal(); S.loggedIn = false; save(); go(d.href2); },
-  'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Posisi (tarif)</label><select name="posisi">${opts(['Staff', 'Lead/Koor', 'Head', 'Driver'])}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
+  'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Level</label><select name="level">${opts(LEVELS, 'Staff')}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
     const nama = fd.get('nama').trim(), email = fd.get('email').trim().toLowerCase();
     if (!nama) { toast('Nama wajib diisi'); return false; }
     if (cekEmail(email)) { toast(cekEmail(email)); return false; }
     if (S.users.some(u => u.email === email)) { toast('Email sudah terdaftar'); return false; }
-    S.users.push({ id: crypto.randomUUID(), nama, email, jabatan: fd.get('jabatan').trim() || '-', posisi: fd.get('posisi'), dept: fd.get('dept').trim() || '-', atasan: fd.get('atasan') || null, akun: 'undangan', role: fd.get('role') || 'karyawan' });
+    S.users.push({ id: crypto.randomUUID(), nama, email, jabatan: fd.get('jabatan').trim() || '-', level: fd.get('level') || 'Staff', dept: fd.get('dept').trim() || '-', atasan: fd.get('atasan') || null, akun: 'undangan', role: fd.get('role') || 'karyawan' });
     rerender(); toast(`Akun ${email} dibuat · kirim link aktivasi lewat tombol Undangan`);
   }),
   'user-import': () => modal('Import karyawan dari Excel', `<ol style="margin:0;padding-left:18px;line-height:1.7"><li>Unduh template, isi satu baris per karyawan.</li><li>Simpan sebagai CSV, lalu unggah di sini.</li><li>Sistem membuat akun semua karyawan sekaligus; link aktivasi dikirim per orang lewat WhatsApp / email.</li></ol><button type="button" class="btn sm" data-act="tpl" style="align-self:flex-start">${ic('dl')} Unduh template</button><div class="f"><label>File CSV</label><input type="file" name="file" accept=".csv,text/csv"></div>`, 'Import & kirim undangan', fd => {
@@ -5413,11 +5421,11 @@ const ACT = {
       const head = rows.shift().map(h => h.toLowerCase());
       const ix = k => head.indexOf(k);
       let n = 0;
-      const salah = []; rows.forEach(r => { const email = (r[ix('email')] || '').trim().toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; if (cekEmail(email)) { salah.push(email); return; } const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: crypto.randomUUID(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', posisi: r[ix('posisi')] || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
+      const salah = []; rows.forEach(r => { const email = (r[ix('email')] || '').trim().toLowerCase(); if (!email || S.users.some(u => u.email === email)) return; if (cekEmail(email)) { salah.push(email); return; } const at = S.users.find(u => u.email === (r[ix('email_atasan')] || '').toLowerCase()); S.users.push({ id: crypto.randomUUID(), nama: r[ix('nama')] || email, email, jabatan: r[ix('jabatan')] || '-', level: LEVELS.find(l => l.toLowerCase() === (r[ix('level')] || '').trim().toLowerCase()) || 'Staff', dept: r[ix('departemen')] || '-', atasan: at ? at.id : null, akun: 'undangan', role: ({ 'super admin': 'superadmin', admin: 'admin', atasan: 'atasan' })[(r[ix('peran')] || '').toLowerCase()] || 'karyawan' }); n++; });
       rerender(); toast(`${n} karyawan diimport · kirim link aktivasi lewat tombol Undangan` + (salah.length ? `. ${salah.length} baris dilewati karena email salah ketik: ${salah.slice(0, 3).join(', ')}${salah.length > 3 ? ', …' : ''}` : ''));
     });
   }),
-  tpl: () => { if (IS_ARTIFACT) return toast(NO_FILE_MSG); const csv = '\ufeffnama;email;jabatan;posisi;departemen;email_atasan;peran\r\nContoh Nama;contoh.nama@momiasi.id;Content Writer;Staff;Branding;dimas.hakim@momiasi.id;Karyawan\r\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'template-karyawan.csv'; document.body.appendChild(a); a.click(); a.remove(); },
+  tpl: () => { if (IS_ARTIFACT) return toast(NO_FILE_MSG); const csv = '\ufeffnama;email;jabatan;level;departemen;email_atasan;peran\r\nContoh Nama;contoh.nama@momiasi.id;Content Writer;Staff;Branding;dimas.hakim@momiasi.id;Karyawan\r\n'; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'template-karyawan.csv'; document.body.appendChild(a); a.click(); a.remove(); },
   'ca-add': () => { $('#caRows').insertAdjacentHTML('beforeend', caRowHtml({ jenis: CA_JENIS[1], ket: '', nominal: '' })); $('#caRows tr:last-child [name=caNom]').focus(); liveDinas($('form[data-form=dinas]')); },
   'ca-del': (d, el) => { el.closest('tr').remove(); liveDinas($('form[data-form=dinas]')); },
   'geo-search': async () => {
@@ -5707,7 +5715,6 @@ document.addEventListener('change', e => {
   if (ac === 'user-level') { user(e.target.dataset.id).level = e.target.value; save(); toast('Level diperbarui'); }
   if (ac === 'user-atasan') { const a = e.target.value ? user(e.target.value) : null; user(e.target.dataset.id).atasan = e.target.value || null; if (a && a.role === 'karyawan') { a.role = 'atasan'; save(); rerender(); toast(`Atasan diperbarui · ${a.nama} otomatis jadi peran Atasan`); return; } save(); toast('Atasan diperbarui'); }
   if (ac === 'user-role') { const u = user(e.target.dataset.id); if (u.role === 'superadmin' && e.target.value !== 'superadmin' && S.users.filter(x => x.role === 'superadmin').length === 1) { e.target.value = 'superadmin'; toast('Minimal harus ada satu Super Admin'); return; } u.role = e.target.value; save(); toast(`${u.nama} sekarang ${ROLES[u.role]}`); }
-  if (ac === 'user-posisi') { user(e.target.dataset.id).posisi = e.target.value; save(); toast('Posisi diperbarui'); }
   const f = e.target.closest('form[data-live]');
   if (f && LIVE[f.dataset.live] && (e.target.type === 'radio' || e.target.type === 'checkbox' || e.target.tagName === 'SELECT' || e.target.type === 'date')) LIVE[f.dataset.live](f, e);
 });
