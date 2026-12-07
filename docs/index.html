@@ -871,6 +871,16 @@ fieldset.fs{min-width:0}
 .untuk p{flex:1 1 260px;margin:0;font-size:12.5px;color:var(--muted);line-height:1.5}
 .untuk.on{border:1px solid var(--brand-line);background:var(--brand-soft)}
 .untuk.on p{color:var(--ink-2)}
+/* judul kolom yang bisa diklik untuk mengurutkan */
+.thsort{display:inline-flex;align-items:center;gap:4px;color:inherit;text-decoration:none;white-space:nowrap;border-radius:4px}
+.thsort:hover{color:var(--ink)}
+.thsort .arr{font-size:11px;color:var(--faint);width:10px;text-align:center}
+.thsort:hover .arr{color:var(--muted)}
+.thsort.on{color:var(--ink)}
+.thsort.on .arr{color:var(--brand)}
+.thsort:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.krt td:first-child{min-width:190px}
+.krt td:nth-child(2){white-space:nowrap}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -4696,18 +4706,26 @@ function karyawanSeed(users, d) {
 /* ---------- daftar ---------- */
 const stPeg = k => { const s = k.statusKontrak || ''; return s ? `<span class="pill ${s === 'PKWTT' ? 'teal' : s === 'Berakhir' ? 'red' : s === 'Probation' ? 'amber' : s === 'Magang' ? 'gray' : 'blue'}">${s}</span>` : '<span class="pill gray">Belum diisi</span>'; };
 const sisaTag = e => { if (!e) return ''; const n = daysBetween(TODAY, e); return n > 60 ? '' : `<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${sisaL(n)}</span>`; };
-const byNama = (a, b) => kd(a).nama.localeCompare(kd(b).nama);
+const byNama = (a, b) => kd(a).nama.localeCompare(kd(b).nama, 'id', { sensitivity: 'base' });
+/* urutan tabel Data karyawan: klik judul kolom (?urut=nama|dept|level&arah=naik|turun) */
+const KR_URUT = { nama: byNama, dept: (a, b) => (kd(a).dept || '~').localeCompare(kd(b).dept || '~', 'id', { sensitivity: 'base' }) || byNama(a, b), level: (a, b) => LEVELS.indexOf(kd(a).level) - LEVELS.indexOf(kd(b).level) || byNama(a, b) };
+function krTh(q, key, label, cls) {
+  const on = (q.urut in KR_URUT ? q.urut : 'nama') === key, turun = on && q.arah !== 'turun' ? 'turun' : 'naik';
+  const ket = key === 'level' ? ['Intern → Direktur', 'Direktur → Intern'] : ['A–Z', 'Z–A'];
+  const href = `#/karyawan?${q.tab === 'keluar' ? 'tab=keluar&' : ''}urut=${key}${turun === 'turun' ? '&arah=turun' : ''}`;
+  return `<th${cls ? ` class="${cls}"` : ''} aria-sort="${on ? (q.arah === 'turun' ? 'descending' : 'ascending') : 'none'}"><a class="thsort${on ? ' on' : ''}" href="${href}" title="Urutkan ${ket[turun === 'turun' ? 1 : 0]}">${label}<span class="arr" aria-hidden="true">${on ? (q.arah === 'turun' ? '↓' : '↑') : '↕'}</span></a></th>`;
+}
 function vKaryawan(q) {
   if (!isHCGA()) return noAccess();
   krSync();
   const tab = q.tab === 'keluar' ? 'keluar' : 'aktif', act = S.karyawan.filter(krAktif), out = S.karyawan.filter(k => !krAktif(k));
-  const L = (tab === 'aktif' ? act : out).slice().sort(byNama);
+  const fu = KR_URUT[q.urut] || byNama, L = (tab === 'aktif' ? act : out).slice().sort((a, b) => q.arah === 'turun' ? fu(b, a) : fu(a, b));
   const noEnd = act.filter(k => krKurang(k)).length, near = act.filter(k => { const e = contractEnd(k); return e && daysBetween(TODAY, e) <= 30; }).length;
-  const tb = L.map(k => { const x = kd(k), e = contractEnd(k), u = krUser(k); return `<tr class="click" data-href="#/karyawan/${k.id}"><td><b>${esc(x.nama)}</b><span class="s">${esc(x.jabatan || '–')} · ${esc(x.level)}</span></td><td>${esc(x.dept || '–')}<span class="s">${esc(x.company)}</span></td><td class="hide-sm">${x.atasan ? esc(user(x.atasan).nama) : '<span class="faint">–</span>'}</td><td class="hide-sm">${x.hp ? `<span class="num">${esc(x.hp)}</span>` : '<span class="faint">No. HP kosong</span>'}<span class="s">${esc(x.email || 'Email kosong')}</span></td><td>${stPeg(k)}<span class="s">${u ? '' : 'belum punya akun'}</span></td><td class="num hide-sm">${fdy(k.kontrakMulai || k.join)}</td><td class="num">${e ? fdy(e) + sisaTag(e) : krKurang(k) ? '<span style="color:var(--amber)">Belum diisi</span>' : '<span class="faint">–</span>'}</td></tr>`; }).join('');
+  const tb = L.map(k => { const x = kd(k), e = contractEnd(k), u = krUser(k); return `<tr class="click" data-href="#/karyawan/${k.id}"><td><b>${esc(x.nama)}</b><span class="s">${esc(x.jabatan || '–')}</span></td><td>${esc(x.level)}</td><td>${esc(x.dept || '–')}<span class="s">${esc(x.company)}</span></td><td class="hide-sm">${x.atasan ? esc(user(x.atasan).nama) : '<span class="faint">–</span>'}</td><td class="hide-sm">${x.hp ? `<span class="num">${esc(x.hp)}</span>` : '<span class="faint">No. HP kosong</span>'}<span class="s">${esc(x.email || 'Email kosong')}</span></td><td>${stPeg(k)}<span class="s">${u ? '' : 'belum punya akun'}</span></td><td class="num hide-sm">${fdy(k.kontrakMulai || k.join)}</td><td class="num">${e ? fdy(e) + sisaTag(e) : krKurang(k) ? '<span style="color:var(--amber)">Belum diisi</span>' : '<span class="faint">–</span>'}</td></tr>`; }).join('');
   return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Data karyawan</h1><p class="muted">Data kerja dan masa kontrak. Hanya tim HC yang bisa membuka halaman ini.</p></div><div class="btns"><button class="btn" data-act="kr-export">${ic('dl')} Export</button><button class="btn" data-act="kr-import">Import Excel</button><button class="btn primary" data-act="kr-edit">${ic('plus')} Tambah karyawan</button></div></div>
   <div class="tiles">${tile('Karyawan aktif', act.length, `${act.filter(k => k.userId).length} punya akun · ${act.filter(k => !k.userId).length} belum`)}${tile('Kontrak berakhir ≤ 30 hari', near, '<a class="link" href="#/ta-reminder">Buka Reminder kontrak</a>')}${tile('Data kontrak belum lengkap', noEnd, 'status atau tanggal akhir kosong')}</div>
   <div class="tabs"><a href="#/karyawan" class="${tab === 'aktif' ? 'on' : ''}">Aktif <span class="c">${act.length}</span></a><a href="#/karyawan?tab=keluar" class="${tab === 'keluar' ? 'on' : ''}">Sudah keluar <span class="c">${out.length}</span></a></div>
-  ${L.length ? fbar('kr' + tab, { dept: true, ph: 'Cari nama, jabatan, email…' }) + `<section class="card"><div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th>Divisi</th><th class="hide-sm">Atasan</th><th class="hide-sm">Kontak</th><th>Status</th><th class="hide-sm">Awal kontrak</th><th>Akhir kontrak</th></tr></thead><tbody>${tb}</tbody></table></div></section>` : card('Data karyawan', empty(tab === 'aktif' ? 'Belum ada data.' : 'Belum ada karyawan yang keluar.'))}`;
+  ${L.length ? fbar('kr' + tab, { dept: true, ph: 'Cari nama, jabatan, email…' }) + `<section class="card"><div class="tw"><table class="t krt"><thead><tr>${krTh(q, 'nama', 'Karyawan')}${krTh(q, 'level', 'Level')}${krTh(q, 'dept', 'Divisi')}<th class="hide-sm">Atasan</th><th class="hide-sm">Kontak</th><th>Status</th><th class="hide-sm">Awal kontrak</th><th>Akhir kontrak</th></tr></thead><tbody>${tb}</tbody></table></div></section>` : card('Data karyawan', empty(tab === 'aktif' ? 'Belum ada data.' : 'Belum ada karyawan yang keluar.'))}`;
 }
 const krKurang = k => !k.statusKontrak || (['PKWT', 'Magang'].includes(k.statusKontrak) && !k.kontrakAkhir) || (k.statusKontrak === 'Probation' && !k.probAkhir);
 
