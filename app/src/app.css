@@ -878,3 +878,5 @@ fieldset.fs{min-width:0}
 .pg-gap{padding:0 2px;color:var(--faint)}
 .pager .ibtn:disabled{opacity:.35;cursor:default}
 @media (max-width:640px){.pg-info{margin-left:0;order:3;width:100%}}
+/* tab Persetujuan: angka > 0 = masih ada yang belum diproses */
+.tabs .c.due{background:var(--berry);color:var(--surface);font-weight:700}
