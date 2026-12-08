@@ -1268,7 +1268,7 @@ function vLaporan(q) {
 }
 
 /* ===== PENGATURAN: template pesan akun ===== */
-const AKUN_CONTOH = () => ({ nama: me().nama.split(' ')[0], email: me().email, link: situsHCS() + '?aktivasi=1#…', situs: situsHCS() });
+const AKUN_CONTOH = k => ({ nama: me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: hariTgl(addDays(TODAY, 7)) });
 function vAkunTpl() {
   return `<p class="muted" style="margin:0 0 16px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat.</p>
   <form data-form="akuntpl" data-live="akuntpl" novalidate>${Object.keys(AKUN_TPL).map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k];
@@ -1283,13 +1283,13 @@ function vAkunTpl() {
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>`;
 }
 function liveAkunTpl(f) {
-  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH()); });
+  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH(k)); });
 }
 
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan akun</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'pesan') body = vAkunTpl();

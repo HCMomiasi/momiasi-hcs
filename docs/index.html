@@ -1229,7 +1229,13 @@ const AKUN_TPL = {
     wa: 'Halo {nama},\n\nHCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
   disetujui: { judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
     subjek: 'Akun Momiasi HCS Anda sudah aktif',
-    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' }
+    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' },
+  a360_kirim: { judul: 'Assessment 360° · kirim ke penilai', ket: 'Muncul setelah Admin mengirim assessment 360°, satu pesan per penilai. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+    subjek: 'Assessment 360° untuk {dinilai}',
+    wa: 'Halo {nama},\n\nKamu diminta mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' },
+  a360_ingat: { judul: 'Assessment 360° · pengingat', ket: 'Dari tombol Ingatkan di laporan 360°, hanya untuk penilai yang belum mengisi. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+    subjek: 'Pengingat: Assessment 360° untuk {dinilai}',
+    wa: 'Halo {nama},\n\nPengingat: kamu belum mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' }
 };
 const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
 const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';
@@ -2735,7 +2741,7 @@ function vLaporan(q) {
 }
 
 /* ===== PENGATURAN: template pesan akun ===== */
-const AKUN_CONTOH = () => ({ nama: me().nama.split(' ')[0], email: me().email, link: situsHCS() + '?aktivasi=1#…', situs: situsHCS() });
+const AKUN_CONTOH = k => ({ nama: me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: hariTgl(addDays(TODAY, 7)) });
 function vAkunTpl() {
   return `<p class="muted" style="margin:0 0 16px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat.</p>
   <form data-form="akuntpl" data-live="akuntpl" novalidate>${Object.keys(AKUN_TPL).map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k];
@@ -2750,13 +2756,13 @@ function vAkunTpl() {
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>`;
 }
 function liveAkunTpl(f) {
-  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH()); });
+  Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH(k)); });
 }
 
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan akun</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'pesan') body = vAkunTpl();
@@ -4763,7 +4769,7 @@ function vA360(q) {
   if (!isHCGA()) return noAccess();
   const rows = S.a360.slice().sort((a, b) => b.at - a.at);
   const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && x.u.akun !== 'nonaktif').sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
-  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
   ${perlu.length ? card('Perlu dikirim', `<div class="list">${perlu.slice(0, 8).map(({ r, u }) => row({ href: `#/asm360/baru?u=${u.id}`, title: esc(u.nama), sub: `${r.jenis === 'probation' ? 'Probation' : 'PKWT'} berakhir ${fd(r.akhir)} · ${esc(u.dept)}`, right: `<a class="btn sm" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` })).join('')}</div>`, '', 'review probation & kontrak yang sedang berjalan') : ''}
   ${card('Assessment', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(s => { const h = a360Hasil(s);
     return `<tr class="click" data-href="#/asm360/${s.id}"><td>${userCell(s.userId)}</td><td class="r num">${h.n}/${h.tot}</td><td class="hide-sm">${fd(s.batas)}</td><td class="r num">${h.avg != null ? `<b>${f1(h.avg)}</b> / 10` : '–'}</td><td>${a360Pill(s, h)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada assessment 360°.'))}`;
@@ -4836,11 +4842,12 @@ function vA360Isi(id) {
   </div></form>`;
 }
 function a360Pesan(j, ingat) {
-  const p = user(j.uid), t = user(j.target), K = A360_KAT[j.kat];
+  const p = user(j.uid), t0 = user(j.target), K = A360_KAT[j.kat];
   const peran = { lead: 'atasan (Lead)', colleague: 'rekan kerja (Colleagues)', superior: 'anggota tim (Superior)' }[j.kat];
-  const link = `${situsHCS()}#/isi360/${j.id}`;
-  const text = `Halo ${p.nama.split(' ')[0]},\n\n${ingat ? 'Pengingat: kamu belum mengisi' : 'Kamu diminta mengisi'} *Assessment 360°* untuk *${t.nama}* (${t.jabatan || t.dept}) sebagai ${peran}. Ada ${K.qs.length} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *${hariTgl(j.batas)}* lewat HCS:\n${link}\n\nTerima kasih!\nHCGA Momiasi`;
-  return { ke: `${p.nama} · ${K.l}`, hp: p.hp || '', email: p.email || '', subjek: `${ingat ? 'Pengingat: ' : ''}Assessment 360° untuk ${t.nama}`, text, ref: `a3:${j.sesiId}:${j.id}` };
+  const t = akunTpl(ingat ? 'a360_ingat' : 'a360_kirim');
+  const v = { nama: p.nama.split(' ')[0], dinilai: t0.nama, posisi: t0.jabatan || t0.dept, peran, jumlah: K.qs.length, batas: hariTgl(j.batas), link: `${situsHCS()}#/isi360/${j.id}` };
+  const text = fillTpl(t.wa, v);
+  return { ke: `${p.nama} · ${K.l}`, hp: p.hp || '', email: p.email || '', subjek: fillTpl(t.subjek, v), text, ref: `a3:${j.sesiId}:${j.id}` };
 }
 function a360Kirim(s, ingat) {
   const rows = a360Jwb(s).filter(j => !j.s).map(j => a360Pesan(j, ingat)), kosong = rows.filter(r => !r.hp).length;
@@ -6029,9 +6036,10 @@ Object.assign(FORMS, {
     Object.keys(AKUN_TPL).forEach(k => { const s = (fd.get(k + '_subjek') || '').trim(), w = (fd.get(k + '_wa') || '').trim();
       if (!s || !w) err.push(`${AKUN_TPL[k].judul}: subjek dan isi pesan wajib diisi.`);
       if (k === 'undangan' && !w.includes('{link}')) err.push('Undangan akun baru harus memuat {link}, supaya karyawan bisa membuat password.');
+      if (/^a360/.test(k) && !w.includes('{link}')) err.push(`${AKUN_TPL[k].judul}: harus memuat {link}, supaya penilai bisa membuka form.`);
       if (s !== AKUN_TPL[k].subjek || w !== AKUN_TPL[k].wa) baru[k] = { subjek: s, wa: w }; });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    S.akunTpl = baru; rerender(); toast('Template pesan akun disimpan');
+    S.akunTpl = baru; rerender(); toast('Template pesan disimpan');
   }
 });
 Object.assign(ACT, {

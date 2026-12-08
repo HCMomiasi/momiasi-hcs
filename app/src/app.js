@@ -684,9 +684,10 @@ Object.assign(FORMS, {
     Object.keys(AKUN_TPL).forEach(k => { const s = (fd.get(k + '_subjek') || '').trim(), w = (fd.get(k + '_wa') || '').trim();
       if (!s || !w) err.push(`${AKUN_TPL[k].judul}: subjek dan isi pesan wajib diisi.`);
       if (k === 'undangan' && !w.includes('{link}')) err.push('Undangan akun baru harus memuat {link}, supaya karyawan bisa membuat password.');
+      if (/^a360/.test(k) && !w.includes('{link}')) err.push(`${AKUN_TPL[k].judul}: harus memuat {link}, supaya penilai bisa membuka form.`);
       if (s !== AKUN_TPL[k].subjek || w !== AKUN_TPL[k].wa) baru[k] = { subjek: s, wa: w }; });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    S.akunTpl = baru; rerender(); toast('Template pesan akun disimpan');
+    S.akunTpl = baru; rerender(); toast('Template pesan disimpan');
   }
 });
 Object.assign(ACT, {

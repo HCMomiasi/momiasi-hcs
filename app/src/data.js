@@ -261,7 +261,13 @@ const AKUN_TPL = {
     wa: 'Halo {nama},\n\nHCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
   disetujui: { judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
     subjek: 'Akun Momiasi HCS Anda sudah aktif',
-    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' }
+    wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' },
+  a360_kirim: { judul: 'Assessment 360° · kirim ke penilai', ket: 'Muncul setelah Admin mengirim assessment 360°, satu pesan per penilai. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+    subjek: 'Assessment 360° untuk {dinilai}',
+    wa: 'Halo {nama},\n\nKamu diminta mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' },
+  a360_ingat: { judul: 'Assessment 360° · pengingat', ket: 'Dari tombol Ingatkan di laporan 360°, hanya untuk penilai yang belum mengisi. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+    subjek: 'Pengingat: Assessment 360° untuk {dinilai}',
+    wa: 'Halo {nama},\n\nPengingat: kamu belum mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' }
 };
 const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
 const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';

@@ -50,7 +50,7 @@ function vA360(q) {
   if (!isHCGA()) return noAccess();
   const rows = S.a360.slice().sort((a, b) => b.at - a.at);
   const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && x.u.akun !== 'nonaktif').sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
-  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
   ${perlu.length ? card('Perlu dikirim', `<div class="list">${perlu.slice(0, 8).map(({ r, u }) => row({ href: `#/asm360/baru?u=${u.id}`, title: esc(u.nama), sub: `${r.jenis === 'probation' ? 'Probation' : 'PKWT'} berakhir ${fd(r.akhir)} · ${esc(u.dept)}`, right: `<a class="btn sm" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` })).join('')}</div>`, '', 'review probation & kontrak yang sedang berjalan') : ''}
   ${card('Assessment', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(s => { const h = a360Hasil(s);
     return `<tr class="click" data-href="#/asm360/${s.id}"><td>${userCell(s.userId)}</td><td class="r num">${h.n}/${h.tot}</td><td class="hide-sm">${fd(s.batas)}</td><td class="r num">${h.avg != null ? `<b>${f1(h.avg)}</b> / 10` : '–'}</td><td>${a360Pill(s, h)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada assessment 360°.'))}`;
@@ -123,11 +123,12 @@ function vA360Isi(id) {
   </div></form>`;
 }
 function a360Pesan(j, ingat) {
-  const p = user(j.uid), t = user(j.target), K = A360_KAT[j.kat];
+  const p = user(j.uid), t0 = user(j.target), K = A360_KAT[j.kat];
   const peran = { lead: 'atasan (Lead)', colleague: 'rekan kerja (Colleagues)', superior: 'anggota tim (Superior)' }[j.kat];
-  const link = `${situsHCS()}#/isi360/${j.id}`;
-  const text = `Halo ${p.nama.split(' ')[0]},\n\n${ingat ? 'Pengingat: kamu belum mengisi' : 'Kamu diminta mengisi'} *Assessment 360°* untuk *${t.nama}* (${t.jabatan || t.dept}) sebagai ${peran}. Ada ${K.qs.length} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *${hariTgl(j.batas)}* lewat HCS:\n${link}\n\nTerima kasih!\nHCGA Momiasi`;
-  return { ke: `${p.nama} · ${K.l}`, hp: p.hp || '', email: p.email || '', subjek: `${ingat ? 'Pengingat: ' : ''}Assessment 360° untuk ${t.nama}`, text, ref: `a3:${j.sesiId}:${j.id}` };
+  const t = akunTpl(ingat ? 'a360_ingat' : 'a360_kirim');
+  const v = { nama: p.nama.split(' ')[0], dinilai: t0.nama, posisi: t0.jabatan || t0.dept, peran, jumlah: K.qs.length, batas: hariTgl(j.batas), link: `${situsHCS()}#/isi360/${j.id}` };
+  const text = fillTpl(t.wa, v);
+  return { ke: `${p.nama} · ${K.l}`, hp: p.hp || '', email: p.email || '', subjek: fillTpl(t.subjek, v), text, ref: `a3:${j.sesiId}:${j.id}` };
 }
 function a360Kirim(s, ingat) {
   const rows = a360Jwb(s).filter(j => !j.s).map(j => a360Pesan(j, ingat)), kosong = rows.filter(r => !r.hp).length;
