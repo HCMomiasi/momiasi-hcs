@@ -374,6 +374,22 @@ const ACT = {
     }, true);
   },
   'room-checkin': d => { const b = B(d.id); b.checkinAt = Date.now(); addLog(b, 'Check-in'); rerender(); toast(`Check-in berhasil · ${room(b.roomId).nama}`); },
+  'room-end': d => {
+    const b = B(d.id), baru = fromMin(Math.max(nowMin(), toMin(b.mulai) + 1));
+    modal('Selesaikan meeting sekarang?', `<p style="margin:0">${esc(b.judul)} · ${room(b.roomId).nama}. Jam selesai diubah dari ${jam(b.selesai)} menjadi ${jam(baru)} dan ruangan langsung bisa dipesan orang lain.</p>`, 'Selesaikan', () => {
+      const lama = b.selesai; b.selesai = baru; addLog(b, 'Menyelesaikan meeting lebih awal', `${jam(lama)} → ${jam(baru)}`);
+      if (b.userId !== me().id) notify(b.userId, `Meeting "${b.judul}" di ${room(b.roomId).nama} ditandai selesai ${jam(baru)} oleh HCGA`, `#/ruang/${b.id}`);
+      rerender(); toast('Meeting selesai, ruangan dilepas');
+    });
+  },
+  'room-ext': d => {
+    const b = B(d.id), lama = b.selesai, baru = fromMin(toMin(lama) + (+d.m));
+    const c = roomConflicts(b.roomId, b.tanggal, b.mulai, baru, b.id);
+    if (c.length) return toast(`Tidak bisa diperpanjang: bentrok dengan "${c[0].judul}" mulai ${jam(c[0].mulai)}`);
+    b.selesai = baru; addLog(b, `Memperpanjang meeting ${d.m} menit`, `${jam(lama)} → ${jam(baru)}`);
+    if (b.userId !== me().id) notify(b.userId, `Meeting "${b.judul}" di ${room(b.roomId).nama} diperpanjang sampai ${jam(baru)} oleh HCGA`, `#/ruang/${b.id}`);
+    rerender(); toast(`Diperpanjang sampai ${jam(baru)}`);
+  },
   'room-cancel': d => { const b = B(d.id); modal('Batalkan booking ruang?', '<p style="margin:0">Slot akan dilepas untuk orang lain.</p>', 'Batalkan', () => { b.status = 'dibatalkan'; addLog(b, 'Membatalkan'); rerender(); toast('Booking dibatalkan'); }, true); },
 
   'deleg-clear': () => { S.delegasi = null; rerender(); toast('Delegasi dihapus'); },

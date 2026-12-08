@@ -1125,6 +1125,13 @@ function gcalUrl(b) {
   const r = room(b.roomId), f = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(b.judul)}&dates=${f(b.tanggal, b.mulai)}/${f(b.tanggal, b.selesai)}&ctz=Asia/Jakarta&location=${encodeURIComponent(r.nama + ' · Kantor Momiasi')}`;
 }
+/* perpanjang meeting: tombol +15/+30/+60 menit, yang menabrak booking berikutnya dinonaktifkan */
+function roomWaktu(b) {
+  const next = S.roomb.filter(x => x.id !== b.id && x.roomId === b.roomId && x.tanggal === b.tanggal && ['menunggu_hcga', 'disetujui'].includes(x.status) && toMin(x.mulai) >= toMin(b.selesai)).sort((x, y) => x.mulai.localeCompare(y.mulai))[0];
+  const batas = next ? toMin(next.mulai) : 23 * 60 + 59;
+  const ext = [15, 30, 60].map(x => { const ok = toMin(b.selesai) + x <= batas; return `<button class="btn" data-act="room-ext" data-id="${b.id}" data-m="${x}"${ok ? '' : ` disabled title="Bentrok dengan booking berikutnya"`}>+${x} mnt</button>`; }).join('');
+  return { ext, info: next ? `Ruangan kosong sampai ${jam(next.mulai)}, lalu dipakai "${esc(next.judul)}"` : 'Tidak ada booking lain setelahnya hari itu' };
+}
 function vRuangDetail(id) {
   const b = S.roomb.find(x => x.id === id);
   if (!b) return notFound();
@@ -1135,8 +1142,11 @@ function vRuangDetail(id) {
     act = `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>${c.length ? `Perhatian: bentrok dengan "${esc(c[0].judul)}".` : 'Slot tersedia.'}${b.konsumsi.jenis !== 'none' ? ` Termasuk konsumsi: ${konsTeks(b.konsumsi).toLowerCase()}.` : ''}</p></div><div class="btns"><button class="btn danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></div>`;
   } else if (isHCGA() && b.status === 'disetujui' && b.konsumsi?.status === 'menunggu') {
     act = `<div class="act amber"><div><b>Konsumsi meeting menunggu persetujuan</b><p>${konsTeks(b.konsumsi)} untuk ${b.peserta} peserta${b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}. Ruangannya sudah terpesan.</p></div><div class="btns"><button class="btn danger" data-act="rk-tolak" data-id="${b.id}">Tolak konsumsi</button><button class="btn primary" data-act="rk-ok" data-id="${b.id}">Setujui konsumsi</button></div></div>`;
+  } else if (st === 'berlangsung' && (b.userId === m.id || isHCGA())) {
+    const w = roomWaktu(b);
+    act = `<div class="act"><div><b>Meeting berlangsung · selesai ${jam(b.selesai)}</b><p>${w.info}. Selesaikan lebih awal supaya ruangan bisa dipakai orang lain, atau perpanjang bila butuh tambahan waktu.</p></div><div class="btns">${w.ext}<button class="btn" data-act="room-end" data-id="${b.id}">Selesai sekarang</button></div></div>`;
   } else if (b.userId === m.id && ['menunggu_hcga', 'disetujui'].includes(st)) {
-    act = `<div class="act"><div><b>${st === 'disetujui' ? 'Booking disetujui' : 'Menunggu persetujuan HCGA'}</b><p>${st === 'disetujui' ? 'Ruangan sudah terkonfirmasi untuk Anda. Batalkan bila tidak jadi dipakai supaya bisa dipesan orang lain.' : 'Slot ini sudah ditahan untuk Anda sampai ada keputusan.'}</p></div><div class="btns">${st === 'disetujui' ? `<a class="btn" href="${gcalUrl(b)}" target="_blank" rel="noopener">${ic('cal')} Tambah ke Google Calendar</a>` : ''}<button class="btn danger" data-act="room-cancel" data-id="${b.id}">Batalkan</button></div></div>`;
+    act = `<div class="act"><div><b>${st === 'disetujui' ? 'Booking disetujui' : 'Menunggu persetujuan HCGA'}</b><p>${st === 'disetujui' ? `Ruangan sudah terkonfirmasi untuk Anda. Batalkan bila tidak jadi dipakai supaya bisa dipesan orang lain. ${roomWaktu(b).info}.` : 'Slot ini sudah ditahan untuk Anda sampai ada keputusan.'}</p></div><div class="btns">${st === 'disetujui' ? `${roomWaktu(b).ext}<a class="btn" href="${gcalUrl(b)}" target="_blank" rel="noopener">${ic('cal')} Tambah ke Google Calendar</a>` : ''}<button class="btn danger" data-act="room-cancel" data-id="${b.id}">Batalkan</button></div></div>`;
   }
   return `<a class="back" href="#/ruang?v=kalender&d=${b.tanggal}">${ic('left')} Ruang meeting</a>
   <div class="page-head"><div><div class="eyebrow num">${b.no}</div><h1>${esc(b.judul)}</h1><p class="muted">${r.nama} · ${fd(b.tanggal)} · ${jam(b.mulai)}–${jam(b.selesai)}</p></div>${pill(st)}</div>
