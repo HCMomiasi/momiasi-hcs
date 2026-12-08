@@ -277,6 +277,7 @@ function markSent(ref, ch) {
   const [k, a, b] = ref.split(':');
   if (k === 'k') krMarkSent(a, b, ch);
   if (k === 'i') { const c = CD(a), i = c && c.invites.find(x => x.id === b); if (i) { i[ch + 'At'] = Date.now(); addLog(c, `Mengirim undangan ${JENIS_INV[i.jenis]} via ${ch === 'wa' ? 'WhatsApp' : 'email'}`); } }
+  if (k === 'a3') a360Tandai(a, b, ch);
   if (k === 'o') { const c = CD(a); if (c && c.offer) { c.offer[ch + 'At'] = Date.now(); addLog(c, `Mengirim offering via ${ch === 'wa' ? 'WhatsApp' : 'email'}`); } }
   if (k === 'm') { const c = CD(a); if (c) addLog(c, `Mengirim pesan via ${ch === 'wa' ? 'WhatsApp' : 'email'}`, b || ''); }
   save();

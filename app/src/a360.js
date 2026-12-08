@@ -98,11 +98,11 @@ function vA360Report(id) {
   const kom = (t, a) => card(t, a.length ? `<div class="card-b"><ul class="a3kom">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : empty('Belum ada.'), '', 'tanpa nama · urut abjad');
   return `<a class="back" href="#/asm360">${ic('left')} Assessment 360°</a>
   <div class="page-head"><div><div class="eyebrow">Laporan assessment 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan || '')} · ${esc(u.dept)} · dikirim ${fds(new Date(s.at).toISOString().slice(0, 10))} · batas ${fd(s.batas)} ${a360Pill(s, h)}</p></div>
-    <div class="btns">${reviewFor(u) ? `<a class="btn" href="#/review/${u.id}">Review kontrak</a>` : ''}<button class="btn" data-act="a3-batas" data-id="${s.id}">Ubah batas</button>${belum.length ? `<button class="btn primary" data-act="a3-ingat" data-id="${s.id}">Ingatkan ${belum.length} penilai</button>` : ''}</div></div>
+    <div class="btns">${reviewFor(u) ? `<a class="btn" href="#/review/${u.id}">Review kontrak</a>` : ''}<button class="btn" data-act="a3-batas" data-id="${s.id}">Ubah batas</button>${belum.length ? (Object.keys(s.kirim || {}).length ? `<button class="btn primary" data-act="a3-ingat" data-id="${s.id}">${ic('chat')} Ingatkan ${belum.length} penilai</button>` : `<button class="btn primary" data-act="a3-kirim" data-id="${s.id}">${ic('chat')} Kirim via WA / email</button>`) : ''}</div></div>
   ${a360Ringkas(s, h)}
   <div class="cols"><div>${kom('Kekuatan', h.kuat)}</div><div>${kom('Masukan evaluasi', h.masukan)}</div></div>
   ${A360_URUT.map(katCard).join('')}
-  ${card('Status pengisian', `<div class="list">${A360_URUT.flatMap(k => h.js.filter(j => j.kat === k).map(j => `<div class="row" style="cursor:default"><span class="rm"><span class="rt">${esc(user(j.uid).nama)}</span><span class="rs">${A360_KAT[k].l}</span></span><span class="rr">${j.s ? '<span class="pill teal">Sudah mengisi</span>' : '<span class="pill amber">Belum mengisi</span>'}</span></div>`)).join('')}</div>`, '', 'nilai per orang tidak ditampilkan')}`;
+  ${card('Status pengisian', `<div class="list">${A360_URUT.flatMap(k => h.js.filter(j => j.kat === k).map(j => `<div class="row" style="cursor:default"><span class="rm"><span class="rt">${esc(user(j.uid).nama)}</span><span class="rs">${A360_KAT[k].l}</span></span><span class="rr">${j.s ? '<span class="pill teal">Sudah mengisi</span>' : `${chanTags((s.kirim || {})[j.id] || {})}<span class="pill amber">Belum mengisi</span>`}</span></div>`)).join('')}</div>`, '', 'nilai per orang tidak ditampilkan')}`;
 }
 
 /* ---------- form penilai ---------- */
@@ -122,6 +122,23 @@ function vA360Isi(id) {
     ${j.s ? `<div class="alert info">Anda sudah mengisi penilaian ini pada ${fdt(j.at)}. Terima kasih.</div>` : `<div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-tugas">Nanti</a><button class="btn primary">Kirim penilaian</button></div>`}
   </div></form>`;
 }
+function a360Pesan(j, ingat) {
+  const p = user(j.uid), t = user(j.target), K = A360_KAT[j.kat];
+  const peran = { lead: 'atasan (Lead)', colleague: 'rekan kerja (Colleagues)', superior: 'anggota tim (Superior)' }[j.kat];
+  const link = `${situsHCS()}#/isi360/${j.id}`;
+  const text = `Halo ${p.nama.split(' ')[0]},\n\n${ingat ? 'Pengingat: kamu belum mengisi' : 'Kamu diminta mengisi'} *Assessment 360°* untuk *${t.nama}* (${t.jabatan || t.dept}) sebagai ${peran}. Ada ${K.qs.length} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *${hariTgl(j.batas)}* lewat HCS:\n${link}\n\nTerima kasih!\nHCGA Momiasi`;
+  return { ke: `${p.nama} · ${K.l}`, hp: p.hp || '', email: p.email || '', subjek: `${ingat ? 'Pengingat: ' : ''}Assessment 360° untuk ${t.nama}`, text, ref: `a3:${j.sesiId}:${j.id}` };
+}
+function a360Kirim(s, ingat) {
+  const rows = a360Jwb(s).filter(j => !j.s).map(j => a360Pesan(j, ingat)), kosong = rows.filter(r => !r.hp).length;
+  if (!rows.length) return toast('Semua penilai sudah mengisi');
+  sendModal(`${ingat ? 'Ingatkan penilai' : 'Kirim ke penilai'} · ${user(s.userId).nama}`, rows, null, kosong ? `${kosong} penilai belum punya nomor WhatsApp di Data karyawan; kirim lewat email.` : '');
+}
+function a360Tandai(sid, jid, ch) {
+  const s = AS(sid), j = S.a360j.find(x => x.id === jid); if (!s || !j) return;
+  ((s.kirim = s.kirim || {})[jid] = s.kirim[jid] || {})[ch + 'At'] = Date.now();
+  addLog(s, `Mengirim pesan 360° via ${ch === 'wa' ? 'WhatsApp' : 'email'}`, user(j.uid).nama);
+}
 function a360Tasks() {
   const m = me();
   return S.a360j.filter(j => j.uid === m.id && !j.s).map(j => ({ title: `Assessment 360° · ${user(j.target).nama}`, sub: `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · batas ${fd(j.batas)}${j.batas < TODAY ? ' (lewat)' : ''}`, href: `#/isi360/${j.id}`, btn: 'Isi penilaian' }));
@@ -132,7 +149,8 @@ const A360_ACT = {
   'a3-del': (d, el) => el.closest('.a3row').remove(),
   'a3-ingat': d => { const s = AS(d.id), b = a360Jwb(s).filter(j => !j.s);
     b.forEach(j => notify(j.uid, `Pengingat: assessment 360° untuk ${user(s.userId).nama}, batas ${fd(j.batas)}`, `#/isi360/${j.id}`));
-    addLog(s, 'Mengingatkan penilai', `${b.length} orang`); save(); rerender(); toast(`Pengingat terkirim ke ${b.length} penilai`); },
+    addLog(s, 'Mengingatkan penilai', `${b.length} orang`); save(); rerender(); a360Kirim(s, true); },
+  'a3-kirim': d => a360Kirim(AS(d.id), false),
   'a3-batas': d => { const s = AS(d.id);
     modal('Ubah batas pengisian', `<div class="f"><label>Batas baru</label><input type="date" name="batas" value="${s.batas}" min="${TODAY}"></div>`, 'Simpan', F => {
       const b = F.get('batas'); if (!b) { toast('Pilih tanggal'); return false; }
@@ -156,7 +174,7 @@ const A360_FORMS = {
     pn.forEach(x => { const j = { id: 'aj' + uid(), sesiId: s.id, uid: x.uid, kat: x.kat, target: userId, batas, s: null, kuat: '', masukan: '', at: null };
       S.a360j.push(j); notify(x.uid, `Tugas baru: assessment 360° untuk ${user(userId).nama} (batas ${fd(batas)})`, `#/isi360/${j.id}`); });
     if (rv && rv.status === 'berjalan') addLog(rv, 'Assessment 360° dikirim', `${pn.length} penilai`);
-    save(); go(`#/asm360/${s.id}`); toast(`Terkirim ke ${pn.length} penilai`);
+    save(); go(`#/asm360/${s.id}`); toast(`Tugas masuk ke ${pn.length} penilai di HCS`); a360Kirim(s, false);
   },
   a360isi: (fd, f) => {
     const j = S.a360j.find(x => x.id === f.dataset.id), K = A360_KAT[j.kat], s = K.qs.map((_, i) => +fd.get('s' + i) || null);
