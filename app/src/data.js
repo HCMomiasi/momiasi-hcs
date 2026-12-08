@@ -209,7 +209,7 @@ function seed() {
   ];
 
   return {
-    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...taSeed(d, now, L),
+    v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...a360Seed(now, 864e5), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
@@ -244,6 +244,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
 if (!S || S.v !== 12) S = seed();
 if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
+if (S && !S.a360) Object.assign(S, a360Seed(Date.now(), 864e5));   // data contoh lama tanpa modul 360°
 if (S && !S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 

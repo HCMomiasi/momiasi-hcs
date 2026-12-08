@@ -887,3 +887,8 @@ fieldset.fs{min-width:0}
 .psub{margin:0;padding:14px 16px 6px;font-size:13.5px;font-weight:600}
 .psub .muted{font-weight:400}
 .tw + .psub{border-top:1px solid var(--line);margin-top:4px}
+/* assessment 360° karyawan */
+.a3row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.a3row select{flex:1;min-width:0}
+.a3hint{margin:-4px 0 10px;font-size:12.5px}
+.a3kom{margin:0;padding-left:18px;display:grid;gap:8px;font-size:13.5px;line-height:1.5}

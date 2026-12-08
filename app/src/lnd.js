@@ -132,6 +132,8 @@ function vLndTugas() {
   let h = `<div class="page-head"><div><h1>Tugas saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
+  const at = a360Tasks();
+  if (at.length) { any = true; h += card('Assessment 360°', `<div class="list">${at.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
   const tt = taTasks();
   if (tt.length) { any = true; h += card('Talent Acquisition', `<div class="list">${tt.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', `${tt.length} tugas`); }
   if (x.onb) {
