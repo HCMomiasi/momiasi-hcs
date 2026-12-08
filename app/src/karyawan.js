@@ -113,7 +113,7 @@ function krCheck(v) {
   return '';
 }
 /* review yang sedang berjalan mengikuti tanggal kontrak terbaru */
-function krReviewSync(k) { const u = krUser(k), r = u && reviewFor(u), e = contractEnd(k); if (r && e && !r.keputusan && r.jenis === (k.statusKontrak === 'Probation' ? 'probation' : 'pkwt') && r.akhir !== e) { r.akhir = e; addLog(r, 'Tanggal akhir disesuaikan', fdy(e)); } }
+function krReviewSync(k) { const u = krUser(k), r = u && reviewFor(u), e = contractEnd(k), j = k.statusKontrak === 'Probation' ? 'probation' : k.statusKontrak === 'PKWT' ? 'pkwt' : null; if (!r || !e || !j || r.keputusan) return; if (r.jenis !== j) { r.jenis = j; addLog(r, 'Jenis review diubah', j === 'probation' ? 'Probation' : 'PKWT'); } if (r.akhir !== e) { r.akhir = e; addLog(r, 'Tanggal akhir disesuaikan', fdy(e)); } }
 function krSave(k, v, idn) {
   const u = krUser(k);
   if (u) {

@@ -94,7 +94,7 @@ function syncOnb(o) { if (o.status === 'berjalan' && o.post && o.tasks.every(k =
 function lndSyncAll() { S.trainings.forEach(syncTraining); S.onb.forEach(syncOnb); }
 
 function stepLine(steps) {
-  return `<ol class="sline">${steps.map(s => `<li class="${s.done ? 'done' : s.skip ? 'skip' : s.pend ? 'pend' : s.opt ? 'opt' : ''}" data-tip="${esc(s.l)}: ${s.done ? 'selesai' : s.skip ? 'terlewat' : s.pend ? 'menunggu acc HC' : s.opt ? 'opsional' : 'belum'}"><i></i><span>${s.l}</span></li>`).join('')}</ol>`;
+  return `<ol class="sline">${steps.map(s => `<li class="${s.done ? 'done' : s.skip ? 'skip' : s.pend ? 'pend' : s.opt ? 'opt' : ''}" data-tip="${esc(s.l)}: ${s.done ? 'selesai' : s.skip ? (s.skipL || 'terlewat') : s.pend ? 'menunggu acc HC' : s.opt ? 'opsional' : 'belum'}"><i></i><span>${s.l}</span></li>`).join('')}</ol>`;
 }
 function onbSteps(o) {
   const done = o.tasks.filter(k => k.status === 'selesai').length;
