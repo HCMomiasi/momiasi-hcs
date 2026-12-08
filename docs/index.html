@@ -4750,11 +4750,10 @@ const addBulan = (s, n) => { const d = new Date(s + 'T00:00'), t = d.getDate(); 
 const kepPeriode = kp => kp.mulai || kp.akhirBaru ? ` · ${kp.status ? kp.status + ' ' : ''}${kp.mulai ? fd(kp.mulai) : ''}${kp.akhirBaru ? ' – ' + fd(kp.akhirBaru) : kp.mulai ? ' (tanpa batas waktu)' : ''}` : kp.durasi ? ` · ${kp.durasi} bulan` : '';
 function keputusanModal(u, r, title, info, tanpaPR) {
   const k = krEnsure(u), prob = r.jenis === 'probation', mulai0 = addDays(r.akhir, 1);
-  const durOpt = (n, sel) => `<select name="dur">${n.map(x => `<option value="${x}" ${x === sel ? 'selected' : ''}>${x} bulan</option>`).join('')}<option value="">Atur manual</option></select>`;
   modal(title, `<div class="f"><label>Keputusan</label><select name="h">${opts(prob ? ['Lulus probation', 'Perpanjang probation', 'Tidak lulus'] : ['Perpanjang kontrak', 'Diangkat karyawan tetap (PKWTT)', 'Tidak diperpanjang'])}</select></div>
     <div class="f" data-kp="lanjut"><label>Status setelah probation</label><select name="lanjut">${opts(['PKWT', 'PKWTT'])}</select></div>
     <div class="fgrid">
-      <div class="f" data-kp="dur"><label>Durasi</label><span data-kp="durk">${durOpt([3, 6, 12, 24], 12)}</span></div>
+      <div class="f" data-kp="dur"><label>Durasi (bulan)</label><input type="number" name="dur" min="1" max="120" step="1" inputmode="numeric"></div>
       <div class="f" data-kp="mulai"><label>Kontrak mulai</label><input type="date" name="mulai" value="${mulai0}"></div>
       <div class="f" data-kp="akhir"><label data-kp="akhirL">Kontrak berakhir</label><input type="date" name="akhir"></div>
     </div>
@@ -4764,7 +4763,7 @@ function keputusanModal(u, r, title, info, tanpaPR) {
     if (tanpaPR && !note) { toast('Alasan wajib diisi'); return false; }
     if (mode.mulai && !m) { toast('Isi tanggal mulai'); return false; }
     if (mode.akhir && (!e || e <= (mode.mulai ? m : r.akhir))) { toast(mode.mulai ? 'Tanggal berakhir harus setelah tanggal mulai' : 'Tanggal berakhir probation harus setelah ' + fd(r.akhir)); return false; }
-    const dur = mode.akhir ? Math.max(1, Math.round(daysBetween(mode.mulai ? m : r.akhir, e) / 30.4)) : 0;
+    const dur = mode.akhir ? (+fm.get('dur') || Math.max(1, Math.round(daysBetween(mode.mulai ? m : r.akhir, e) / 30.4))) : 0;
     r.keputusan = { hasil: h, durasi: dur, catatan: note, at: Date.now(), by: me().id, ...(mode.mulai ? { mulai: m } : {}), ...(mode.akhir ? { akhirBaru: e } : {}), ...(h === 'Lulus probation' ? { status: lanjut } : {}) };
     r.status = 'selesai'; if (tanpaPR) r.tanpaPR = true;
     addLog(r, tanpaPR ? 'Menutup tanpa Performance Review' : 'Menetapkan keputusan', h + kepPeriode(r.keputusan) + (tanpaPR ? ' · ' + note : ''));
@@ -4781,15 +4780,15 @@ function keputusanModal(u, r, title, info, tanpaPR) {
     q('lanjut').hidden = f.h.value !== 'Lulus probation';
     q('dur').hidden = !mode.akhir; q('mulai').hidden = !mode.mulai; q('akhir').hidden = !mode.akhir;
     q('akhirL').textContent = mode.mulai ? 'Kontrak berakhir' : 'Probation berakhir';
-    if (src === 'h' || src === 'init') q('durk').innerHTML = durOpt(mode.mulai ? [3, 6, 12, 24] : [1, 2, 3], mode.mulai ? 12 : 3);
-    const n = +f.dur.value, base = mode.mulai ? f.mulai.value : addDays(r.akhir, 1);
-    if (mode.akhir && n && base && src !== 'akhir') f.akhir.value = addBulan(base, n);
-    if (src === 'akhir') f.dur.value = '';
+    if (src === 'h' || src === 'init') f.dur.value = mode.mulai ? 12 : 3;
+    const base = mode.mulai ? f.mulai.value : addDays(r.akhir, 1), n = Math.round(+f.dur.value);
+    if (mode.akhir && base && src !== 'akhir' && n > 0) f.akhir.value = addBulan(base, n);
+    if (src === 'akhir' && base && f.akhir.value > base) f.dur.value = Math.max(1, Math.round(daysBetween(base, addDays(f.akhir.value, 1)) / 30.4));
     const none = q('none'); none.hidden = mode.akhir || mode.mulai;
     none.textContent = /Tidak/.test(f.h.value) ? `Status kontrak menjadi Berakhir. Hari kerja terakhir ${fd(r.akhir)}.` : '';
   };
   f.addEventListener('change', e => sync(e.target.name === 'h' || e.target.name === 'lanjut' ? 'h' : e.target.name));
-  f.addEventListener('input', e => { if (e.target.type === 'date') sync(e.target.name); });
+  f.addEventListener('input', e => { if (e.target.type === 'date' || e.target.name === 'dur') sync(e.target.name); });
   sync('init');
 }
 const kpMode = (h, lanjut) => ({ mulai: h === 'Perpanjang kontrak' || /PKWTT/.test(h) || h === 'Lulus probation', akhir: h === 'Perpanjang kontrak' || h === 'Perpanjang probation' || (h === 'Lulus probation' && lanjut === 'PKWT') });
