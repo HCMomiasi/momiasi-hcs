@@ -412,7 +412,7 @@ function vReview(uidv) {
       return step('3. Assessment 360° (Lead, Colleagues, Superior)', 'a360', h3 && h3.selesai, !hc ? 'Dikelola Admin GA. Hasilnya anonim dan masuk ke dokumen Performance Review.' : h3 ? `${h3.n} dari ${h3.tot} penilai mengisi · batas ${fd(s3.batas)}${h3.avg != null ? ` · rata-rata <b>${f1(h3.avg)}</b> / 10 (${a360Singkat(h3)})` : ''} · <a class="link" href="#/asm360/${s3.id}">lihat laporan</a>` : 'Admin GA mengirim form ke atasan (Lead), rekan (Colleagues) & bawahan (Superior). Hasil anonim otomatis masuk ke sini.', hc && !s3 ? `<a class="btn sm ${r && (r.ecr || r.pfb) ? 'primary' : ''}" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` : ''); })()}
     ${step('4. Agenda final ' + (jn === 'probation' ? 'probation' : 'PKWT') + ' (presentasi)', 'agenda', r && r.agenda, r && r.agenda ? `${hariTgl(r.agenda.tgl)}, ${jam(r.agenda.jam)} · ${r.agenda.mode === 'Online' ? 'Google Meet' : esc(r.agenda.lokasi)} · Google Calendar: ${esc(u.nama)}, ${esc(user(u.atasan).nama)}${hc || u.atasan === me().id ? ' · <a href="' + gcalLink('Final ' + (jn === 'probation' ? 'Probation' : 'PKWT') + ' – ' + u.nama, r.agenda.tgl, r.agenda.jam, 60, r.agenda.mode === 'Online' ? 'Google Meet' : r.agenda.lokasi, [u.email, user(u.atasan).email]) + '" target="_blank" rel="noopener">buka di Google Calendar</a>' : ''}` : `Dijadwalkan ${esc(user(u.atasan).nama)} (atasan) setelah pengingat dikirim.`, u.atasan === me().id && r && r.status === 'berjalan' && (rr.reminders.length || rvSk(r, 'rem')) ? `<button class="btn sm ${!r.agenda ? 'primary' : ''}" data-act="rv-agenda" data-u="${u.id}">${r && r.agenda ? 'Ubah jadwal' : 'Jadwalkan'}</button>` : '')}
     ${step('5. Performance review / hasil final (atasan)', 'perf', r && r.perf, r && r.perf ? `<b>${esc(r.perf.rek)}</b> · ${esc(r.perf.catatan)} · ${formLink(true, `#/perf/${r.id}`, 'lihat')}` : `Diisi ${esc(user(u.atasan).nama)} setelah presentasi.`, u.atasan === me().id && r && r.status === 'berjalan' && perfSiap(r) && !r.perf ? `<a class="btn sm primary" href="#/perf/${r.id}">Isi hasil final</a>` : '')}
-    ${step('6. Hasil perusahaan', 'keputusan', r && r.keputusan, r && r.keputusan ? `${r.tanpaPR ? '<span class="pill gray">Tanpa PR</span> ' : ''}<b>${esc(r.keputusan.hasil)}</b>${r.keputusan.durasi ? ` · ${r.keputusan.durasi} bulan` : ''}${r.keputusan.catatan ? ' · ' + esc(r.keputusan.catatan) : ''}` : 'Mengubah data kontrak karyawan & menutup review.', isSuper() && r && r.status === 'selesai' && r === S.reviews.filter(x => x.userId === u.id).slice(-1)[0] ? `<button class="btn sm ghost" data-act="rv-reopen" data-k="keputusan" ${ub}>Buka ulang</button>` :  hc && r && (r.perf || rvSk(r, 'perf')) && !r.keputusan ? `<button class="btn sm primary" data-act="rv-decide" data-u="${u.id}">Tetapkan keputusan</button>` : '')}
+    ${step('6. Hasil perusahaan', 'keputusan', r && r.keputusan, r && r.keputusan ? `${r.tanpaPR ? '<span class="pill gray">Tanpa PR</span> ' : ''}<b>${esc(r.keputusan.hasil)}</b>${kepPeriode(r.keputusan)}${r.keputusan.catatan ? ' · ' + esc(r.keputusan.catatan) : ''}` : 'Mengubah data kontrak karyawan & menutup review.', isSuper() && r && r.status === 'selesai' && r === S.reviews.filter(x => x.userId === u.id).slice(-1)[0] ? `<button class="btn sm ghost" data-act="rv-reopen" data-k="keputusan" ${ub}>Buka ulang</button>` :  hc && r && (r.perf || rvSk(r, 'perf')) && !r.keputusan ? `<button class="btn sm primary" data-act="rv-decide" data-u="${u.id}">Tetapkan keputusan</button>` : '')}
   </div></section>
   ${r ? card('Riwayat', `<div class="card-b">${timeline(r.log)}</div>`) : ''}`;
 }
@@ -490,7 +490,7 @@ function vPR(id) {
       if (!h3 || !h3.n) return sec('Hasil Assessment 360°', `<div class="prbox">${rvSk(r, 'a360') ? 'Dilewati' + (r.skip.a360.alasan ? ': ' + esc(r.skip.a360.alasan) : '') : 'Belum ada hasil.'}</div>`);
       return sec('Hasil Assessment 360°', A360_URUT.filter(k => h3.per[k].n).map(k => `<table class="lt sc"><tr><th>${A360_KAT[k].l} <span style="font-weight:400">(${A360_KAT[k].dari.toLowerCase()} · ${h3.per[k].n} penilai)</span></th><th style="width:70px">Nilai</th></tr>${h3.per[k].asp.map(x => `<tr><td>${esc(x.n)}</td><td style="text-align:center">${f1(x.v)}</td></tr>`).join('')}<tr><td><b>Rata-rata</b></td><td style="text-align:center"><b>${f1(h3.per[k].avg)}</b></td></tr></table>`).join('') + `<table class="lt"><tr><td><b>Rata-rata keseluruhan</b></td><td><b>${f1(h3.avg)}</b> / 10 · ${h3.n} dari ${h3.tot} penilai</td></tr><tr><td>Kekuatan</td><td>${li(h3.kuat)}</td></tr><tr><td>Masukan evaluasi</td><td>${li(h3.masukan)}</td></tr></table>`); })()}
     ${sec('Final ' + (r.jenis === 'probation' ? 'Probation' : 'PKWT') + ' · Performance review pendamping', r.perf ? `<table class="lt"><tr><td>Pendamping / penilai</td><td>${esc(user(r.perf.by).nama)} · ${esc(user(r.perf.by).jabatan)}</td></tr><tr><td>Hal positif yang menonjol</td><td style="white-space:pre-line">${esc(r.perf.positif)}</td></tr><tr><td>Hal yang perlu diperbaiki</td><td>${esc(r.perf.perbaikan)}</td></tr><tr><td>Kesan & rekomendasi</td><td><b>${esc(r.perf.rek)}</b></td></tr><tr><td>Catatan tambahan</td><td>${esc(r.perf.catatan)}</td></tr></table>` : `<div class="prbox">${rvSk(r, 'perf') ? 'Dilewati' + (r.skip.perf.alasan ? ': ' + esc(r.skip.perf.alasan) : '') : 'Belum diisi.'}</div>`)}
-    ${sec('Keputusan perusahaan', r.keputusan ? `<p><b>${esc(r.keputusan.hasil)}</b>${r.keputusan.durasi ? ` · ${r.keputusan.durasi} bulan` : ''}${r.keputusan.catatan ? ' · ' + esc(r.keputusan.catatan) : ''} · ${fdt(r.keputusan.at)}</p>` : '<div class="prbox">Belum ditetapkan.</div>')}
+    ${sec('Keputusan perusahaan', r.keputusan ? `<p><b>${esc(r.keputusan.hasil)}</b>${kepPeriode(r.keputusan)}${r.keputusan.catatan ? ' · ' + esc(r.keputusan.catatan) : ''} · ${fdt(r.keputusan.at)}</p>` : '<div class="prbox">Belum ditetapkan.</div>')}
     ${(() => { const hcm = S.users.find(x => x.jabatan === 'HCGA Manager' && !sudahKeluar(x));
       return `<div class="sig" style="grid-template-columns:repeat(2,1fr)"><div><div>Atasan langsung</div><div class="box"></div><b>${esc(user(u.atasan).nama)}</b></div><div><div>HCGA Manager</div><div class="box"></div><b>${hcm ? esc(hcm.nama) : '&nbsp;'}</b></div></div>`; })()}
   </div>`;
@@ -625,21 +625,53 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
       if (!kep) notify(d.k === 'ecr' ? u.id : u.atasan, `${RV_KEY[d.k]} ${u.nama} dibuka ulang: ${al}`, d.k === 'ecr' ? '#/lnd-tugas' : `#/review/${u.id}`);
       save(); go(`#/review/${u.id}`); toast(`${RV_KEY[d.k]} dibuka ulang`); }, true); }
 };
+const addBulan = (s, n) => { const d = new Date(s + 'T00:00'), t = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(t, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(iso(d), -1); };
+const kepPeriode = kp => kp.mulai || kp.akhirBaru ? ` · ${kp.status ? kp.status + ' ' : ''}${kp.mulai ? fd(kp.mulai) : ''}${kp.akhirBaru ? ' – ' + fd(kp.akhirBaru) : kp.mulai ? ' (tanpa batas waktu)' : ''}` : kp.durasi ? ` · ${kp.durasi} bulan` : '';
 function keputusanModal(u, r, title, info, tanpaPR) {
-  const k = krEnsure(u), prob = r.jenis === 'probation';
-  modal(title, `<div class="f"><label>Keputusan</label><select name="h">${opts(prob ? ['Lulus probation', 'Perpanjang probation', 'Tidak lulus'] : ['Perpanjang kontrak', 'Diangkat karyawan tetap (PKWTT)', 'Tidak diperpanjang'])}</select></div><div class="f"><label>Durasi (bulan, bila diperpanjang)</label><input type="number" name="dur" value="12" min="0"></div>${noteField(tanpaPR ? 'Alasan tanpa PR' : 'Catatan', tanpaPR)}${info}`, tanpaPR ? 'Tutup review' : 'Simpan keputusan', fd => {
-    const h = fd.get('h'), dur = +fd.get('dur') || 0, note = fd.get('note').trim();
+  const k = krEnsure(u), prob = r.jenis === 'probation', mulai0 = addDays(r.akhir, 1);
+  const durOpt = (n, sel) => `<select name="dur">${n.map(x => `<option value="${x}" ${x === sel ? 'selected' : ''}>${x} bulan</option>`).join('')}<option value="">Atur manual</option></select>`;
+  modal(title, `<div class="f"><label>Keputusan</label><select name="h">${opts(prob ? ['Lulus probation', 'Perpanjang probation', 'Tidak lulus'] : ['Perpanjang kontrak', 'Diangkat karyawan tetap (PKWTT)', 'Tidak diperpanjang'])}</select></div>
+    <div class="f" data-kp="lanjut"><label>Status setelah probation</label><select name="lanjut">${opts(['PKWT', 'PKWTT'])}</select></div>
+    <div class="fgrid">
+      <div class="f" data-kp="dur"><label>Durasi</label><span data-kp="durk">${durOpt([3, 6, 12, 24], 12)}</span></div>
+      <div class="f" data-kp="mulai"><label>Kontrak mulai</label><input type="date" name="mulai" value="${mulai0}"></div>
+      <div class="f" data-kp="akhir"><label data-kp="akhirL">Kontrak berakhir</label><input type="date" name="akhir"></div>
+    </div>
+    <p class="muted" data-kp="none" style="margin:0 0 12px;font-size:12.5px"></p>
+    ${noteField(tanpaPR ? 'Alasan tanpa PR' : 'Catatan', tanpaPR)}${info}`, tanpaPR ? 'Tutup review' : 'Simpan keputusan', fm => {
+    const h = fm.get('h'), note = fm.get('note').trim(), lanjut = fm.get('lanjut'), m = fm.get('mulai'), e = fm.get('akhir'), mode = kpMode(h, lanjut);
     if (tanpaPR && !note) { toast('Alasan wajib diisi'); return false; }
-    r.keputusan = { hasil: h, durasi: /Perpanjang/.test(h) ? dur : 0, catatan: note, at: Date.now(), by: me().id }; r.status = 'selesai'; if (tanpaPR) r.tanpaPR = true;
-    addLog(r, tanpaPR ? 'Menutup tanpa Performance Review' : 'Menetapkan keputusan', h + (tanpaPR ? ' · ' + note : ''));
-    if (h === 'Lulus probation') { k.statusKontrak = k.kontrakAkhir ? 'PKWT' : 'PKWTT'; }
-    if (h === 'Perpanjang probation') k.probAkhir = addDays(r.akhir, dur * 30 || 30);
-    if (h === 'Perpanjang kontrak') { k.kontrakMulai = addDays(r.akhir, 1); k.kontrakAkhir = addDays(r.akhir, dur * 30); }
-    if (/PKWTT/.test(h)) { k.statusKontrak = 'PKWTT'; k.kontrakAkhir = null; }
+    if (mode.mulai && !m) { toast('Isi tanggal mulai'); return false; }
+    if (mode.akhir && (!e || e <= (mode.mulai ? m : r.akhir))) { toast(mode.mulai ? 'Tanggal berakhir harus setelah tanggal mulai' : 'Tanggal berakhir probation harus setelah ' + fd(r.akhir)); return false; }
+    const dur = mode.akhir ? Math.max(1, Math.round(daysBetween(mode.mulai ? m : r.akhir, e) / 30.4)) : 0;
+    r.keputusan = { hasil: h, durasi: dur, catatan: note, at: Date.now(), by: me().id, ...(mode.mulai ? { mulai: m } : {}), ...(mode.akhir ? { akhirBaru: e } : {}), ...(h === 'Lulus probation' ? { status: lanjut } : {}) };
+    r.status = 'selesai'; if (tanpaPR) r.tanpaPR = true;
+    addLog(r, tanpaPR ? 'Menutup tanpa Performance Review' : 'Menetapkan keputusan', h + kepPeriode(r.keputusan) + (tanpaPR ? ' · ' + note : ''));
+    if (h === 'Lulus probation') { k.statusKontrak = lanjut; k.kontrakMulai = m; k.kontrakAkhir = lanjut === 'PKWT' ? e : null; }
+    if (h === 'Perpanjang probation') k.probAkhir = e;
+    if (h === 'Perpanjang kontrak') { k.kontrakMulai = m; k.kontrakAkhir = e; }
+    if (/PKWTT/.test(h)) { k.statusKontrak = 'PKWTT'; k.kontrakMulai = m; k.kontrakAkhir = null; }
     if (/Tidak/.test(h)) k.statusKontrak = 'Berakhir';
     notify(u.atasan, `Keputusan ${prob ? 'probation' : 'kontrak'} ${u.nama}: ${h}`, tanpaPR ? `#/review/${u.id}` : `#/pr/${r.id}`);
     save(); if (tanpaPR) { rerender(); toast(`${u.nama} ditutup tanpa PR · ${h}`); } else { go(`#/pr/${r.id}`); toast('Keputusan disimpan · report siap diunduh'); } }, tanpaPR);
+  const f = $('#modal form'), q = x => f.querySelector(`[data-kp="${x}"]`);
+  const sync = src => {
+    const mode = kpMode(f.h.value, f.lanjut.value);
+    q('lanjut').hidden = f.h.value !== 'Lulus probation';
+    q('dur').hidden = !mode.akhir; q('mulai').hidden = !mode.mulai; q('akhir').hidden = !mode.akhir;
+    q('akhirL').textContent = mode.mulai ? 'Kontrak berakhir' : 'Probation berakhir';
+    if (src === 'h' || src === 'init') q('durk').innerHTML = durOpt(mode.mulai ? [3, 6, 12, 24] : [1, 2, 3], mode.mulai ? 12 : 3);
+    const n = +f.dur.value, base = mode.mulai ? f.mulai.value : addDays(r.akhir, 1);
+    if (mode.akhir && n && base && src !== 'akhir') f.akhir.value = addBulan(base, n);
+    if (src === 'akhir') f.dur.value = '';
+    const none = q('none'); none.hidden = mode.akhir || mode.mulai;
+    none.textContent = /Tidak/.test(f.h.value) ? `Status kontrak menjadi Berakhir. Hari kerja terakhir ${fd(r.akhir)}.` : '';
+  };
+  f.addEventListener('change', e => sync(e.target.name === 'h' || e.target.name === 'lanjut' ? 'h' : e.target.name));
+  f.addEventListener('input', e => { if (e.target.type === 'date') sync(e.target.name); });
+  sync('init');
 }
+const kpMode = (h, lanjut) => ({ mulai: h === 'Perpanjang kontrak' || /PKWTT/.test(h) || h === 'Lulus probation', akhir: h === 'Perpanjang kontrak' || h === 'Perpanjang probation' || (h === 'Lulus probation' && lanjut === 'PKWT') });
 const scoreFrom = (fd, p, n) => [...Array(n)].map((_, i) => +fd.get(p + i) || null);
 function scoreErr(s, c, rule) {
   const miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
