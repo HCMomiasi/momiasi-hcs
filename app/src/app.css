@@ -918,3 +918,6 @@ fieldset.fs{min-width:0}
 .a3kt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin-bottom:6px}
 .rvref-h{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}
 .rvref-h h2{font-size:15px;margin:0}
+.dokh{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin:14px 0 6px}
+.card-b>.dokh:first-child{margin-top:0}
+.dokf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}

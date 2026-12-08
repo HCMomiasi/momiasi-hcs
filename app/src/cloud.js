@@ -161,6 +161,7 @@ document.addEventListener('change', async e => {
       const path = `${S.meId}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g, '_')}`;
       const up = await sb.storage.from('files').upload(path, f); if (up.error) throw up.error;
       const r = await sb.from('uploads').insert({ name: f.name, path, viewers: viewersFor() }); if (r.error) throw r.error;
+      UPL.set(fkey(f0), { ...(UPL.get(fkey(f0)) || { file: f.name }), path });   // path unik: dipakai untuk membuka berkas kandidat oleh interviewer
       if (inp.dataset.doc) {   // dokumen karyawan → langsung ke Google Drive HC, tidak disimpan di HCS
         toast('Menyimpan ke Google Drive HC…');
         const { data, error } = await sb.functions.invoke('ke-drive', { body: { path, doc: inp.dataset.doc, konteks: inp.dataset.konteks || '' } });
@@ -197,8 +198,8 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('.file'); if (!el || !S.loggedIn || e.target.closest('[data-act]')) return;
   if (el.dataset.drive) { if (isHCGA()) window.open(el.dataset.drive, '_blank', 'noopener'); else toast('Dokumen ini tersimpan di Google Drive HC dan hanya bisa dibuka tim HC'); return; }
   const name = el.dataset.f || el.textContent.trim(), w = window.open('', '_blank');
-  let q = sb.from('uploads').select('kode').eq('name', name);
-  if (el.dataset.o) q = q.eq('owner', el.dataset.o);
+  let q = el.dataset.p ? sb.from('uploads').select('kode').eq('path', el.dataset.p) : sb.from('uploads').select('kode').eq('name', name);
+  if (el.dataset.o && !el.dataset.p) q = q.eq('owner', el.dataset.o);
   const { data } = await q.order('created_at', { ascending: false }).limit(1);
   if (!data?.length) { w?.close(); return toast('File tidak ditemukan atau Anda tidak berhak membukanya'); }
   const link = `${location.origin}/f/${data[0].kode}`;   // link pendek permanen (lihat app/src/f.html & fungsi 'f')
