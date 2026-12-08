@@ -57,10 +57,52 @@ function vA360(q) {
 }
 
 /* ---------- kirim assessment ---------- */
-function a360Row(kat, uid, ex) {
-  const u0 = user(ex), pool = S.users.filter(u => u.id !== ex && u.akun !== 'nonaktif' && u.posisi !== 'Driver')
+/* pilihan karyawan dengan kotak cari (dipakai di form 360°) */
+function a360Pool(ex) {
+  const u0 = ex && user(ex);
+  return S.users.filter(u => u.id !== ex && u.akun !== 'nonaktif' && u.posisi !== 'Driver')
     .sort((a, b) => (b.dept === u0?.dept) - (a.dept === u0?.dept) || a.nama.localeCompare(b.nama));
-  return `<div class="a3row"><select name="pn_${kat}">${opts([['', 'Pilih karyawan…'], ...pool.map(u => [u.id, `${u.nama} · ${u.dept}`])], uid || '')}</select><button type="button" class="ibtn" data-act="a3-del" aria-label="Hapus penilai">${ic('x')}</button></div>`;
+}
+function upick(name, val, ex, ph = 'Pilih karyawan…') {
+  const u = val && user(val);
+  return `<div class="upick" data-ex="${ex || ''}"><input type="hidden" name="${name}" value="${val || ''}"><button type="button" class="upick-btn" data-act="upick-open" aria-haspopup="listbox"><span class="upick-v ${u ? '' : 'ph'}">${u ? `${esc(u.nama)} <span class="faint">· ${esc(u.dept)}</span>` : ph}</span>${ic('down')}</button></div>`;
+}
+function upickOpen(box) {
+  document.querySelectorAll('.upick-pop').forEach(p => p.remove());
+  const ex = box.dataset.ex, cur = box.querySelector('input[type=hidden]').value, pool = a360Pool(ex);
+  const pop = document.createElement('div'); pop.className = 'upick-pop';
+  pop.innerHTML = `<div class="upick-s">${ic('search')}<input type="search" placeholder="Cari nama, jabatan, atau divisi…" aria-label="Cari karyawan" autocomplete="off"></div><div class="upick-list" role="listbox"></div>`;
+  box.appendChild(pop);
+  const q = pop.querySelector('input'), list = pop.querySelector('.upick-list');
+  const kembar = new Set(pool.map(u => u.nama).filter((n, i, a) => a.indexOf(n) !== i));
+  let act = 0, shown = [];
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    shown = pool.filter(u => !t || `${u.nama} ${u.jabatan || ''} ${u.dept}`.toLowerCase().includes(t)).slice(0, 60);
+    act = Math.min(act, Math.max(0, shown.length - 1));
+    list.innerHTML = shown.length ? shown.map((u, i) => `<button type="button" role="option" class="upick-it${i === act ? ' on' : ''}${u.id === cur ? ' sel' : ''}" data-v="${u.id}"><b>${esc(u.nama)}</b><span>${esc(u.jabatan || '')}${u.jabatan ? ' · ' : ''}${esc(u.dept)}${kembar.has(u.nama) ? ' · ' + esc(u.email || '') : ''}</span></button>`).join('') : '<div class="upick-none">Tidak ada yang cocok</div>';
+    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const pilih = id => {
+    const u = user(id); box.querySelector('input[type=hidden]').value = id;
+    box.querySelector('.upick-v').className = 'upick-v'; box.querySelector('.upick-v').innerHTML = `${esc(u.nama)} <span class="faint">· ${esc(kembar.has(u.nama) ? u.email : u.dept)}</span>`;
+    pop.remove(); box.querySelector('.upick-btn').focus();
+    box.dispatchEvent(new CustomEvent('upick', { bubbles: true, detail: { name: box.querySelector('input[type=hidden]').name, value: id } }));
+  };
+  q.addEventListener('input', () => { act = 0; draw(); });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); act = Math.min(act + 1, shown.length - 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); act = Math.max(act - 1, 0); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); shown[act] && pilih(shown[act].id); }
+    else if (e.key === 'Escape') { e.preventDefault(); pop.remove(); box.querySelector('.upick-btn').focus(); }
+  });
+  list.addEventListener('mousedown', e => { const b = e.target.closest('.upick-it'); if (b) { e.preventDefault(); pilih(b.dataset.v); } });
+  draw(); q.focus();
+}
+document.addEventListener('mousedown', e => { if (!e.target.closest('.upick')) document.querySelectorAll('.upick-pop').forEach(p => p.remove()); });
+document.addEventListener('upick', e => { if (e.detail.name === 'userId' && e.target.closest('form[data-form=a360]')) go(`#/asm360/baru?u=${e.detail.value}`); });
+function a360Row(kat, uid, ex) {
+  return `<div class="a3row">${upick('pn_' + kat, uid, ex)}<button type="button" class="ibtn" data-act="a3-del" aria-label="Hapus penilai">${ic('x')}</button></div>`;
 }
 function vA360New(q) {
   if (!isHCGA()) return noAccess();
@@ -75,7 +117,7 @@ function vA360New(q) {
   <div class="page-head"><div><h1>Kirim assessment 360°</h1><p class="muted">Setiap penilai mendapat tugas di HCS. Jawaban anonim: laporan hanya menampilkan rata-rata dan komentar tanpa nama.</p></div></div>
   <form class="card" style="max-width:820px" data-form="a360" data-live="a360" novalidate><div class="card-b form">
     <div class="fgrid">
-      <div class="f"><label>Karyawan yang dinilai</label><select name="userId">${opts([['', 'Pilih karyawan…'], ...S.users.filter(x => x.posisi !== 'Driver' && x.akun !== 'nonaktif').map(x => [x.id, `${x.nama} · ${x.dept}`])], u?.id || '')}</select></div>
+      <div class="f"><label>Karyawan yang dinilai</label>${upick('userId', u?.id, '')}</div>
       <div class="f"><label>Batas pengisian</label><input type="date" name="batas" value="${addDays(TODAY, 7)}" min="${TODAY}"></div>
     </div>
     ${u ? `<p class="muted" style="margin:0;font-size:12.5px">${esc(u.jabatan || '')} · ${esc(u.dept)} · atasan ${esc(user(u.atasan)?.nama || '–')}${rv && rv.status === 'berjalan' ? ` · hasil masuk ke review ${rv.jenis === 'probation' ? 'probation' : 'kontrak PKWT'} (berakhir ${fd(rv.akhir)})` : ''}</p>
@@ -148,6 +190,7 @@ function a360Tasks() {
 const A360_ACT = {
   'a3-add': d => { const f = $('form[data-form=a360]'); $(`[data-rows="${d.k}"]`).insertAdjacentHTML('beforeend', a360Row(d.k, '', f.elements.userId.value)); },
   'a3-del': (d, el) => el.closest('.a3row').remove(),
+  'upick-open': (d, el) => { const box = el.closest('.upick'); box.querySelector('.upick-pop') ? box.querySelector('.upick-pop').remove() : upickOpen(box); },
   'a3-ingat': d => { const s = AS(d.id), b = a360Jwb(s).filter(j => !j.s);
     b.forEach(j => notify(j.uid, `Pengingat: assessment 360° untuk ${user(s.userId).nama}, batas ${fd(j.batas)}`, `#/isi360/${j.id}`));
     addLog(s, 'Mengingatkan penilai', `${b.length} orang`); save(); rerender(); a360Kirim(s, true); },
