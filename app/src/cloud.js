@@ -272,9 +272,15 @@ function pubView(kind, tok) {
 }
 vKonfirmasi = (a, b) => S.loggedIn && CD(a) ? vKonfirmasi0(a, b) : pubView('konfirmasi', a);
 vOffer = a => S.loggedIn && CD(a) ? vOffer0(a) : pubView('offer', a);
+kalApi = async b => {
+  const { data, error } = await sb.functions.invoke('kalender', { body: b });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  return data;
+};
 async function candRespond(resp, alasan) {
   const { error } = await sb.rpc('cand_respond', { tok: PUB.tok, resp, alasan: alasan || '' });
   if (error) return toast(error.message);
+  if (PUB.d && PUB.d.invite && PUB.d.invite.cal) await sb.functions.invoke('kalender', { body: { tok: PUB.tok } }).catch(() => {});   // hadir → kandidat jadi tamu event; lainnya → event dibatalkan
   PUB.d = null; const { data } = await sb.rpc('cand_public', { tok: PUB.tok }); PUB.d = data; render(); toast('Terima kasih, jawaban Anda terkirim');
 }
 
