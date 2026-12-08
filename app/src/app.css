@@ -921,3 +921,6 @@ fieldset.fs{min-width:0}
 .dokh{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin:14px 0 6px}
 .card-b>.dokh:first-child{margin-top:0}
 .dokf{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.notul{margin-top:6px}
+.notul summary{cursor:pointer;color:var(--brand);font-size:12.5px}
+.notul div{white-space:pre-line;margin-top:6px;font-size:13px;color:var(--ink-2)}

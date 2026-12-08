@@ -238,7 +238,7 @@ function vCandList(q) {
 }
 
 function scoreTable(labels, s, c) {
-  return `<div class="tw"><table class="t"><thead><tr><th>Aspek</th><th class="r" style="width:80px">Nilai</th><th class="hide-sm">Catatan</th></tr></thead><tbody>${labels.map((l, i) => `<tr><td class="ni">${esc(l)}</td><td class="r"><span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((s[i] - 1) / 9 * 5)))]};color:${s[i] >= 7.5 ? '#fff' : 'var(--ink)'}">${s[i]}</span></td><td class="hide-sm muted">${c && c[i] && c[i] !== '-' ? esc(c[i]) : ''}</td></tr>`).join('')}</tbody><tfoot><tr><td>Rata-rata</td><td class="r num">${f1(avg(s))}</td><td class="hide-sm"></td></tr></tfoot></table></div>`;
+  return `<div class="tw"><table class="t"><thead><tr><th>Aspek</th><th class="r" style="width:80px">Nilai</th><th class="hide-sm">Catatan</th></tr></thead><tbody>${labels.map((l, i) => `<tr><td class="ni">${esc(l)}</td><td class="r">${s[i] == null ? '<span class="faint">–</span>' : `<span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((s[i] - 1) / 9 * 5)))]};color:${s[i] >= 7.5 ? '#fff' : 'var(--ink)'}">${s[i]}</span>`}</td><td class="hide-sm muted">${c && c[i] && c[i] !== '-' ? esc(c[i]) : ''}</td></tr>`).join('')}</tbody><tfoot><tr><td>Rata-rata</td><td class="r num">${f1(avg(s))}</td><td class="hide-sm"></td></tr></tfoot></table></div>`;
 }
 function invRows(c) {
   if (!c.invites.length) return empty('Belum ada undangan.');
@@ -256,7 +256,7 @@ function candAction(c) {
   if (c.stage === 'hr') {
     if (!hrI || ['tolak', 'jadwal_ulang'].includes(hrI.status)) return `<div class="act amber"><div><b>${hrI ? 'Kandidat ' + INV_ST[hrI.status][0].toLowerCase() : 'Jadwalkan Interview HR'}</b><p>Undangan otomatis dari template, dikirim lewat WhatsApp & email.</p></div><div class="btns">${tolak}<button class="btn primary" data-act="inv-new" data-id="${c.id}" data-j="hr">Kirim undangan Interview HR</button></div></div>`;
     if (!c.hr) return `<div class="act"><div><b>Interview HR ${fd(hrI.tgl)}, ${jam(hrI.jam)}</b><p>${INV_ST[hrI.status][0]}. Isi penilaian setelah interview.</p></div><div class="btns">${tolak}<a class="btn primary" href="#/hrscore/${c.id}">Isi penilaian Interview HR</a></div></div>`;
-    return `<div class="act"><div><b>Penilaian HR: ${f1(avg(c.hr.s))} / 10 · rekomendasi ${c.hr.rek}</b><p>Lanjutkan ke tahap berikutnya.</p></div><div class="btns">${tolak}${f.tesSkill ? nx('tes', 'Lanjut · tes skill') : nx('user', 'Lanjut · Interview user')}</div></div>`;
+    return `<div class="act"><div><b>Penilaian HR: ${f1(hrAvg(c.hr))} / 10 · rekomendasi ${c.hr.rek}</b><p>Lanjutkan ke tahap berikutnya.</p></div><div class="btns">${tolak}${f.tesSkill ? nx('tes', 'Lanjut · tes skill') : nx('user', 'Lanjut · Interview user')}</div></div>`;
   }
   if (c.stage === 'tes') return `<div class="act"><div><b>Tes skill: ${esc(f.tesSkill)}</b><p>${c.tes ? `Nilai ${c.tes.nilai} · ${esc(c.tes.catatan || '')}` : 'Catat hasil tes kandidat.'}</p></div><div class="btns">${tolak}${c.tes ? nx('user', 'Lanjut · Interview user') : `<button class="btn primary" data-act="tes-input" data-id="${c.id}">Input hasil tes</button>`}</div></div>`;
   if (c.stage === 'user') {
@@ -286,7 +286,7 @@ function vCandDetail(id) {
   ${card('Data kandidat', `<div class="card-b"><dl class="d"><dt>Email</dt><dd>${esc(c.email)}</dd><dt>WhatsApp</dt><dd class="num">${esc(c.hp)}</dd><dt>Sumber</dt><dd>${esc(c.sumber)}</dd>${c.alasanTolak ? `<dt>Alasan</dt><dd>${esc(c.alasanTolak)}</dd>` : ''}</dl></div>`)}
   ${dokCard(c, isHCGA())}
   ${card('Jadwal & undangan', invRows(c))}
-  ${c.hr ? card('Penilaian Interview HR', scoreTable(F_HR, c.hr.s, c.hr.c) + `<div class="card-b">${kv('Rekomendasi', c.hr.rek)}<p class="muted" style="margin:4px 0 0;font-size:13px">${esc(c.hr.alasan)}</p></div>`, '', `oleh ${esc(user(c.hr.by).nama)}`) : ''}
+  ${c.hr ? card('Penilaian Interview HR', (c.hr.notulensi ? `<div class="card-b"><div class="dokh" style="margin-top:0">Notulensi interview</div><div style="white-space:pre-line;font-size:13.5px">${esc(c.hr.notulensi)}</div></div>` : '') + scoreTable(F_HR, c.hr.s, c.hr.c) + `<div class="card-b">${kv('Rekomendasi', c.hr.rek)}<p class="muted" style="margin:4px 0 0;font-size:13px">${esc(c.hr.alasan)}</p></div>`, '', `oleh ${esc(user(c.hr.by).nama)}`) : ''}
   ${c.uif ? card('User Interview Feedback', scoreTable(F_UIF.map(x => x.t), c.uif.s, c.uif.c) + `<div class="card-b">${kv('Diproses ke tahap selanjutnya?', c.uif.lanjut)}<p class="muted" style="margin:4px 0 0;font-size:13px">${esc(c.uif.alasan)}</p></div>`, '', `oleh ${esc(user(c.uif.by).nama)} · ${fds(c.uif.tgl)}`) : ''}
   ${c.offer ? card('Offering', `<div class="card-b"><dl class="d"><dt>Gaji</dt><dd class="num">${rp(c.offer.gaji)}${c.offer.gaji > f.gajiMax ? ' <span class="pill amber">di atas kisaran FPK</span>' : ''}</dd><dt>Mulai bekerja</dt><dd>${fd(c.offer.mulai)}</dd><dt>Status</dt><dd>${c.offer.statusPeg}${c.offer.statusPeg === 'PKWT' ? ` · ${c.offer.durasi} bulan · probation 3 bulan` : ''}</dd><dt>Benefit</dt><dd>${esc(c.offer.benefit || '–')}</dd><dt>Jawaban</dt><dd>${{ menunggu: 'Menunggu', terima: 'Diterima', tolak: 'Ditolak' }[c.offer.resp]}${c.offer.respAt ? ' · ' + fdt(c.offer.respAt) : ''}</dd></dl></div>`, `<a class="link" href="#/offer/${c.id}">Offering letter</a>`) : ''}
   </div><div>${card('Riwayat', `<div class="card-b">${timeline(c.log)}</div>`)}</div></div>`;
@@ -319,7 +319,7 @@ function dokCard(c, hc) {
     ${row('Formulir interview', fm ? [fm.file && fileTag(fm.file), linkTag(fm.link), fm.catatan && esc(fm.catatan)].filter(Boolean).join(' · ') || `Terisi · ${fds(fm.at)}` : '', terkirim)}
     ${row('Psikotest', ps ? `${ps.disc ? `DISC <b>${esc(ps.disc)}</b>` : ''}${ps.disc && ps.mbti ? ' · ' : ''}${ps.mbti ? `MBTI <b>${esc(ps.mbti)}</b>` : ''}${(ps.files || []).length ? '<div class="dokf">' + ps.files.map(fileTag).join('') + '</div>' : ''}` : '', terkirim)}
     ${f.tesSkill || c.tes ? row('Tes skill', c.tes ? `Nilai <b>${c.tes.nilai}</b>${c.tes.catatan ? ' · ' + esc(c.tes.catatan) : ''}${c.tes.file ? '<div class="dokf">' + fileTag(c.tes.file) + '</div>' : ''}` : '') : ''}
-    ${row('Interview HR', c.hr ? `<b>${f1(avg(c.hr.s))}</b> / 10 · rekomendasi ${esc(c.hr.rek)}${c.hr.alasan ? ' · ' + esc(c.hr.alasan) : ''}` : '', 'Belum dinilai')}</dl>
+    ${row('Interview HR', c.hr ? `<b>${f1(hrAvg(c.hr))}</b> / 10 · rekomendasi ${esc(c.hr.rek)}${c.hr.alasan ? ' · ' + esc(c.hr.alasan) : ''}${c.hr.notulensi ? `<details class="notul"><summary>Notulensi interview</summary><div>${esc(c.hr.notulensi)}</div></details>` : ''}` : '', 'Belum dinilai')}</dl>
     ${hc ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="dok-edit" data-id="${c.id}">CV & portofolio</button><button class="btn sm" data-act="berkas-send" data-id="${c.id}">${ic('chat')} ${b.waAt || b.mailAt ? 'Kirim ulang' : 'Kirim'} link formulir & psikotest</button><button class="btn sm ${fm || ps ? '' : 'primary'}" data-act="berkas-input" data-id="${c.id}">Input formulir & psikotest</button></div>` : ''}</div>`);
 }
 /* ---------- invitation send modal ---------- */
@@ -378,6 +378,8 @@ function vOffer(cid) {
 }
 
 /* ---------- scoring forms ---------- */
+const HR_OPS = F_HR.findIndex(x => /Kepemimpinan/.test(x));   // aspek Interview HR yang boleh dikosongkan
+const hrAvg = h => avg(h.s.filter(v => v != null));
 function scaleBlock(prefix, items, withComment, rule) {
   return items.map((it, i) => `<div class="sq"><div class="sqt"><span class="qn">${i + 1}</span><span><b>${esc(typeof it === 'string' ? it : it.t)}</b>${it.d ? `<span class="sqd">${esc(it.d)}</span>` : ''}</span></div>${scaleInput(prefix + i, 10)}${withComment ? `<div class="f" style="margin:8px 0 0 34px"><input type="text" name="${prefix}c${i}" placeholder="${rule}"></div>` : ''}</div>`).join('');
 }
@@ -388,8 +390,10 @@ function vHrScore(cid) {
   if (!c) return notFound();
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
   <div class="page-head"><div><div class="eyebrow">Form penilaian</div><h1>Interview HR</h1><p class="muted">${esc(c.nama)} · ${esc(f.jabatan)}${i ? ' · ' + fd(i.tgl) : ''}</p></div></div>
-  <form class="card" data-form="hrscore" data-id="${c.id}" style="max-width:860px"><div class="card-b form">${SCALE_HINT}
-    ${scaleBlock('h', F_HR, true, 'Catatan (wajib bila nilai 1–7)')}
+  <form class="card" data-form="hrscore" data-id="${c.id}" style="max-width:860px"><div class="card-b form">
+    <div class="f"><label>Notulensi interview</label><textarea name="notulensi" rows="8" placeholder="Catat jawaban dan poin penting kandidat selama interview…"></textarea></div>
+    <div class="dokh">Aspek penilaian</div>${SCALE_HINT}
+    ${scaleBlock('h', F_HR.map((t, i) => i === HR_OPS ? { t, d: 'Opsional · isi bila relevan dengan posisi' } : t), true, 'Catatan (wajib bila nilai 1–7)')}
     <div class="f"><span class="lb">Apakah kandidat akan diproses ke tahap selanjutnya?</span><div class="seg2">${['Ya', 'Tidak', 'Dipertimbangkan'].map((x, k) => `<label><input type="radio" name="rek" value="${x}" ${k ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div></div>
     <div class="f"><label>Alasan keputusan</label><textarea name="alasan"></textarea></div>
     <div id="formErr"></div><div class="form-foot"><a class="btn" href="#/kandidat/${c.id}">Batal</a><button class="btn primary">Simpan penilaian</button></div></div></form>`;
@@ -556,7 +560,7 @@ function vTaSet() {
   <form data-form="tatpl">${Object.entries(taTpls()).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
-  <div class="cols"><div>${card('Aspek penilaian Interview HR', `<div class="card-b"><ol class="olist">${F_HR.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="muted" style="font-size:12.5px;margin:8px 0 0">Skala 1–10</p></div>`)}</div><div>${card('Lokasi interview', `<div class="card-b">${kv('Alamat kantor', KANTOR)}<a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KANTOR)}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`)}</div></div>`;
+  <div class="cols"><div>${card('Aspek penilaian Interview HR', `<div class="card-b"><ol class="olist">${F_HR.map((x, i) => `<li>${esc(x)}${i === HR_OPS ? ' <span class="faint">(opsional)</span>' : ''}</li>`).join('')}</ol><p class="muted" style="font-size:12.5px;margin:8px 0 0">Skala 1–10</p></div>`)}</div><div>${card('Lokasi interview', `<div class="card-b">${kv('Alamat kantor', KANTOR)}<a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KANTOR)}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`)}</div></div>`;
 }
 
 /* ======================= DASHBOARD TA (data asli) ======================= */
@@ -779,8 +783,9 @@ const TA_FORMS = {
     rerender(); },
   'offer-resp': (fd, f) => { const c = CD(f.dataset.c); c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menerima offering', note: '' }); notifyHCGA(`${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   hrscore: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'h', F_HR.length), cm = F_HR.map((_, i) => (fd.get('hc' + i) || '').trim());
-    const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    c.hr = { s, c: cm, rek: fd.get('rek'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now() }; addLog(c, 'Mengisi penilaian Interview HR', f1(avg(s)) + ' / 10'); save(); go(`#/kandidat/${c.id}`); toast('Penilaian HR tersimpan'); },
+    const wajib = s.map((v, i) => i === HR_OPS && v == null ? 10 : v), notul = (fd.get('notulensi') || '').trim();
+    const e = (!notul ? 'Isi notulensi interview.' : '') || scoreErr(wajib, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
+    c.hr = { s, c: cm, notulensi: notul, rek: fd.get('rek'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now() }; addLog(c, 'Mengisi penilaian Interview HR', f1(hrAvg(c.hr)) + ' / 10'); save(); go(`#/kandidat/${c.id}`); toast('Penilaian HR tersimpan'); },
   uif: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'u', F_UIF.length), cm = F_UIF.map((_, i) => (fd.get('uc' + i) || '').trim());
     const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
     c.uif = { s, c: cm, lanjut: fd.get('lanjut'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now(), tgl: lastInv(c, 'user')?.tgl || TODAY }; addLog(c, 'Mengisi User Interview Feedback', `${f1(avg(s))} / 10 · ${c.uif.lanjut}`);
