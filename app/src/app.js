@@ -100,7 +100,7 @@ function render() {
   else if (p0 === 'ecr') html = vEcr(p1);
   else if (p0 === 'perf') html = vPerf(p1);
   else if (p0 === 'dash-lnd') html = vDashLndReal();
-  else if (p0 === 'lnd-tugas') html = vLndTugas();
+  else if (p0 === 'lnd-tugas') html = vLndTugas(q);
   else if (p0 === 'training') html = p1 === 'baru' ? (TR_PESERTA = [], vTrainingForm()) : p1 ? vTrainingDetail(p1) : vTrainingList(q);
   else if (p0 === 'lnd-tim') html = vLndRiwayat('tim');
   else if (p0 === 'lnd-onb') html = vLndOnb();
