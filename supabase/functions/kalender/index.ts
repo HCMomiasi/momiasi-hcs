@@ -18,7 +18,7 @@ async function google(body: Record<string, unknown>) {
   if (!c?.url) throw new Error('Koneksi Google belum diatur HC');
   const r = await fetch(c.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kunci: c.kunci, ...body }) });
   const g = await r.json().catch(() => ({ error: 'Respon Google tidak valid (' + r.status + ')' }));
-  if (!g.ok) throw new Error(/kalender is not defined|Calendar is not defined/.test(g.error || '') ? 'Apps Script belum diperbarui untuk Google Calendar' : 'Google Calendar: ' + (g.error || 'gagal'));
+  if (!g.ok) throw new Error(/kalender is not defined|base64|Invalid argument|Argumen tidak valid|Utilities/i.test(g.error || '') ? 'Apps Script belum diperbarui untuk Google Calendar' : /Calendar is not defined/.test(g.error || '') ? 'Google Calendar API belum ditambahkan di Services Apps Script' : 'Google Calendar: ' + (g.error || 'gagal'));
   return g;
 }
 
