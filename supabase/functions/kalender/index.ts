@@ -1,7 +1,7 @@
 // Momiasi HCS · event Google Calendar + link Google Meet untuk interview online.
 // Dikirim ke Google Apps Script milik humancapital@momiasi.id (konfigurasi sama dengan "ke-drive").
 // Dua jalur:
-//  - HC (login): { aksi: 'simpan' | 'batal', id?, judul, deskripsi, mulai, selesai, tamu[] } → { id, meet, url }
+//  - HC (login): { aksi: 'simpan' | 'batal', id?, meet? (link tetap dari Pengaturan TA), judul, deskripsi, mulai, selesai, tamu[] } → { id, meet, url }
 //  - Kandidat (tanpa login, dari halaman konfirmasi): { tok } → server membaca status undangan:
 //      hadir → kandidat ditambahkan sebagai tamu; tolak / jadwal_ulang → event dibatalkan.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -51,7 +51,8 @@ Deno.serve(async req => {
     if (b.aksi !== 'simpan') return out({ error: 'Aksi tidak valid' }, 400);
     if (!WAKTU.test(b.mulai || '') || !WAKTU.test(b.selesai || '')) return out({ error: 'Waktu tidak valid' }, 400);
     const tamu = Array.isArray(b.tamu) ? b.tamu.filter((e: unknown) => typeof e === 'string' && EMAIL.test(e)).slice(0, 10) : [];
-    const g = await google({ kal: 'simpan', id: typeof b.id === 'string' ? b.id : '', judul: String(b.judul || 'Interview').slice(0, 200),
+    const meet = typeof b.meet === 'string' && /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(b.meet) ? b.meet : '';
+    const g = await google({ kal: 'simpan', id: typeof b.id === 'string' ? b.id : '', meet, judul: String(b.judul || 'Interview').slice(0, 200),
       deskripsi: String(b.deskripsi || '').slice(0, 2000), mulai: b.mulai, selesai: b.selesai, tamu });
     return out({ ok: true, id: g.id, meet: g.meet, url: g.url });
   } catch (e) {

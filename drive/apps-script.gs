@@ -50,15 +50,16 @@ function kalender(b) {
     Calendar.Events.patch({ attendees: at }, cal, b.id, { sendUpdates: 'all' });
     return { ok: true };
   }
-  const ev = { summary: b.judul, description: b.deskripsi || '', location: 'Google Meet',
+  const ev = { summary: b.judul, description: b.deskripsi || '', location: b.meet || 'Google Meet',
     start: { dateTime: b.mulai, timeZone: 'Asia/Jakarta' }, end: { dateTime: b.selesai, timeZone: 'Asia/Jakarta' },
     attendees: (b.tamu || []).filter(String).map(e => ({ email: e })) };
   let r;
   if (b.id) r = Calendar.Events.patch(ev, cal, b.id, { sendUpdates: 'all' });
+  else if (b.meet) r = Calendar.Events.insert(ev, cal, { sendUpdates: 'all' });   // link Meet tetap dari Pengaturan TA
   else {
     ev.conferenceData = { createRequest: { requestId: Utilities.getUuid(), conferenceSolutionKey: { type: 'hangoutsMeet' } } };
     r = Calendar.Events.insert(ev, cal, { conferenceDataVersion: 1, sendUpdates: 'all' });
     for (let n = 0; n < 5 && !r.hangoutLink; n++) { Utilities.sleep(1000); r = Calendar.Events.get(cal, r.id); }
   }
-  return { ok: true, id: r.id, meet: r.hangoutLink || '', url: r.htmlLink };
+  return { ok: true, id: r.id, meet: b.meet || r.hangoutLink || '', url: r.htmlLink };
 }
