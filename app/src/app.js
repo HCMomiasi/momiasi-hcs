@@ -20,7 +20,7 @@ function renderShell(cur, title) {
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
   $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya"><span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
-  const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'].includes(cur) ? 'ta' : null);
+  const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
   const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && x[0] !== 'karyawan');
   let b = '';
@@ -68,7 +68,7 @@ function render() {
   if (p0 === 'armada') { go('#/mobil?v=status'); return; }   // modul Armada & driver dihapus; daftar mobil kantor ada di Booking mobil
   const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
-  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'self', 'perf'];
+  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf'];
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
   else if (p0 === 'beranda') html = vBeranda();
@@ -96,7 +96,6 @@ function render() {
   else if (p0 === 'uif') html = vUif(p1);
   else if (p0 === 'pfb') html = vPfb(p1);
   else if (p0 === 'ecr') html = vEcr(p1);
-  else if (p0 === 'self') html = vSelf(p1);
   else if (p0 === 'perf') html = vPerf(p1);
   else if (p0 === 'dash-lnd') html = vDashLndReal();
   else if (p0 === 'lnd-tugas') html = vLndTugas();
