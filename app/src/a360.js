@@ -25,6 +25,12 @@ const A360_KAT = {
     masukan: 'Berikan evaluasi yang diharapkan untuk Lead/Head tersebut'
   }
 };
+// aspek penilaian (urut sesuai pernyataan di form) — dari dokumen "List Pertanyaan Kuesioner 360 Karyawan"
+Object.entries({
+  lead: [['Kinerja dan Produktivitas', 4], ['Inisiatif dan Problem Solving', 4], ['Komunikasi', 3], ['Kolaborasi dan Kerja Sama', 4], ['Kepemimpinan Diri', 4], ['Adaptabilitas dan Pengembangan Diri', 4], ['Sikap dan Perilaku', 4]],
+  colleague: [['Kolaborasi', 5], ['Kontribusi terhadap Tim', 2], ['Etika Kerja', 3], ['Kinerja Kerja', 3], ['Komunikasi', 3], ['Inisiatif dan Ide Baru', 5], ['Pengembangan Diri dan Adaptabilitas', 2], ['Penyelesaian Konflik', 3], ['Relasi dan Interaksi', 3]],
+  superior: [['Gaya Kepemimpinan', 5], ['Komunikasi', 3], ['Pengembangan Diri', 3], ['Delegasi dan Pemberdayaan', 3], ['Kerja Sama Tim', 3]]
+}).forEach(([k, a]) => { let i = 0; A360_KAT[k].asp = a.map(([n, c]) => { const x = { n, from: i, to: i + c }; i += c; return x; }); });
 const A360_URUT = ['lead', 'colleague', 'superior'];
 const A360_SKALA = '1 = sangat tidak setuju · 2–4 = tidak setuju · 5 = netral · 6–8 = setuju · 9–10 = sangat setuju';
 
@@ -32,16 +38,37 @@ const AS = id => S.a360.find(x => x.id === id);
 const a360Jwb = s => S.a360j.filter(j => j.sesiId === s.id);
 const a360Of = uid => S.a360.filter(s => s.userId === uid).sort((a, b) => b.at - a.at)[0];
 const bawahan = uid => S.users.filter(u => u.atasan === uid && !sudahKeluar(u) && u.posisi !== 'Driver');
-function a360Hasil(s) {
-  const js = a360Jwb(s), isi = js.filter(j => j.s);
+function a360Hasil(s) { return a360Hitung(a360Jwb(s), s.batas); }
+/* js: baris jawaban {kat, s, kuat?, masukan?}; kom: komentar yang sudah dipisah dari nilainya (hasil RPC untuk atasan di cloud) */
+function a360Hitung(js, batas, kom) {
+  const isi = js.filter(j => j.s);
   const per = Object.fromEntries(A360_URUT.map(k => { const kj = js.filter(j => j.kat === k), ki = kj.filter(j => j.s);
-    return [k, { n: ki.length, tot: kj.length, avg: ki.length ? avg(ki.map(j => avg(j.s))) : null, q: A360_KAT[k].qs.map((_, i) => ki.length ? avg(ki.map(j => j.s[i])) : null) }]; }));
+    const q = A360_KAT[k].qs.map((_, i) => ki.length ? avg(ki.map(j => j.s[i])) : null);
+    return [k, { n: ki.length, tot: kj.length, avg: ki.length ? avg(ki.map(j => avg(j.s))) : null, q,
+      asp: A360_KAT[k].asp.map(a => ({ n: a.n, from: a.from, to: a.to, v: ki.length ? avg(q.slice(a.from, a.to)) : null })) }]; }));
   // rata-rata keseluruhan = rata-rata dari tiap kategori yang terisi, supaya kategori dengan banyak penilai tidak mendominasi
   const ada = A360_URUT.map(k => per[k].avg).filter(v => v != null);
   const urut = a => a.slice().sort((x, y) => x.localeCompare(y));   // urutan alfabet, bukan urutan mengisi: tidak bisa ditebak siapa penulisnya
-  return { js, n: isi.length, tot: js.length, per, avg: ada.length ? avg(ada) : null, lewat: s.batas < TODAY,
-    selesai: js.length > 0 && (isi.length === js.length || (s.batas < TODAY && isi.length > 0)),
-    kuat: urut(isi.map(j => j.kuat).filter(Boolean)), masukan: urut(isi.map(j => j.masukan).filter(Boolean)) };
+  return { js, n: isi.length, tot: js.length, per, avg: ada.length ? avg(ada) : null, lewat: batas < TODAY,
+    selesai: js.length > 0 && (isi.length === js.length || (batas < TODAY && isi.length > 0)),
+    kuat: urut(kom ? kom.kuat || [] : isi.map(j => j.kuat).filter(Boolean)), masukan: urut(kom ? kom.masukan || [] : isi.map(j => j.masukan).filter(Boolean)) };
+}
+/* ringkasan 360 untuk sebuah review: HC menghitung dari datanya sendiri; di cloud, atasan memakai RPC a360_hasil (lihat cloud.js) */
+let a360Untuk = r => { if (!r || r.userId === me().id) return null; const s = a360Review(r); return s ? a360Hasil(s) : null; };
+const a360Cell = v => v == null ? '<span class="faint">–</span>' : `<span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((v - 1) / 9 * 5)))]};color:${v >= 7.5 ? '#fff' : 'var(--ink)'}">${f1(v)}</span>`;
+/* tabel nilai per aspek untuk satu kategori penilai */
+function a360AspekTbl(h, k) {
+  const K = A360_KAT[k], P = h.per[k];
+  return `<div class="tw"><table class="t a3asp"><thead><tr><th>${K.l} <span class="faint" style="font-weight:400">· ${P.n} penilai</span></th><th class="r">Nilai</th></tr></thead><tbody>${P.asp.map(a => `<tr><td>${esc(a.n)}</td><td class="r">${a360Cell(a.v)}</td></tr>`).join('')}<tr class="tot"><td>Rata-rata</td><td class="r">${P.avg != null ? f1(P.avg) : '–'}</td></tr></tbody></table></div>`;
+}
+/* kartu "Hasil Assessment 360°" untuk atasan sebelum mengisi performance review */
+function a360Referensi(h) {
+  if (h === 'muat') return card('Hasil Assessment 360°', `<div class="card-b muted">Memuat hasil…</div>`);
+  if (!h || !h.n) return card('Hasil Assessment 360°', empty(h ? 'Belum ada penilai yang mengisi.' : 'Belum ada assessment 360° untuk karyawan ini.'));
+  const ks = A360_URUT.filter(k => h.per[k].n);
+  const li = (t, a) => `<div><div class="a3kt">${t}</div>${a.length ? `<ul class="a3kom">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="faint" style="margin:4px 0 0">–</p>'}</div>`;
+  return card('Hasil Assessment 360°', `<div class="a3ref">${ks.map(k => a360AspekTbl(h, k)).join('')}</div>
+    <div class="card-b a3refk">${li('Kekuatan', h.kuat)}${li('Masukan evaluasi', h.masukan)}</div>`, '', `rata-rata ${f1(h.avg)} / 10 · ${h.n} dari ${h.tot} penilai · anonim`);
 }
 const a360Pill = (s, h) => h.selesai ? '<span class="pill teal">Selesai</span>' : h.lewat ? '<span class="pill red">Lewat batas</span>' : '<span class="pill amber">Berjalan</span>';
 
@@ -134,9 +161,8 @@ function vA360Report(id) {
   const s = AS(id); if (!s) return notFound();
   if (!isHCGA()) return noAccess();
   const u = user(s.userId), h = a360Hasil(s), belum = h.js.filter(j => !j.s);
-  const cell = v => v == null ? '<span class="faint">–</span>' : `<span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((v - 1) / 9 * 5)))]};color:${v >= 7.5 ? '#fff' : 'var(--ink)'}">${f1(v)}</span>`;
   const katCard = k => { const K = A360_KAT[k], P = h.per[k]; if (!P.tot) return '';
-    return card(`${K.l} · ${K.dari}`, P.n ? `<div class="tw"><table class="t r360"><thead><tr><th>Pernyataan</th><th class="r">Rata-rata</th></tr></thead><tbody>${K.qs.map((q, i) => `<tr><td><span class="qn sm">${i + 1}</span><span class="ni">${esc(q)}</span></td><td class="r">${cell(P.q[i])}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada penilai yang mengisi.'), '', `${P.n}/${P.tot} penilai · skala 1–10`); };
+    return card(`${K.l} · ${K.dari}`, P.n ? `<div class="tw"><table class="t r360"><thead><tr><th>Aspek / pernyataan</th><th class="r">Rata-rata</th></tr></thead><tbody>${P.asp.map(a => `<tr class="a3g"><td>${esc(a.n)}</td><td class="r">${a360Cell(a.v)}</td></tr>${K.qs.slice(a.from, a.to).map((q, x) => `<tr><td><span class="qn sm">${a.from + x + 1}</span><span class="ni">${esc(q)}</span></td><td class="r"><span class="muted">${P.q[a.from + x] != null ? f1(P.q[a.from + x]) : '–'}</span></td></tr>`).join('')}`).join('')}</tbody></table></div>` : empty('Belum ada penilai yang mengisi.'), '', `${P.n}/${P.tot} penilai · skala 1–10`); };
   const kom = (t, a) => card(t, a.length ? `<div class="card-b"><ul class="a3kom">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : empty('Belum ada.'), '', 'tanpa nama · urut abjad');
   return `<a class="back" href="#/asm360">${ic('left')} Assessment 360°</a>
   <div class="page-head"><div><div class="eyebrow">Laporan assessment 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan || '')} · ${esc(u.dept)} · dikirim ${fds(new Date(s.at).toISOString().slice(0, 10))} · batas ${fd(s.batas)} ${a360Pill(s, h)}</p></div>

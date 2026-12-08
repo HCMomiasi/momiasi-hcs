@@ -117,6 +117,18 @@ async function fn(action, body = {}) {
 }
 
 /* ---------- jadwal mobil kantor (ringkasan dari server, terlihat semua karyawan) ---------- */
+/* hasil 360° untuk atasan (non-HC): tabel a360/a360j hanya bisa dibaca HC, jadi atasan mengambil ringkasan anonim lewat RPC */
+const A3R = {};
+a360Untuk = r => {
+  if (!r || r.userId === me().id) return null;
+  if (isHCGA()) { const s = a360Review(r); return s ? a360Hasil(s) : null; }
+  if (!(r.id in A3R)) {
+    A3R[r.id] = 'muat';
+    sb.rpc('a360_hasil', { rid: r.id }).then(({ data, error }) => { A3R[r.id] = error || !data ? null : a360Hitung(data.js || [], data.batas, data); rerenderQuiet(); });
+  }
+  return A3R[r.id];
+};
+
 let ARM_T = 0;
 jadwalMobil = () => {
   const m = new Map((S.armada || []).map(c => [c.id, c]));

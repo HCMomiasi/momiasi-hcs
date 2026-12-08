@@ -908,3 +908,11 @@ fieldset.fs{min-width:0}
 .upick-it.on,.upick-it:hover{background:var(--brand-soft, var(--bg))}
 .upick-it.sel b::after{content:' ✓';color:var(--brand)}
 .upick-none{padding:14px 10px;color:var(--muted);font-size:13px}
+.t.r360 tr.a3g td{background:var(--surface-2);font-weight:600;padding-top:9px;padding-bottom:9px}
+.a3ref{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px;padding:4px 16px 0}
+.a3ref .t.a3asp td:last-child,.a3ref .t.a3asp th:last-child{width:70px}
+.t.a3asp tr.tot td{font-weight:600;border-top:1px solid var(--line-strong)}
+.a3refk{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 24px;border-top:1px solid var(--line)}
+.a3kt{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+.rvref-h{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px}
+.rvref-h h2{font-size:15px;margin:0}
