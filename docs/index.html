@@ -6433,6 +6433,9 @@ async function push() {
           const { data, error } = await q.select('data').maybeSingle();
           if (error) throw error;
           if (!data) throw new Error('Anda tidak berhak mengubah data ini');
+          // data berubah lagi selama request (mis. token link dibuat saat modal kirim terbuka): jangan ditimpa
+          // dengan versi server; tandai versi server sebagai tersimpan supaya perubahan lokal ikut terkirim berikutnya
+          if (JSON.stringify(o) !== j) { snap[o.id] = JSON.stringify(data.data); save(); continue; }
           for (const key in data.data) if (JSON.stringify(o[key]) !== JSON.stringify(data.data[key])) { o[key] = data.data[key]; changed = true; }
         }
         snap[o.id] = JSON.stringify(o);
