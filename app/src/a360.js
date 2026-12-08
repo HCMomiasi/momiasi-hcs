@@ -31,7 +31,7 @@ const A360_SKALA = '1 = sangat tidak setuju · 2–4 = tidak setuju · 5 = netra
 const AS = id => S.a360.find(x => x.id === id);
 const a360Jwb = s => S.a360j.filter(j => j.sesiId === s.id);
 const a360Of = uid => S.a360.filter(s => s.userId === uid).sort((a, b) => b.at - a.at)[0];
-const bawahan = uid => S.users.filter(u => u.atasan === uid && u.akun !== 'nonaktif' && u.posisi !== 'Driver');
+const bawahan = uid => S.users.filter(u => u.atasan === uid && !sudahKeluar(u) && u.posisi !== 'Driver');
 function a360Hasil(s) {
   const js = a360Jwb(s), isi = js.filter(j => j.s);
   const per = Object.fromEntries(A360_URUT.map(k => { const kj = js.filter(j => j.kat === k), ki = kj.filter(j => j.s);
@@ -49,7 +49,7 @@ const a360Pill = (s, h) => h.selesai ? '<span class="pill teal">Selesai</span>' 
 function vA360(q) {
   if (!isHCGA()) return noAccess();
   const rows = S.a360.slice().sort((a, b) => b.at - a.at);
-  const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && x.u.akun !== 'nonaktif').sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
+  const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && !sudahKeluar(x.u)).sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
   return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
   ${perlu.length ? card('Perlu dikirim', `<div class="list">${perlu.slice(0, 8).map(({ r, u }) => row({ href: `#/asm360/baru?u=${u.id}`, title: esc(u.nama), sub: `${r.jenis === 'probation' ? 'Probation' : 'PKWT'} berakhir ${fd(r.akhir)} · ${esc(u.dept)}`, right: `<a class="btn sm" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` })).join('')}</div>`, '', 'review probation & kontrak yang sedang berjalan') : ''}
   ${card('Assessment', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(s => { const h = a360Hasil(s);
@@ -60,7 +60,7 @@ function vA360(q) {
 /* pilihan karyawan dengan kotak cari (dipakai di form 360°) */
 function a360Pool(ex) {
   const u0 = ex && user(ex);
-  return S.users.filter(u => u.id !== ex && u.akun !== 'nonaktif' && u.posisi !== 'Driver')
+  return S.users.filter(u => u.id !== ex && !sudahKeluar(u) && u.posisi !== 'Driver')
     .sort((a, b) => (b.dept === u0?.dept) - (a.dept === u0?.dept) || a.nama.localeCompare(b.nama));
 }
 function upick(name, val, ex, ph = 'Pilih karyawan…') {
@@ -107,7 +107,7 @@ function a360Row(kat, uid, ex) {
 function vA360New(q) {
   if (!isHCGA()) return noAccess();
   const u = q.u && user(q.u), rv = u && reviewFor(u);
-  const saran = !u ? {} : { lead: u.atasan ? [u.atasan] : [], superior: bawahan(u.id).map(x => x.id), colleague: [] };
+  const saran = !u ? {} : { lead: u.atasan && !sudahKeluar(user(u.atasan)) ? [u.atasan] : [], superior: bawahan(u.id).map(x => x.id), colleague: [] };
   const blok = k => { const K = A360_KAT[k], list = saran[k] || [];
     return `<fieldset class="fs a3k"><div class="fs-t">${K.l} <span class="muted">· ${K.dari}</span></div>
       <p class="muted a3hint">${k === 'lead' ? 'Otomatis: atasan langsung.' : k === 'superior' ? (u && !list.length ? 'Karyawan ini tidak punya bawahan, bagian ini boleh dikosongkan.' : 'Otomatis: semua bawahan langsung.') : 'Pilih rekan yang sering bekerja bersama. Rekan satu divisi tampil paling atas.'}</p>

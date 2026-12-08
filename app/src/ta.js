@@ -100,7 +100,7 @@ const agendaPassed = r => r.agenda && r.agenda.tgl <= TODAY;
 function taTasks() {
   const m = me(), out = [];
   S.cands.forEach(c => { const iv = lastInv(c, 'user'); if (c.stage === 'user' && iv && iv.status === 'hadir' && iv.iv.includes(m.id) && iv.tgl <= TODAY && !c.uif) out.push({ t: 'uif', c, title: `User Interview Feedback · ${c.nama}`, sub: `${FP(c.fpkId).jabatan} · interview ${fds(iv.tgl)}`, href: `#/uif/${c.id}`, btn: 'Isi feedback' }); });
-  S.reviews.filter(r => r.status === 'berjalan').forEach(r => {
+  S.reviews.filter(r => r.status === 'berjalan' && !sudahKeluar(user(r.userId))).forEach(r => {
     const u = user(r.userId);
     if (r.jenis === 'probation' && u.atasan === m.id && !r.pfb && daysBetween(TODAY, r.akhir) <= 14) out.push({ title: `Probation feedback · ${u.nama}`, sub: `Probation berakhir ${fd(r.akhir)}`, href: `#/pfb/${r.id}`, btn: 'Isi penilaian' });
     if (r.jenis === 'pkwt' && r.userId === m.id && r.reminders.some(x => [].concat(x.ke).includes('karyawan')) && !r.ecr) out.push({ title: 'Employment Contract Review', sub: `Kontrak Anda berakhir ${fd(r.akhir)}`, href: `#/ecr/${r.id}`, btn: 'Isi form' });
@@ -374,7 +374,7 @@ function vTaJadwal() {
 function vTaKontrak(q) {
   if (!isHCGA()) return noAccess();
   const tab = q.tab || 'aksi';
-  const emps = S.users.filter(u => ['Probation', 'PKWT'].includes(KT(u).statusKontrak) && u.akun !== 'nonaktif');
+  const emps = S.users.filter(u => ['Probation', 'PKWT'].includes(KT(u).statusKontrak) && !sudahKeluar(u));
   const soon = emps.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; }).sort((a, b) => contractEnd(a).localeCompare(contractEnd(b)));
   let body = '';
   if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${soon.map(u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] }))}</td><td class="r" style="width:110px"><a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Akan berakhir', empty('Tidak ada probation atau kontrak yang berakhir dalam 30 hari.'));
@@ -499,7 +499,7 @@ function vDashTAReal() {
   const src = SUMBER.map(s => ({ label: s, value: S.cands.filter(c => c.sumber === s).length, tip: `${s}: ${S.cands.filter(c => c.sumber === s).length} pelamar` })).filter(x => x.value).sort((a, b) => b.value - a.value);
   const m6 = [5, 4, 3, 2, 1, 0].map(monthKey), hires = m6.map(m => S.cands.filter(c => c.stage === 'bergabung' && c.offer && c.offer.mulai.slice(0, 7) === m).length);
   const iv = S.cands.flatMap(c => c.invites.map(i => ({ c, i }))).filter(x => x.i.tgl >= TODAY).sort((a, b) => (a.i.tgl + a.i.jam).localeCompare(b.i.tgl + b.i.jam)).slice(0, 5);
-  const ending = S.users.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; });
+  const ending = S.users.filter(u => { const e = !sudahKeluar(u) && contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; });
   return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Dashboard TA</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
   <div class="tiles">${tile('Posisi terbuka', open.reduce((a, f) => a + f.jumlah, 0), `${open.length} FPK · ${S.fpk.filter(f => ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'].includes(f.status)).length} menunggu approval`)}${tile('Kandidat dalam proses', proses.length, 'Interview HR sampai offering')}${tile('Rata-rata time to hire', tth.length ? Math.round(avg(tth)) + ' hari' : '–', 'FPK disetujui sampai offering diterima')}${tile('Offering diterima', offers.length ? Math.round(acc.length / offers.length * 100) + '%' : '–', `${acc.length} dari ${offers.length} offering`)}</div>
   <div class="cols">

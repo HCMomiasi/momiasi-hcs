@@ -14,6 +14,8 @@ function kd(k) {
     : { nama: k.nama, jabatan: k.jabatan || '', level: k.level || 'Staff', dept: k.dept || '', company: k.company || COMPANIES[0], atasan: k.atasan || null, email: k.email || '', hp: k.hp || '' };
 }
 const krAktif = k => !k.keluar && krUser(k)?.akun !== 'nonaktif';
+// karyawan (akun) yang sudah ditandai keluar di Data karyawan atau akunnya nonaktif: tidak masuk daftar tugas mana pun
+const sudahKeluar = u => !u || u.akun === 'nonaktif' || !!KT(u).keluar;
 const fdy = s => s ? `${fds(s)} ${s.slice(0, 4)}` : '–';
 const sisaL = n => n < 0 ? `lewat ${-n} hari` : n === 0 ? 'hari ini' : `${n} hari lagi`;
 /* pastikan ada baris direktori untuk akun u (dipakai saat data kontrak diisi) */

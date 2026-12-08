@@ -23,7 +23,7 @@ function vHome() {
   const hires = colChart(m6.map(m => { const n = S.cands.filter(c => c.stage === 'bergabung' && c.offer && c.offer.mulai.slice(0, 7) === m).length; return { label: mon(m), value: n, tip: `${BULAN[+m.slice(5) - 1]}: ${n} orang` }; }), v => v + ' org', v => String(v));
   const src = hbar(SUMBER.map(s => ({ label: s, value: S.cands.filter(c => c.sumber === s).length, tip: `${s}: ${S.cands.filter(c => c.sumber === s).length} pelamar` })).filter(x => x.value).sort((a, b) => b.value - a.value), v => v + ' orang');
   const fpkSeg = segBar([['Menunggu Direktur', 'menunggu_direktur'], ['Menunggu HC Manager', 'menunggu_hcm'], ['Menunggu TA', 'menunggu_ta'], ['Dalam pencarian', 'mencari'], ['Terpenuhi', 'terpenuhi']].map(([l, st], i) => ({ label: l, value: S.fpk.filter(f => f.status === st).length, color: ORD[i], href: '#/ta-fpk' })));
-  const ending = S.users.filter(x => { const e = contractEnd(x); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; }).sort((a, b) => contractEnd(a).localeCompare(contractEnd(b)));
+  const ending = S.users.filter(x => { const e = !sudahKeluar(x) && contractEnd(x); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; }).sort((a, b) => contractEnd(a).localeCompare(contractEnd(b)));
 
   /* ---- LnD ---- */
   const apprT = S.trainings.filter(t => ['disetujui', 'terlaksana', 'selesai'].includes(t.status));

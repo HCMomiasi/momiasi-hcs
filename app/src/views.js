@@ -199,7 +199,7 @@ function vBerandaHCGA(mode) {
     ['Pengajuan piagam', lndPending().piagam.length, '#/persetujuan?tab=piagam'],
     ['Tugas onboarding menunggu acc', myLndTasks().onbVerif.length, '#/lnd-tugas'],
     ['FPK menunggu persetujuan HCGA', taPending().hc.length, '#/persetujuan?tab=fpk'],
-    ['Probation & kontrak berakhir ≤ 30 hari', S.users.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7 && !(S.reviews.find(r => r.userId === u.id && r.status === 'berjalan' && r.keputusan)); }).length, '#/ta-kontrak']
+    ['Probation & kontrak berakhir ≤ 30 hari', S.users.filter(u => { const e = !sudahKeluar(u) && contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7 && !(S.reviews.find(r => r.userId === u.id && r.status === 'berjalan' && r.keputusan)); }).length, '#/ta-kontrak']
   ];
   const todoHtml = `<div class="list">${todo.map(([l, n, href]) => `<div class="row nw" data-href="${href}" role="link" tabindex="0"><span class="rm"><span class="rt" style="font-weight:500;white-space:normal">${l}</span></span><span class="rr"><b class="num" style="font-size:16px;${n ? '' : 'color:var(--faint)'}">${n}</b>${ic('right')}</span></div>`).join('')}</div>`;
   const carsToday = S.cars.filter(c => carAktifPada(c, TODAY) && !['ditolak', 'dibatalkan'].includes(c.status)).sort((a, b) => a.mulai.localeCompare(b.mulai));
