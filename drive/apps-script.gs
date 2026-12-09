@@ -78,7 +78,7 @@ function rangkuman(b) {
   const body = doc.getBody();
   body.clear();
   body.setMarginTop(48).setMarginBottom(48).setMarginLeft(56).setMarginRight(56);
-  body.getParagraphs()[0].setText(b.judul).setHeading(DocumentApp.ParagraphHeading.TITLE);
+  const judul = body.getParagraphs()[0]; judul.setText(b.judul); judul.setHeading(DocumentApp.ParagraphHeading.TITLE);
   const N = DocumentApp.ParagraphHeading.NORMAL;
   if (b.sub) body.appendParagraph(b.sub).setHeading(N).editAsText().setForegroundColor('#66726D');
   (b.bagian || []).forEach(s => {
