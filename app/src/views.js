@@ -1032,8 +1032,8 @@ function normJam(s) {
   const h = +m[1], mi = +(m[2] || 0);
   return h < 24 && mi < 60 ? `${pad(h)}:${pad(mi)}` : '';
 }
-function wktField(n, label, val, min = G0, max = G1) {
-  const list = []; for (let x = min; x <= max; x += 30) list.push(fromMin(x));
+function wktField(n, label, val, min = G0, max = G1, step = 30) {
+  const list = []; for (let x = min; x <= max; x += step) list.push(fromMin(x));
   return `<div class="f"><label for="wk-${n}">${label}</label><input type="hidden" name="${n}" value="${val}"><div class="wcb"><input type="text" id="wk-${n}" inputmode="numeric" maxlength="5" autocomplete="off" class="wcbi num" name="${n}_t" value="${val}" placeholder="09:00" data-wkt="${n}" data-min="${min}" data-max="${max}" role="combobox" aria-expanded="false" aria-controls="cb-${n}"><button type="button" class="wcbt" data-act="cb-buka" tabindex="-1" aria-hidden="true">${ic('down')}</button><ul class="wcbl" id="cb-${n}" role="listbox" tabindex="-1" hidden>${list.map(x => `<li role="option" data-act="cb-pilih" data-v="${x}" class="num">${x}</li>`).join('')}</ul></div></div>`;
 }
 const wktBaca = (f, n) => { const i = f.elements[n + '_t'], v = normJam(i.value); return v && toMin(v) >= +i.dataset.min && toMin(v) <= +i.dataset.max ? v : ''; };

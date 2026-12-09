@@ -759,6 +759,7 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('form[data-form]');
   if (!f) return;
   e.preventDefault();
+  f.querySelectorAll('.wcbi[data-wkt]').forEach(i => { const v = wktBaca(f, i.dataset.wkt); if (v) f.elements[i.dataset.wkt].value = v; });   // jam yang diketik manual ikut tersimpan
   FORMS[f.dataset.form] && FORMS[f.dataset.form](new FormData(f), f);
 });
 document.addEventListener('input', e => {
