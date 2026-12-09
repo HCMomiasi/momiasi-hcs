@@ -40,6 +40,7 @@ Deno.serve(async req => {
     const r = await fetch(g0.url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ kunci: g0.kunci, doc: 'rangkuman', id: typeof b.id === 'string' ? b.id : '', judul: String(b.judul || 'Rangkuman kandidat').slice(0, 200), sub: String(b.sub || '').slice(0, 300), bagian }) });
     const g = await r.json().catch(() => ({ error: 'Respon Google tidak valid (' + r.status + ')' }));
+    if (!g.ok) console.error('rangkuman gagal:', r.status, String(g.error || '').slice(0, 500));
     if (!g.ok) return out({ error: /rangkuman is not defined|base64|Invalid argument|Argumen tidak valid|Utilities/i.test(g.error || '') ? 'Apps Script belum diperbarui untuk rangkuman Google Docs' : 'Google Docs: ' + (g.error || 'gagal') }, 502);
     return out({ ok: true, id: g.id, url: g.url });
   } catch (e) {
