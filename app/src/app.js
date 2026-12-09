@@ -56,11 +56,11 @@ function render() {
     document.title = (p0 === 'daftar' ? 'Daftar' : 'Masuk') + ' · Momiasi HCS';
     return;
   }
-  if (['sppd', 'layar', 'piagam', 'konfirmasi', 'offer', 'pr'].includes(p0)) {
+  if (['sppd', 'layar', 'piagam', 'konfirmasi', 'offer', 'pr', 'formulir'].includes(p0)) {
     document.body.classList.add('bare');
-    $('#bare').innerHTML = p0 === 'sppd' ? vSPPD(p1) : p0 === 'piagam' ? vPiagam(p1, parts[2]) : p0 === 'konfirmasi' ? vKonfirmasi(p1, parts[2]) : p0 === 'offer' ? vOffer(p1) : p0 === 'pr' ? vPR(p1) : vLayar(p1);
+    $('#bare').innerHTML = p0 === 'sppd' ? vSPPD(p1) : p0 === 'piagam' ? vPiagam(p1, parts[2]) : p0 === 'konfirmasi' ? vKonfirmasi(p1, parts[2]) : p0 === 'offer' ? vOffer(p1) : p0 === 'formulir' ? vFormulir(p1) : p0 === 'pr' ? vPR(p1) : vLayar(p1);
     if (p0 === 'layar') layarTimer = setInterval(() => { if (parse().parts[0] === 'layar') $('#bare').innerHTML = vLayar(p1); }, 20000);
-    document.title = ({ sppd: 'SPPD', piagam: 'Piagam', konfirmasi: 'Konfirmasi interview', offer: 'Offering letter', pr: 'Performance review', layar: 'Layar ruang' })[p0] + ' · Momiasi HCS';
+    document.title = ({ sppd: 'SPPD', piagam: 'Piagam', konfirmasi: 'Konfirmasi interview', offer: 'Offering letter', formulir: 'Formulir interview', pr: 'Performance review', layar: 'Layar ruang' })[p0] + ' · Momiasi HCS';
     window.scrollTo(0, 0);
     return;
   }

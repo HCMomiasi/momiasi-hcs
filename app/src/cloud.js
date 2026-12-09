@@ -148,7 +148,7 @@ setInterval(() => { if (/^#\/mobil(\?|$)/.test(location.hash) && !document.hidde
 /* ---------- unggah berkas ke Storage ---------- */
 document.addEventListener('change', async e => {
   const inp = e.target;
-  if (inp.type !== 'file' || !S.loggedIn || !inp.files.length) return;
+  if (inp.type !== 'file' || !S.loggedIn || !inp.files.length || inp.dataset.noup) return;
   const files = [...inp.files].filter(f => !/\.csv$/i.test(f.name));
   if (!files.length) return;
   delete inp.dataset.driveGagal;
@@ -252,11 +252,49 @@ fakeLink = path => {
     if (!x.tok) { x.tok = tokGen(); save(); }
     return `${BASE}#/${k === 'o' ? 'offer' : 'konfirmasi'}/${x.tok}`;
   }
+  if (k === 'b') {   // formulir interview & psikotest kandidat
+    const c = CD(a); if (!c) return BASE;
+    if (!c.berkas || !c.berkas.tok) { c.berkas = { ...(c.berkas || {}), tok: tokGen() }; save(); }
+    return `${BASE}#/formulir/${c.berkas.tok}`;
+  }
   return BASE + ({ ecr: `#/ecr/${a}`, tugas: '#/lnd-tugas', review: `#/review/${a}` }[k] || '#/');
 };
 
 /* halaman kandidat tanpa login: isi S dengan data publik dari token lalu pakai tampilan yang sama */
-const vKonfirmasi0 = vKonfirmasi, vOffer0 = vOffer;
+const vKonfirmasi0 = vKonfirmasi, vOffer0 = vOffer, vFormulir0 = vFormulir;
+let PUBF = null;
+vFormulir = a => S.loggedIn && CD(a) ? vFormulir0(a) : pubForm(a);
+function pubForm(tok) {
+  if (PUBF && PUBF.tok === tok && PUBF.d) return vFormulirPage(PUBF.d, tok);
+  if (PUBF && PUBF.tok === tok && PUBF.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Link tidak berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
+  PUBF = { tok };
+  sb.rpc('form_public', { tok }).then(({ data, error }) => { PUBF = { tok, d: data, err: error || !data }; render(); });
+  return '<div class="cand"><div class="cand-in"><p class="muted">Memuat…</p></div></div>';
+}
+const keB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('File tidak bisa dibaca')); r.readAsDataURL(f); });
+async function candForm(fd, f) {
+  const { isi, psiko, ss, err } = fmAmbil(fd); if (err) return fmGagal(f, err);
+  const tok = f.dataset.k, btn = f.querySelector('button.primary'), teks = btn.textContent; btn.disabled = true;
+  try {
+    const files = [];
+    for (const [n, f0] of ss.entries()) {
+      btn.textContent = `Mengunggah screenshot ${n + 1}/${ss.length}…`;
+      const x = await keJpg(f0), mime = x.type === 'image/jpg' ? 'image/jpeg' : x.type || (/\.pdf$/i.test(x.name) ? 'application/pdf' : /\.png$/i.test(x.name) ? 'image/png' : 'image/jpeg');
+      const { data, error } = await sb.functions.invoke('unggah-kandidat', { body: { tok, name: x.name, mime, data: await keB64(x) } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+      files.push(data.path);
+    }
+    btn.textContent = 'Mengirim formulir…';
+    const { error } = await sb.rpc('form_submit', { tok, isi, psiko: { ...psiko, files } });
+    if (error) throw new Error(error.message);
+    PUBF.d = { ...PUBF.d, sudah: true }; render(); window.scrollTo(0, 0);
+  } catch (e) { btn.disabled = false; btn.textContent = teks; fmGagal(f, e.message || 'Gagal mengirim, coba lagi.'); }
+}
+rkApi = async b => {
+  const { data, error } = await sb.functions.invoke('rangkuman', { body: b });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  return data;
+};
 function pubView(kind, tok) {
   if (PUB && PUB.tok === tok && PUB.d) {
     const d = PUB.d, iv = (d.invite?.iv || []).map((n, i) => ({ id: 'iv' + i, nama: n })), keep = S;
@@ -331,7 +369,8 @@ const FORMS_CLOUD = {
     history.replaceState(null, '', BASE + '#/'); toast('Password tersimpan'); await enter(true);
   },
   konfirmasi: (fd, f) => f.dataset.c !== 'c' ? FORMS0.konfirmasi(fd, f) : candRespond(fd.get('r'), (fd.get('alasan') || '').trim()),
-  'offer-resp': (fd, f) => f.dataset.c !== 'c' ? FORMS0['offer-resp'](fd, f) : candRespond('terima')
+  'offer-resp': (fd, f) => f.dataset.c !== 'c' ? FORMS0['offer-resp'](fd, f) : candRespond('terima'),
+  formulir: (fd, f) => S.loggedIn && CD(f.dataset.k) ? FORMS0.formulir(fd, f) : candForm(fd, f)
 };
 FORMS_CLOUD.daftar = async (fd, f) => {
   const g = k => (fd.get(k) || '').trim();

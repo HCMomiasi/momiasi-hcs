@@ -3,7 +3,8 @@
  * Menerima berkas dari server HCS (Supabase Edge Function "ke-drive") lalu menyimpannya
  * ke folder DATA KARYAWAN sesuai jenis dokumen. Dipasang dari akun humancapital@momiasi.id.
  *
- * Juga membuat event Google Calendar + link Google Meet untuk interview online (kalender akun ini).
+ * Juga membuat event Google Calendar + link Google Meet untuk interview online (kalender akun ini),
+ * dan rangkuman kandidat di Google Docs (folder "Rangkuman Kandidat HCS" di My Drive akun ini).
  *
  * Cara pasang: script.google.com → New project → tempel kode ini → Deploy → New deployment
  * → Type: Web app → Execute as: Me → Who has access: Anyone → Deploy → salin Web app URL.
@@ -19,6 +20,7 @@ function doPost(e) {
     if (b.kunci !== KUNCI) return kirim({ error: 'Akses ditolak' });
     if (b.cek) return kirim({ ok: true, root: DriveApp.getFolderById(ROOT).getName() });
     if (b.kal) return kirim(kalender(b));
+    if (b.doc === 'rangkuman') return kirim(rangkuman(b));
     const folder = b.folderId ? DriveApp.getFolderById(b.folderId) : folderAnak(DriveApp.getFolderById(ROOT), b.folderName || 'Dokumen Lainnya');
     const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream', b.name));
     file.setDescription('Diunggah lewat Momiasi HCS oleh ' + (b.oleh || '-') + (b.konteks ? ' · ' + b.konteks : ''));
@@ -62,4 +64,43 @@ function kalender(b) {
     for (let n = 0; n < 5 && !r.hangoutLink; n++) { Utilities.sleep(1000); r = Calendar.Events.get(cal, r.id); }
   }
   return { ok: true, id: r.id, meet: b.meet || r.hangoutLink || '', url: r.htmlLink };
+}
+
+// ---- Rangkuman kandidat → Google Docs ----
+// b: { id? (dokumen lama untuk diperbarui), judul, sub, bagian: [{ judul, isi: [{ teks, tebal, sub } | { tabel } | { gambar (URL sementara), teks }] }] }
+function rangkuman(b) {
+  let doc = null;
+  if (b.id) { try { doc = DocumentApp.openById(b.id); } catch (err) { doc = null; } }
+  if (!doc) {
+    doc = DocumentApp.create(b.judul);
+    DriveApp.getFileById(doc.getId()).moveTo(folderAnak(DriveApp.getRootFolder(), 'Rangkuman Kandidat HCS'));
+  } else doc.setName(b.judul);
+  const body = doc.getBody();
+  body.clear();
+  body.setMarginTop(48).setMarginBottom(48).setMarginLeft(56).setMarginRight(56);
+  body.getParagraphs()[0].setText(b.judul).setHeading(DocumentApp.ParagraphHeading.TITLE);
+  const N = DocumentApp.ParagraphHeading.NORMAL;
+  if (b.sub) body.appendParagraph(b.sub).setHeading(N).setForegroundColor('#66726D');
+  (b.bagian || []).forEach(s => {
+    body.appendParagraph(s.judul).setHeading(DocumentApp.ParagraphHeading.HEADING1);
+    (s.isi || []).forEach(x => {
+      if (x.tabel) {
+        const t = body.appendTable(x.tabel.map(r => r.map(v => String(v))));
+        t.setBorderColor('#C9D0CC');
+        if (x.tabel.length > 1 && x.tabel[0].length > 2) { const h = t.getRow(0); for (let i = 0; i < h.getNumCells(); i++) h.getCell(i).setBackgroundColor('#E5F2EE').editAsText().setBold(true); }
+        else for (let i = 0; i < t.getNumRows(); i++) t.getRow(i).getCell(0).setBackgroundColor('#F4F5F4').setWidth(170);
+      } else if (x.gambar) {
+        try {
+          const img = body.appendParagraph('').setHeading(N).appendInlineImage(UrlFetchApp.fetch(x.gambar).getBlob());
+          const w = img.getWidth(), maks = 420; if (w > maks) img.setHeight(Math.round(img.getHeight() * maks / w)).setWidth(maks);
+          if (x.teks) body.appendParagraph(x.teks).setHeading(N).setForegroundColor('#97A19C').setFontSize(9);
+        } catch (err) { body.appendParagraph('(gambar ' + (x.teks || '') + ' gagal dimuat)'); }
+      } else {
+        const p = body.appendParagraph(String(x.teks || '')).setHeading(x.sub ? DocumentApp.ParagraphHeading.HEADING3 : N);
+        p.setForegroundColor(x.sub ? '#155C4C' : '#17201D'); p.editAsText().setFontSize(x.sub ? 12 : 11).setBold(!!x.tebal || !!x.sub);
+      }
+    });
+  });
+  doc.saveAndClose();
+  return { ok: true, id: doc.getId(), url: doc.getUrl() };
 }

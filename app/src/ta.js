@@ -338,11 +338,12 @@ function dokCard(c, hc) {
   return card('Dokumen kandidat', `<div class="card-b"><div class="dokh">Interview HR</div><dl class="d">
     ${row('CV', cv)}${row('Portofolio', [fileTag(d.porto), linkTag(d.portoLink)].filter(Boolean).join(' · '))}</dl>
     <div class="dokh">Untuk Interview user</div><dl class="d">
-    ${row('Formulir interview', fm ? [fm.file && fileTag(fm.file), linkTag(fm.link), fm.catatan && esc(fm.catatan)].filter(Boolean).join(' · ') || `Terisi · ${fds(fm.at)}` : '', terkirim)}
+    ${row('Formulir interview', fm ? fm.isi ? `Diisi kandidat · ${fdt(fm.at)} <button class="btn sm ghost" data-act="fm-lihat" data-id="${c.id}">Lihat formulir</button>` : [fm.file && fileTag(fm.file), linkTag(fm.link), fm.catatan && esc(fm.catatan)].filter(Boolean).join(' · ') || `Terisi · ${fds(fm.at)}` : '', terkirim)}
     ${row('Psikotest', ps ? `${ps.disc ? `DISC <b>${esc(ps.disc)}</b>` : ''}${ps.disc && ps.mbti ? ' · ' : ''}${ps.mbti ? `MBTI <b>${esc(ps.mbti)}</b>` : ''}${(ps.files || []).length ? '<div class="dokf">' + ps.files.map(fileTag).join('') + '</div>' : ''}` : '', terkirim)}
     ${f.tesSkill || c.tes ? row('Tes skill', c.tes ? `Nilai <b>${c.tes.nilai}</b>${c.tes.catatan ? ' · ' + esc(c.tes.catatan) : ''}${c.tes.file ? '<div class="dokf">' + fileTag(c.tes.file) + '</div>' : ''}` : '') : ''}
     ${row('Interview HR', c.hr ? `<b>${f1(hrAvg(c.hr))}</b> / 10 · rekomendasi ${esc(c.hr.rek)}${c.hr.alasan ? ' · ' + esc(c.hr.alasan) : ''}${c.hr.notulensi ? `<details class="notul"><summary>Notulensi interview</summary><div>${esc(c.hr.notulensi)}</div></details>` : ''}` : '', 'Belum dinilai')}</dl>
-    ${hc ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="dok-edit" data-id="${c.id}">CV & portofolio</button><button class="btn sm" data-act="berkas-send" data-id="${c.id}">${ic('chat')} ${b.waAt || b.mailAt ? 'Kirim ulang' : 'Kirim'} link formulir & psikotest</button><button class="btn sm ${fm || ps ? '' : 'primary'}" data-act="berkas-input" data-id="${c.id}">Input formulir & psikotest</button></div>` : ''}</div>`);
+    ${hc ? `<div class="btns" style="margin-top:12px;flex-wrap:wrap"><button class="btn sm" data-act="dok-edit" data-id="${c.id}">CV & portofolio</button><button class="btn sm" data-act="berkas-send" data-id="${c.id}">${ic('chat')} ${b.waAt || b.mailAt ? 'Kirim ulang' : 'Kirim'} link formulir & psikotest</button><button class="btn sm ${fm || ps ? '' : 'primary'}" data-act="berkas-input" data-id="${c.id}">Input formulir & psikotest</button></div>
+    <div class="rkbox"><div><b>Rangkuman kandidat</b><span class="muted">${c.rangkuman ? `Google Docs · diperbarui ${fdt(c.rangkuman.at)}` : 'Penilaian Interview HR, formulir, psikotest & Interview user dalam satu Google Docs'}</span></div><div class="btns">${c.rangkuman && c.rangkuman.url ? `<a class="btn sm" href="${esc(c.rangkuman.url)}" target="_blank" rel="noopener">${ic('file')} Buka di Google Docs</a>` : ''}<button class="btn sm ${c.rangkuman ? '' : 'primary'}" data-act="rk-docs" data-id="${c.id}">${c.rangkuman ? 'Perbarui' : 'Buat rangkuman'}</button></div></div>` : ''}</div>`);
 }
 /* ---------- invitation send modal ---------- */
 function invVars(c, i) { const f = FP(c.fpkId); return { nama: c.nama, posisi: f.jabatan, tanggal: hariTgl(i.tgl), jam: jam(i.jam), lokasi: i.mode === 'Online' ? (i.meet ? `Online via Google Meet\nLink meeting : ${i.meet}${i.meet === S.taMeet ? '\n(Mohon menunggu hingga diizinkan masuk oleh interviewer)' : ''}` : 'Online via Google Meet (link menyusul)') : i.lokasi, interviewer: i.iv.map(x => user(x).nama).join(' & '), link: fakeLink(`k/${c.id}/${i.id}`) }; }
@@ -389,6 +390,102 @@ function offerLetter(c) {
     <p>Mohon memberikan konfirmasi paling lambat <b>${fdl(o.batas)}</b>.</p>
     <p style="margin-top:28px">Hormat kami,<br><br><b>${esc(user(HCGA_IDS[0]).nama)}</b><br>${esc(user(HCGA_IDS[0]).jabatan)}</p></div>`;
 }
+/* ---------- formulir interview & psikotest (diisi kandidat tanpa login) ---------- */
+const PSI_LINK = { disc: 'http://bit.ly/DISC-Momiasi', mbti: 'http://bit.ly/MBTI-Momiasi' };
+const FM_STATUS = ['Belum menikah', 'Menikah', 'Cerai hidup', 'Cerai mati'], FM_MOB = ['Kendaraan pribadi', 'Diantar keluarga', 'Transportasi umum', 'Lainnya'];
+const usiaDari = t => { if (!t) return ''; const a = new Date(t), b = new Date(TODAY); let n = b.getFullYear() - a.getFullYear(); if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) n--; return n > 0 && n < 100 ? n : ''; };
+const fmLink = c => fakeLink(`b/${c.id}`);
+/* d: { nama, email, hp, jabatan, sudah } · key: id kandidat (demo) atau token (cloud) */
+function vFormulirPage(d, key) {
+  const head = `<div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Formulir interview</h1><p class="muted" style="margin:4px 0 18px">${esc(d.jabatan || '')} · Momiasi Indonesia</p>`;
+  if (d.sudah) return `<div class="cand"><div class="cand-in wide">${head}<div class="alert info">Terima kasih, ${esc(d.nama)}. Formulir dan hasil psikotest Anda sudah kami terima. Tim Talent Acquisition akan menghubungi Anda untuk jadwal berikutnya.</div></div></div>`;
+  const inp = (n, l, o = {}) => `<div class="f${o.full ? ' full' : ''}"><label>${l}${o.req === false ? ' <span class="faint">(opsional)</span>' : ''}</label><input type="${o.type || 'text'}" name="${n}" value="${esc(o.v || '')}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.im ? ` inputmode="${o.im}"` : ''}></div>`;
+  const pil = (n, l, arr) => `<div class="f"><label>${l}</label><select name="${n}">${opts([['', 'Pilih…'], ...arr.map(x => [x, x])])}</select></div>`;
+  const yt = (n, l) => `<div class="f full"><label>${l}</label><div class="seg2">${['Ya', 'Tidak'].map(v => `<label><input type="radio" name="${n}" value="${v}"><span>${v}</span></label>`).join('')}</div></div>`;
+  const tambah = l => `<button type="button" class="btn sm fmadd" onclick="const g=this.parentNode,r=g.querySelector('.fmrow[hidden]');if(r){r.hidden=false;r.querySelector('input').focus()}if(!g.querySelector('.fmrow[hidden]'))this.remove()">+ ${l}</button>`;
+  const kerja = `<div>${[0, 1, 2].map(i => `<div class="fmrow"${i ? ' hidden' : ''}><div class="fmno">${i + 1}</div><div class="fgrid">${inp(`k${i}p`, 'Nama perusahaan')}${inp(`k${i}j`, 'Jabatan terakhir')}${inp(`k${i}l`, 'Lama bekerja', { ph: 'mis. 1 tahun 6 bulan' })}${inp(`k${i}g`, 'Gaji terakhir', { im: 'numeric', ph: 'mis. 5.000.000' })}${inp(`k${i}a`, 'Alasan keluar', { full: true })}</div></div>`).join('')}${tambah('Tambah pengalaman')}</div>`;
+  const refs = `<div>${[0, 1, 2].map(i => `<div class="fmrow"${i ? ' hidden' : ''}><div class="fmno">${i + 1}</div><div class="fgrid">${inp(`r${i}n`, 'Nama atasan langsung')}${inp(`r${i}j`, 'Jabatan saat bekerja bersama Anda')}${inp(`r${i}p`, 'Nama perusahaan')}${inp(`r${i}h`, 'No. handphone', { im: 'tel' })}</div></div>`).join('')}${tambah('Tambah referensi')}</div>`;
+  return `<div class="cand"><div class="cand-in wide">${head}
+    <p style="margin:0 0 6px">Halo <b>${esc(d.nama)}</b>, mohon lengkapi formulir di bawah ini sebelum Interview User. Semua isian wajib, kecuali yang bertanda <span class="faint">(opsional)</span>.</p>
+    <form data-form="formulir" data-k="${esc(key)}" class="form fmform" novalidate>
+      <h2 class="fmh"><span>1</span>Identitas diri</h2>
+      <div class="fgrid">${inp('nama', 'Nama lengkap', { v: d.nama, full: true })}${inp('tempatLahir', 'Tempat lahir')}${inp('tglLahir', 'Tanggal lahir', { type: 'date' })}${pil('status', 'Status', FM_STATUS)}${inp('agama', 'Agama')}
+        <div class="f full"><label>Alamat lengkap (domisili)</label><textarea name="alamat" rows="2"></textarea></div>
+        ${pil('mobilisasi', 'Mobilisasi ke kantor', FM_MOB)}${inp('mobilisasiLain', 'Jika lainnya, sebutkan', { req: false })}
+        ${inp('wa', 'No. WhatsApp', { v: d.hp, im: 'tel' })}${inp('email', 'E-mail aktif', { v: d.email, type: 'email' })}${inp('ig', 'Instagram', { req: false, ph: '@username' })}${inp('linkedin', 'LinkedIn', { req: false, ph: 'linkedin.com/in/…' })}</div>
+      <h2 class="fmh"><span>2</span>Riwayat pekerjaan / magang <em>opsional</em></h2><p class="muted fmhint">Mulai dari yang terakhir, maksimal 3. Kosongkan bila belum pernah bekerja.</p>${kerja}
+      <h2 class="fmh"><span>3</span>Data referensi <em>opsional</em></h2><p class="muted fmhint">Atasan langsung yang bisa kami hubungi, maksimal 3.</p>${refs}
+      <h2 class="fmh"><span>4</span>Lain-lain</h2>
+      <div class="fgrid">${inp('ekspGaji', 'Ekspektasi gaji yang diharapkan', { im: 'numeric', ph: 'mis. 6.000.000', full: true })}${yt('kontrak', 'Apakah Anda bersedia bekerja dalam sistem kontrak?')}${yt('probation', 'Apakah Anda bersedia menjalani masa probation 1–3 bulan?')}${inp('tglGabung', 'Jika diterima, kapan Anda bersedia bergabung?', { type: 'date', full: true })}</div>
+      <h2 class="fmh"><span>5</span>Psikotest</h2>
+      <ol class="fmsteps"><li>Kerjakan psikotest <b>DISC</b>: <a href="${PSI_LINK.disc}" target="_blank" rel="noopener">${PSI_LINK.disc.replace('http://', '')}</a></li><li>Kerjakan psikotest <b>MBTI</b>: <a href="${PSI_LINK.mbti}" target="_blank" rel="noopener">${PSI_LINK.mbti.replace('http://', '')}</a></li><li>Screenshot halaman hasil masing-masing, lalu unggah di bawah ini beserta hasilnya.</li></ol>
+      <div class="fgrid">${inp('disc', 'Hasil DISC', { ph: 'mis. D, I, S, C atau DI' })}<div class="f"><label>Tipe MBTI</label><select name="mbti">${opts([['', 'Pilih…'], ...MBTI.map(m => [m, m])])}</select></div>
+        <div class="f"><label>Screenshot hasil DISC</label><input type="file" name="ssDisc" accept="image/*,.pdf" data-noup="1"></div><div class="f"><label>Screenshot hasil MBTI</label><input type="file" name="ssMbti" accept="image/*,.pdf" data-noup="1"></div></div>
+      <h2 class="fmh"><span>6</span>Pernyataan</h2>
+      <label class="fmok"><input type="checkbox" name="setuju" value="1"><span>Demikian data ini saya isi sesuai dengan keadaan sebenarnya. Jika di kemudian hari ternyata data yang saya berikan tidak sesuai, saya bersedia diambil tindakan sesuai dengan peraturan yang berlaku.</span></label>
+      <div class="fgrid">${inp('kota', 'Kota tempat Anda mengisi', { ph: 'mis. Bandung' })}<div class="f"><label>Tanggal</label><input type="text" value="${fd(TODAY)}" disabled></div></div>
+      <div id="fmErr"></div>
+      <button class="btn primary" style="height:44px;width:100%;margin-top:8px">Kirim formulir</button>
+    </form></div></div>`;
+}
+function fmAmbil(fd) {
+  const g = n => (fd.get(n) || '').trim(), isi = { nama: g('nama'), tempatLahir: g('tempatLahir'), tglLahir: g('tglLahir'), status: g('status'), agama: g('agama'), alamat: g('alamat'), mobilisasi: g('mobilisasi'), mobilisasiLain: g('mobilisasiLain'), wa: g('wa'), email: g('email'), ig: g('ig'), linkedin: g('linkedin'),
+    kerja: [0, 1, 2].map(i => ({ perusahaan: g(`k${i}p`), jabatan: g(`k${i}j`), lama: g(`k${i}l`), gaji: g(`k${i}g`), alasan: g(`k${i}a`) })).filter(x => Object.values(x).some(Boolean)),
+    ref: [0, 1, 2].map(i => ({ nama: g(`r${i}n`), jabatan: g(`r${i}j`), perusahaan: g(`r${i}p`), hp: g(`r${i}h`) })).filter(x => Object.values(x).some(Boolean)),
+    ekspGaji: g('ekspGaji'), kontrak: g('kontrak'), probation: g('probation'), tglGabung: g('tglGabung'), kota: g('kota'), setuju: !!fd.get('setuju'), tglIsi: TODAY };
+  const psiko = { disc: g('disc').toUpperCase(), mbti: g('mbti') };
+  const ss = ['ssDisc', 'ssMbti'].map(n => fd.get(n)).filter(f => f && f.name);
+  const L = { nama: 'nama lengkap', tempatLahir: 'tempat lahir', tglLahir: 'tanggal lahir', status: 'status', agama: 'agama', alamat: 'alamat', mobilisasi: 'mobilisasi ke kantor', wa: 'no. WhatsApp', email: 'e-mail', ekspGaji: 'ekspektasi gaji', kontrak: 'kesediaan kontrak', probation: 'kesediaan probation', tglGabung: 'tanggal bergabung', kota: 'kota' };
+  const kurang = Object.keys(L).filter(k => !isi[k]).map(k => L[k]);
+  if (isi.mobilisasi === 'Lainnya' && !isi.mobilisasiLain) kurang.push('mobilisasi lainnya');
+  if (!psiko.disc) kurang.push('hasil DISC'); if (!psiko.mbti) kurang.push('tipe MBTI');
+  if (!fd.get('ssDisc') || !fd.get('ssDisc').name) kurang.push('screenshot DISC'); if (!fd.get('ssMbti') || !fd.get('ssMbti').name) kurang.push('screenshot MBTI');
+  let err = kurang.length ? `Mohon lengkapi: ${kurang.join(', ')}.` : !isi.setuju ? 'Centang pernyataan di bagian 6 terlebih dahulu.' : '';
+  if (!err && ss.some(f => f.size > 5 * 1024 * 1024)) err = 'Ukuran screenshot maksimal 5 MB per file.';
+  return { isi, psiko, ss, err };
+}
+function fmGagal(f, err) { const b = f.querySelector('#fmErr'); b.innerHTML = `<div class="alert">${esc(err)}</div>`; b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function vFormulir(cid) { const c = CD(cid); if (!c) return notFound(); const f = FP(c.fpkId);
+  return vFormulirPage({ nama: c.nama, email: c.email, hp: c.hp, jabatan: f.jabatan, sudah: (c.dok && c.dok.formulir && c.dok.formulir.oleh) === 'kandidat' }, c.id).replace('<div class="cand-in wide">', `<div class="cand-in wide"><div class="demo-note">Tampilan kandidat (simulasi). <a href="#/kandidat/${c.id}">Kembali ke HCS</a></div>`); }
+/* isi formulir untuk HC & interviewer */
+function fmIsiHtml(fm) {
+  const x = fm.isi || {}, kv2 = (l, v) => `<dt>${l}</dt><dd>${v ? esc(v) : '<span class="faint">–</span>'}</dd>`;
+  const tb = (hd, rows) => rows.length ? `<div class="tw"><table class="t"><thead><tr>${hd.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v ? esc(v) : '<span class="faint">–</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0 0 8px">Tidak diisi.</p>';
+  return `<div class="dokh" style="margin-top:0">Identitas diri</div><dl class="d">${kv2('Nama lengkap', x.nama)}${kv2('Tempat, tanggal lahir', [x.tempatLahir, x.tglLahir && fdy(x.tglLahir)].filter(Boolean).join(', '))}${kv2('Usia', usiaDari(x.tglLahir) ? usiaDari(x.tglLahir) + ' tahun' : '')}${kv2('Status', x.status)}${kv2('Agama', x.agama)}${kv2('Alamat domisili', x.alamat)}${kv2('Mobilisasi ke kantor', x.mobilisasi === 'Lainnya' ? x.mobilisasiLain : x.mobilisasi)}${kv2('No. WhatsApp', x.wa)}${kv2('E-mail', x.email)}${kv2('Instagram', x.ig)}${kv2('LinkedIn', x.linkedin)}</dl>
+    <div class="dokh">Riwayat pekerjaan / magang</div>${tb(['Perusahaan', 'Jabatan', 'Lama', 'Gaji terakhir', 'Alasan keluar'], (x.kerja || []).map(k => [k.perusahaan, k.jabatan, k.lama, k.gaji, k.alasan]))}
+    <div class="dokh">Data referensi</div>${tb(['Nama atasan', 'Jabatan', 'Perusahaan', 'No. HP'], (x.ref || []).map(r => [r.nama, r.jabatan, r.perusahaan, r.hp]))}
+    <div class="dokh">Lain-lain</div><dl class="d">${kv2('Ekspektasi gaji', x.ekspGaji)}${kv2('Bersedia sistem kontrak', x.kontrak)}${kv2('Bersedia probation 1–3 bulan', x.probation)}${kv2('Bersedia bergabung', x.tglGabung && fdy(x.tglGabung))}</dl>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">${x.setuju ? '☑ Kandidat menyatakan data sesuai keadaan sebenarnya' : ''} · ${esc(x.kota || '')}, ${fd(x.tglIsi || TODAY)} · dikirim ${fdt(fm.at)}</p>`;
+}
+/* ---------- rangkuman kandidat → Google Docs (lewat Apps Script HC) ---------- */
+let rkApi = async b => ({ id: b.id || 'doc' + uid(), url: '' });   // demo; cloud.js memanggil fungsi "rangkuman"
+function rkData(c) {
+  const f = FP(c.fpkId), d = c.dok || {}, fm = d.formulir, ps = d.psiko, x = (fm && fm.isi) || {}, iHR = lastInv(c, 'hr');
+  const t = (teks, o) => ({ teks: String(teks == null ? '' : teks), ...(o || {}) }), sv = v => v == null || v === '' ? '–' : String(v);
+  const tab = rows => ({ tabel: rows.map(r => r.map(sv)) }), cat = v => v && v !== '-' ? v : '';
+  const B = [{ judul: 'Ringkasan', isi: [tab([['Tahap', 'Hasil'],
+    ['Interview HR', c.hr ? `${f1(hrAvg(c.hr))} / 10 · rekomendasi ${c.hr.rek}` : 'Belum dinilai'],
+    ...(c.tes ? [['Tes skill', `Nilai ${c.tes.nilai}${c.tes.catatan ? ' · ' + c.tes.catatan : ''}`]] : []),
+    ['Psikotest', ps ? [ps.disc && 'DISC ' + ps.disc, ps.mbti && 'MBTI ' + ps.mbti].filter(Boolean).join(' · ') || 'Screenshot terlampir' : 'Belum ada'],
+    ['Interview user', c.uif ? `${f1(avg(c.uif.s))} / 10 · lanjut: ${c.uif.lanjut}` : 'Belum dinilai']])] }];
+  if (c.hr) B.push({ judul: 'Penilaian Interview HR', isi: [t(`${iHR ? hariTgl(iHR.tgl) + ' · ' : ''}Interviewer: ${user(c.hr.by).nama}`),
+    tab([['Aspek', 'Nilai', 'Catatan'], ...F_HR.map((a, i) => [a, c.hr.s[i], cat((c.hr.c || [])[i])])]),
+    t(`Rata-rata: ${f1(hrAvg(c.hr))} / 10`, { tebal: 1 }), t(`Rekomendasi: ${c.hr.rek}`), t(`Alasan: ${c.hr.alasan || '–'}`),
+    ...(c.hr.notulensi ? [t('Notulensi interview', { sub: 1 }), t(c.hr.notulensi)] : [])] });
+  if (fm && fm.isi) B.push({ judul: 'Formulir interview', isi: [
+    t('Identitas diri', { sub: 1 }), tab([['Nama lengkap', x.nama], ['Tempat, tanggal lahir', [x.tempatLahir, x.tglLahir && fdy(x.tglLahir)].filter(Boolean).join(', ')], ['Usia', usiaDari(x.tglLahir) ? usiaDari(x.tglLahir) + ' tahun' : ''], ['Status', x.status], ['Agama', x.agama], ['Alamat domisili', x.alamat], ['Mobilisasi ke kantor', x.mobilisasi === 'Lainnya' ? x.mobilisasiLain : x.mobilisasi], ['No. WhatsApp', x.wa], ['E-mail', x.email], ['Instagram', x.ig], ['LinkedIn', x.linkedin]]),
+    t('Riwayat pekerjaan / magang', { sub: 1 }), (x.kerja || []).length ? tab([['Perusahaan', 'Jabatan', 'Lama', 'Gaji terakhir', 'Alasan keluar'], ...x.kerja.map(k => [k.perusahaan, k.jabatan, k.lama, k.gaji, k.alasan])]) : t('Tidak diisi.'),
+    t('Data referensi', { sub: 1 }), (x.ref || []).length ? tab([['Nama atasan', 'Jabatan', 'Perusahaan', 'No. HP'], ...x.ref.map(r => [r.nama, r.jabatan, r.perusahaan, r.hp])]) : t('Tidak diisi.'),
+    t('Lain-lain', { sub: 1 }), tab([['Ekspektasi gaji', x.ekspGaji], ['Bersedia sistem kontrak', x.kontrak], ['Bersedia probation 1–3 bulan', x.probation], ['Bersedia bergabung', x.tglGabung && fdy(x.tglGabung)]]),
+    t(`${x.setuju ? 'Kandidat menyatakan data sesuai keadaan sebenarnya. ' : ''}${x.kota || ''}${x.kota ? ', ' : ''}${fd(x.tglIsi || TODAY)}`)] });
+  else if (fm) B.push({ judul: 'Formulir interview', isi: [t(`Dicatat HC${fm.link ? ' · ' + fm.link : ''}${fm.file ? ' · file: ' + fm.file.file : ''}`)] });
+  if (ps) B.push({ judul: 'Psikotest', isi: [tab([['DISC', ps.disc], ['MBTI', ps.mbti]]), ...(ps.files || []).filter(z => z.path && /\.(png|jpe?g|webp|gif)$/i.test(z.file)).map(z => ({ gambar: z.path, teks: z.file }))] });
+  if (c.tes) B.push({ judul: 'Tes skill', isi: [t(`Nilai: ${c.tes.nilai}`, { tebal: 1 }), ...(c.tes.catatan ? [t(c.tes.catatan)] : [])] });
+  if (c.uif) B.push({ judul: 'Interview user', isi: [t(`${c.uif.tgl ? hariTgl(c.uif.tgl) + ' · ' : ''}Interviewer: ${user(c.uif.by).nama}`),
+    tab([['Aspek', 'Nilai', 'Catatan'], ...F_UIF.map((a, i) => [a.t, c.uif.s[i], cat((c.uif.c || [])[i])])]),
+    t(`Rata-rata: ${f1(avg(c.uif.s))} / 10`, { tebal: 1 }), t(`Diproses ke tahap selanjutnya: ${c.uif.lanjut}`), t(`Alasan: ${c.uif.alasan || '–'}`)] });
+  return { cid: c.id, id: (c.rangkuman && c.rangkuman.id) || '', judul: `Rangkuman Kandidat – ${c.nama} – ${f.jabatan}`, sub: `${f.jabatan} · ${f.dept} · Momiasi Indonesia · diperbarui ${fd(TODAY)} oleh ${me().nama}`, bagian: B };
+}
 function vOffer(cid) {
   const c = CD(cid);
   if (!c || !c.offer) return notFound();
@@ -415,7 +512,7 @@ function vHrScore(cid) {
   <form class="card" data-form="hrscore" data-id="${c.id}" style="max-width:860px"><div class="card-b form">
     <div class="f"><label>Notulensi interview</label><textarea name="notulensi" rows="8" placeholder="Catat jawaban dan poin penting kandidat selama interview…"></textarea></div>
     <div class="dokh">Aspek penilaian</div>${SCALE_HINT}
-    ${scaleBlock('h', F_HR.map((t, i) => i === HR_OPS ? { t, d: 'Opsional · isi bila relevan dengan posisi' } : t), true, 'Catatan (wajib bila nilai 1–7)')}
+    ${scaleBlock('h', F_HR.map((t, i) => i === HR_OPS ? { t, d: 'Opsional · isi bila relevan dengan posisi' } : t), true, 'Catatan (opsional)')}
     <div class="f"><span class="lb">Apakah kandidat akan diproses ke tahap selanjutnya?</span><div class="seg2">${['Ya', 'Tidak', 'Dipertimbangkan'].map((x, k) => `<label><input type="radio" name="rek" value="${x}" ${k ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div></div>
     <div class="f"><label>Alasan keputusan</label><textarea name="alasan"></textarea></div>
     <div id="formErr"></div><div class="form-foot"><a class="btn" href="#/kandidat/${c.id}">Batal</a><button class="btn primary">Simpan penilaian</button></div></div></form>`;
@@ -678,8 +775,12 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
       const cv = ambilFile(fd, 'cv'), po = ambilFile(fd, 'porto');
       c.dok = { ...x, ...(cv ? { cv } : {}), ...(po ? { porto: po } : {}), portoLink: (fd.get('portoLink') || '').trim() }; if (cv) c.cv = cv.file;
       addLog(c, 'Memperbarui CV & portofolio'); rerender(); toast('Dokumen tersimpan'); }); },
-  'berkas-send': d => { const c = CD(d.id), f = FP(c.fpkId), t = taTpls().berkas, v = { nama: c.nama, posisi: f.jabatan };
-    sendModal(`Formulir & psikotest · ${esc(c.nama)}`, [{ ke: c.nama, hp: c.hp, email: c.email, ref: `b:${c.id}`, subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v) }]); },
+  'berkas-send': d => { const c = CD(d.id), f = FP(c.fpkId), t = taTpls().berkas, v = { nama: c.nama, posisi: f.jabatan, link: fmLink(c) };
+    sendModal(`Formulir & psikotest · ${esc(c.nama)}`, [{ ke: c.nama, hp: c.hp, email: c.email, ref: `b:${c.id}`, subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v), extra: `<a class="btn sm" href="#/formulir/${c.id}" data-act="mclose-nav" data-href2="#/formulir/${c.id}">Lihat halaman kandidat</a>` }]); },
+  'fm-lihat': d => { const c = CD(d.id); modal(`Formulir interview · ${esc(c.nama)}`, fmIsiHtml(c.dok.formulir), 'Tutup', () => {}); },
+  'rk-docs': async d => { const c = CD(d.id); toast('Menyusun rangkuman di Google Docs…');
+    try { const r = await rkApi(rkData(c)); c.rangkuman = { id: r.id, url: r.url || '', at: Date.now(), by: me().id }; addLog(c, 'Menyusun rangkuman kandidat di Google Docs'); save(); rerender(); toast('Rangkuman siap di Google Docs'); }
+    catch (e) { toast('Rangkuman gagal dibuat: ' + e.message); } },
   'berkas-input': d => { const c = CD(d.id), x = c.dok || {}, fm = x.formulir || {}, ps = x.psiko || {};
     modal(`Formulir & psikotest · ${esc(c.nama)}`, `<div class="dokh" style="margin-top:0">Formulir interview</div>
       <div class="f"><label>Link jawaban formulir (opsional)</label><input type="url" name="fmLink" value="${esc(fm.link || '')}" placeholder="link respons Google Form / spreadsheet"></div>
@@ -794,6 +895,11 @@ function scoreErr(s, c, rule) {
   return '';
 }
 const TA_FORMS = {
+  formulir: (fd, f) => { const { isi, psiko, ss, err } = fmAmbil(fd); if (err) return fmGagal(f, err);
+    const c = CD(f.dataset.k); if (!c) return; const now = Date.now();
+    c.dok = { ...(c.dok || {}), formulir: { isi, at: now, oleh: 'kandidat' }, psiko: { ...psiko, files: ss.map(x => fileRef(x)), at: now, oleh: 'kandidat' } };
+    c.log.push({ t: now, by: null, act: 'Kandidat: mengisi formulir interview & psikotest', note: `DISC ${psiko.disc} · MBTI ${psiko.mbti}` });
+    notifyHCGA(`${c.nama} sudah mengisi formulir interview & psikotest`, `#/kandidat/${c.id}`); save(); rerender(); window.scrollTo(0, 0); },
   fpk: (fd, f) => {
     const L = n => fd.get(n).split('\n').map(x => x.trim()).filter(Boolean);
     const x = { company: fd.get('company'), dept: fd.get('dept'), jabatan: fd.get('jabatan').trim(), level: fd.get('level'), gajiMin: +fd.get('gajiMin') || 0, gajiMax: +fd.get('gajiMax') || 0, statusPeg: fd.get('statusPeg'), jumlah: +fd.get('jumlah') || 1, tesSkill: fd.get('tesSkill').trim(), deadline: fd.get('deadline'), tglMinta: fd.get('tglMinta') || TODAY, alasan: fd.get('alasan'), alasanKet: fd.get('alasanKet').trim(), jobdesc: L('jobdesc'), kualifikasi: L('kualifikasi'), umurMin: +fd.get('umurMin'), umurMax: +fd.get('umurMax'), pendidikan: fd.get('pendidikan').trim(), pengalaman: fd.get('pengalaman').trim(), tambahan: fd.get('tambahan').trim(), pertanyaan: L('pertanyaan'), tesList: L('tesList'), target: L('target') };
@@ -818,7 +924,7 @@ const TA_FORMS = {
   'offer-resp': (fd, f) => { const c = CD(f.dataset.c); c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menerima offering', note: '' }); notifyHCGA(`${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   hrscore: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'h', F_HR.length), cm = F_HR.map((_, i) => (fd.get('hc' + i) || '').trim());
     const wajib = s.map((v, i) => i === HR_OPS && v == null ? 10 : v), notul = (fd.get('notulensi') || '').trim();
-    const e = (!notul ? 'Isi notulensi interview.' : '') || scoreErr(wajib, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
+    const e = (!notul ? 'Isi notulensi interview.' : '') || scoreErr(wajib, cm) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
     c.hr = { s, c: cm, notulensi: notul, rek: fd.get('rek'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now() }; addLog(c, 'Mengisi penilaian Interview HR', f1(hrAvg(c.hr)) + ' / 10'); save(); go(`#/kandidat/${c.id}`); toast('Penilaian HR tersimpan'); },
   uif: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'u', F_UIF.length), cm = F_UIF.map((_, i) => (fd.get('uc' + i) || '').trim());
     const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
