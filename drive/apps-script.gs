@@ -21,6 +21,7 @@ function doPost(e) {
     if (b.cek) return kirim({ ok: true, root: DriveApp.getFolderById(ROOT).getName() });
     if (b.kal) return kirim(kalender(b));
     if (b.doc === 'rangkuman') return kirim(rangkuman(b));
+    if (b.doc === 'offering') return kirim(offering(b));
     const folder = b.folderId ? DriveApp.getFolderById(b.folderId) : folderAnak(DriveApp.getFolderById(ROOT), b.folderName || 'Dokumen Lainnya');
     const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b.data), b.mime || 'application/octet-stream', b.name));
     file.setDescription('Diunggah lewat Momiasi HCS oleh ' + (b.oleh || '-') + (b.konteks ? ' · ' + b.konteks : ''));
@@ -103,4 +104,58 @@ function rangkuman(b) {
   });
   doc.saveAndClose();
   return { ok: true, id: doc.getId(), url: doc.getUrl() };
+}
+
+// ---- Offering letter berkop → PDF (folder "Offering Letter HCS" di My Drive akun ini) ----
+// b: { judul, lama? (id PDF lama, dibuang), isi: {...teks surat}, logo, ttdHc, stempel, ttdKandidat (base64) }
+function offering(b) {
+  const x = b.isi, N = DocumentApp.ParagraphHeading.NORMAL, folder = folderAnak(DriveApp.getRootFolder(), 'Offering Letter HCS');
+  const gbr = (s, nama) => Utilities.newBlob(Utilities.base64Decode(s), s.charAt(0) === '/' ? 'image/jpeg' : 'image/png', nama);
+  const ukur = (img, lebar) => { const w = img.getWidth(), h = img.getHeight(); img.setWidth(lebar); img.setHeight(Math.round(h * lebar / w)); return img; };
+  const doc = DocumentApp.create(b.judul), body = doc.getBody();
+  body.setMarginTop(40); body.setMarginBottom(40); body.setMarginLeft(56); body.setMarginRight(56);
+  const par = (t, o) => { const p = body.appendParagraph(t || ''); p.setHeading(N); p.setSpacingAfter(o && o.after != null ? o.after : 6); p.setLineSpacing(1.15);
+    const tx = p.editAsText(); if (t) { tx.setFontFamily('Arial'); tx.setFontSize(o && o.size || 10.5); tx.setBold(!!(o && o.bold)); tx.setForegroundColor('#111111'); }
+    if (o && o.center) p.setAlignment(DocumentApp.HorizontalAlignment.CENTER); return p; };
+  const tabelDua = rows => { const t = body.appendTable(rows.map(r => [r[0], ': ' + r[1]])); t.setBorderWidth(0);
+    for (let i = 0; i < t.getNumRows(); i++) { const a = t.getCell(i, 0), c = t.getCell(i, 1); a.setWidth(170);
+      [a, c].forEach(cel => { cel.setPaddingTop(1); cel.setPaddingBottom(1); cel.setPaddingLeft(0); const tx = cel.editAsText(); tx.setFontFamily('Arial'); tx.setFontSize(10.5); tx.setBold(false); tx.setForegroundColor('#111111'); }); }
+    return t; };
+  const daftar = items => items.forEach((s, i) => { const p = par((i + 1) + '.  ' + s, { after: 3 }); p.setIndentStart(18); p.setIndentFirstLine(0); });
+
+  // kop
+  const kop = body.appendTable([['', '']]); kop.setBorderWidth(0);
+  const k0 = kop.getCell(0, 0), k1 = kop.getCell(0, 1); k0.setWidth(70); k0.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER); k1.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER);
+  ukur(k0.getChild(0).asParagraph().appendInlineImage(gbr(b.logo, 'logo')), 60);
+  const kp = k1.getChild(0).asParagraph(); kp.appendText(x.perusahaan); const kt = kp.editAsText(); kt.setFontFamily('Arial'); kt.setFontSize(14); kt.setBold(true); kt.setForegroundColor('#111111');
+  const ka = k1.appendParagraph(x.alamat); const kat = ka.editAsText(); kat.setFontFamily('Arial'); kat.setFontSize(9.5); kat.setBold(false); kat.setForegroundColor('#555555');
+  const garis = body.appendHorizontalRule();
+  par('SURAT PENAWARAN KERJA', { bold: true, size: 12.5, center: true, after: 12 }).editAsText().setUnderline(true);
+  par(x.kotaTgl); par('Perihal : Penerimaan Karyawan Baru'); par(x.nama, { bold: true });
+  x.pembuka.forEach(t => par(t));
+  tabelDua(x.syarat);
+  par('Kompensasi', { bold: true, after: 3 }); tabelDua(x.kompensasi);
+  par('Ketentuan Umum', { bold: true, after: 3 }); daftar(x.ketentuan);
+  x.penutup.forEach(t => par(t));
+
+  // tanda tangan
+  const tt = body.appendTable([['Menyetujui,', 'Hormat kami,']]); tt.setBorderWidth(0);
+  [[tt.getCell(0, 0), b.ttdKandidat ? [b.ttdKandidat] : [], x.nama, x.posisi], [tt.getCell(0, 1), [b.stempel, b.ttdHc].filter(Boolean), x.ttdNama, x.ttdJabatan]].forEach(([cel, imgs, nm, jb]) => {
+    const t0 = cel.editAsText(); t0.setFontFamily('Arial'); t0.setFontSize(10.5); t0.setForegroundColor('#111111');
+    const pi = cel.appendParagraph(''); imgs.forEach((s, i) => ukur(pi.appendInlineImage(gbr(s, 'ttd' + i)), imgs.length > 1 && i === 0 ? 80 : 120));
+    if (!imgs.length) { cel.appendParagraph(''); cel.appendParagraph(''); }
+    const pn = cel.appendParagraph(nm); const tn = pn.editAsText(); tn.setFontFamily('Arial'); tn.setFontSize(10.5); tn.setBold(true); tn.setUnderline(true); tn.setForegroundColor('#111111');
+    const pj = cel.appendParagraph(jb); const tj = pj.editAsText(); tj.setFontFamily('Arial'); tj.setFontSize(10.5); tj.setBold(false); tj.setUnderline(false); tj.setForegroundColor('#111111');
+  });
+
+  // lampiran jobdesk
+  if ((x.jobdesk || []).length) { body.appendPageBreak(); par('Lampiran: Job Description ' + x.posisi + ' :', { bold: true, after: 8 }); daftar(x.jobdesk); }
+  try { body.getChild(0).removeFromParent(); } catch (err) {}   // paragraf kosong bawaan dokumen baru
+  doc.saveAndClose();
+
+  const pdf = folder.createFile(DriveApp.getFileById(doc.getId()).getAs('application/pdf'));
+  pdf.setName(b.judul + '.pdf');
+  DriveApp.getFileById(doc.getId()).setTrashed(true);
+  if (b.lama) { try { DriveApp.getFileById(b.lama).setTrashed(true); } catch (err) {} }
+  return { ok: true, id: pdf.getId(), url: pdf.getUrl() };
 }

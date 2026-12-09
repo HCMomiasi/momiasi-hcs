@@ -7,8 +7,8 @@ const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
 const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', a360: 'a360', a360j: 'a360j', notifs: 'notifs' };
-const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'taMeet', 'delegasi', 'alur'];
-const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, taMeet: '', ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
+const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'taMeet', 'taOffer', 'taTtd', 'delegasi', 'alur'];
+const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, taMeet: '', taOffer: null, taTtd: null, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
 let SNAP = {}, SESSION = null, BUSY = 0, PUB = null;
 S = blank();
@@ -300,6 +300,7 @@ function pubView(kind, tok) {
     const d = PUB.d, iv = (d.invite?.iv || []).map((n, i) => ({ id: 'iv' + i, nama: n })), keep = S;
     S = { ...S, users: [{ id: 'hc', nama: d.hc?.nama || 'Tim HC', jabatan: d.hc?.jabatan || 'HCGA', role: 'superadmin', akun: 'aktif' }, ...iv],
       fpk: [{ id: 'f', jabatan: d.jabatan, dept: d.dept, level: d.level }],
+      taTtd: d.ttdHc || null,
       cands: [{ id: 'c', fpkId: 'f', nama: d.nama, email: d.email, invites: d.invite ? [{ ...d.invite, id: 'i', iv: iv.map(x => x.id) }] : [], offer: d.offer, log: [] }] };
     try { return (kind === 'offer' ? vOffer0('c') : vKonfirmasi0('c', 'i')).replace(/<div class="demo-note">[\s\S]*?<\/div>/, ''); } finally { S = keep; }
   }
@@ -312,6 +313,20 @@ vKonfirmasi = (a, b) => S.loggedIn && CD(a) ? vKonfirmasi0(a, b) : pubView('konf
 vOffer = a => S.loggedIn && CD(a) ? vOffer0(a) : pubView('offer', a);
 kalApi = async b => {
   const { data, error } = await sb.functions.invoke('kalender', { body: b });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
+  return data;
+};
+// kandidat menandatangani offering → simpan TTD, lalu PDF berkop dibuat di Drive HC
+async function ofrTandatangan(f) {
+  const ttd = sigAmbil(f); if (!ttd) { $('#formErr').innerHTML = '<div class="alert">Gambar tanda tangan Anda di kotak terlebih dahulu.</div>'; return; }
+  const b = f.querySelector('button.primary'); if (b) { b.disabled = true; b.textContent = 'Menyimpan…'; }
+  const { error } = await sb.rpc('offer_respond', { tok: PUB.tok, ttd });
+  if (error) { if (b) { b.disabled = false; b.textContent = 'Setuju & tanda tangani'; } return toast(error.message); }
+  sb.functions.invoke('offering-pdf', { body: { tok: PUB.tok } }).catch(() => {});
+  PUB.d = null; const { data } = await sb.rpc('cand_public', { tok: PUB.tok }); PUB.d = data; render(); toast('Terima kasih, penawaran sudah Anda tanda tangani');
+}
+ofrApi = async b => {
+  const { data, error } = await sb.functions.invoke('offering-pdf', { body: b });
   if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch (_) {} throw new Error(m); }
   return data;
 };
@@ -369,7 +384,7 @@ const FORMS_CLOUD = {
     history.replaceState(null, '', BASE + '#/'); toast('Password tersimpan'); await enter(true);
   },
   konfirmasi: (fd, f) => f.dataset.c !== 'c' ? FORMS0.konfirmasi(fd, f) : candRespond(fd.get('r'), (fd.get('alasan') || '').trim()),
-  'offer-resp': (fd, f) => f.dataset.c !== 'c' ? FORMS0['offer-resp'](fd, f) : candRespond('terima'),
+  'offer-resp': (fd, f) => f.dataset.c !== 'c' ? FORMS0['offer-resp'](fd, f) : ofrTandatangan(f),
   formulir: (fd, f) => S.loggedIn && CD(f.dataset.k) ? FORMS0.formulir(fd, f) : candForm(fd, f)
 };
 FORMS_CLOUD.daftar = async (fd, f) => {
