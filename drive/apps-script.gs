@@ -80,7 +80,7 @@ function rangkuman(b) {
   body.setMarginTop(48).setMarginBottom(48).setMarginLeft(56).setMarginRight(56);
   body.getParagraphs()[0].setText(b.judul).setHeading(DocumentApp.ParagraphHeading.TITLE);
   const N = DocumentApp.ParagraphHeading.NORMAL;
-  if (b.sub) body.appendParagraph(b.sub).setHeading(N).setForegroundColor('#66726D');
+  if (b.sub) body.appendParagraph(b.sub).setHeading(N).editAsText().setForegroundColor('#66726D');
   (b.bagian || []).forEach(s => {
     body.appendParagraph(s.judul).setHeading(DocumentApp.ParagraphHeading.HEADING1);
     (s.isi || []).forEach(x => {
@@ -93,11 +93,11 @@ function rangkuman(b) {
         try {
           const img = body.appendParagraph('').setHeading(N).appendInlineImage(UrlFetchApp.fetch(x.gambar).getBlob());
           const w = img.getWidth(), maks = 420; if (w > maks) img.setHeight(Math.round(img.getHeight() * maks / w)).setWidth(maks);
-          if (x.teks) body.appendParagraph(x.teks).setHeading(N).setForegroundColor('#97A19C').setFontSize(9);
+          if (x.teks) body.appendParagraph(x.teks).setHeading(N).editAsText().setForegroundColor('#97A19C').setFontSize(9);
         } catch (err) { body.appendParagraph('(gambar ' + (x.teks || '') + ' gagal dimuat)'); }
       } else {
         const p = body.appendParagraph(String(x.teks || '')).setHeading(x.sub ? DocumentApp.ParagraphHeading.HEADING3 : N);
-        p.setForegroundColor(x.sub ? '#155C4C' : '#17201D'); p.editAsText().setFontSize(x.sub ? 12 : 11).setBold(!!x.tebal || !!x.sub);
+        p.editAsText().setForegroundColor(x.sub ? '#155C4C' : '#17201D').setFontSize(x.sub ? 12 : 11).setBold(!!x.tebal || !!x.sub);
       }
     });
   });
