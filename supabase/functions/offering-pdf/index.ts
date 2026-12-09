@@ -37,14 +37,14 @@ Deno.serve(async req => {
     const { data: sets } = await admin.from('settings').select('key, data').in('key', ['taOffer', 'taTtd']);
     const set = Object.fromEntries((sets || []).map(r => [r.key, r.data]));
     const k = { perusahaan: 'MOMIASI INDONESIA', alamat: 'Jl. Moch. Ramdan No. 54, Regol, Kota Bandung', kota: 'Bandung', ttdNama: 'Sri Ayu Roswadina N.W', ttdJabatan: 'HCGA Momiasi', email: 'humancapital@momiasi.id', wa: '+62 813-8119-1021', waktuKerja: "Senin - Jum'at pukul 08.00 - 16.00 WIB", ketentuan: KET, ...(set.taOffer || {}), ...(o.kop || {}) };
-    const posisi = f?.data?.jabatan || '', nama = c.data.nama, pokok = o.gajiPokok ?? o.gaji ?? 0, tunj = (o.tunjHarian || 0) * (o.hariKerja || 0), periode = o.periode ?? o.durasi;
+    const posisi = f?.data?.jabatan || '', nama = c.data.nama, pokok = o.gajiPokok ?? o.gaji ?? 0, tjab = o.tunjJabatan || 0, tunj = (o.tunjHarian || 0) * (o.hariKerja || 0), benefit: string[] = Array.isArray(o.benefit) ? o.benefit : o.benefit ? [o.benefit] : [], periode = o.periode ?? o.durasi;
     const tgl = o.tglSurat || new Date((o.sentAt || Date.now()) + 7 * 3600e3).toISOString().slice(0, 10);
     const ttd = set.taTtd || {};
     const isi = {
       perusahaan: k.perusahaan, alamat: k.alamat, kotaTgl: `${k.kota}, ${tglPanjang(tgl)}`, nama, posisi,
       pembuka: [`Selamat kepada ${nama} yang lolos sampai dengan tahap akhir dalam proses rekrutmen posisi ${posisi}. Kami dengan senang hati menyambut anda untuk bergabung dengan Momiasi Indonesia.`, `Berikut kami sampaikan terkait penawaran kerja pada posisi ${posisi} sebagai berikut:`],
-      syarat: [['Nama', nama], ['Posisi', posisi], ['Status', o.statusPeg || ''], ['Waktu Kerja', o.waktuKerja || k.waktuKerja], ['Gaji', rp(pokok + tunj)], ...(periode ? [['Periode', `${periode} Bulan`]] : []), ['Waktu Mulai Bekerja', o.mulai ? tglPanjang(o.mulai) : 'on confirmation']],
-      kompensasi: [['Gaji Pokok', rp(pokok)], ...(tunj ? [['Tunjangan makan dan transport', `${rp(o.tunjHarian)} x ${o.hariKerja} = ${rp(tunj)}`]] : []), ...(o.benefit ? [['Benefit', o.benefit]] : [])],
+      syarat: [['Nama', nama], ['Posisi', posisi], ['Status', o.statusPeg || ''], ['Waktu Kerja', o.waktuKerja || k.waktuKerja], ['Gaji', rp(pokok + tjab + tunj)], ...(periode ? [['Periode', `${periode} Bulan`]] : []), ['Waktu Mulai Bekerja', o.mulai ? tglPanjang(o.mulai) : 'on confirmation']],
+      kompensasi: [['Gaji Pokok', rp(pokok)], ...(tjab ? [['Tunjangan Jabatan', rp(tjab)]] : []), ...(tunj ? [['Tunjangan makan dan transport', `${rp(o.tunjHarian)} x ${o.hariKerja} = ${rp(tunj)}`]] : []), ...(tjab || tunj ? [['Total Gaji (Gross)', rp(pokok + tjab + tunj)]] : []), ...(benefit.length ? [['Benefit', benefit.join('\n')]] : [])],
       ketentuan: o.ketentuan || k.ketentuan,
       penutup: [`Harap tinjau kembali penawaran yang diberikan dalam surat ini. Apabila terdapat pertanyaan lebih lanjut terkait penawaran pekerjaan ini silahkan menghubungi contact person kami HCGA melalui email ${k.email} atau whatsapp ${k.wa}.`, 'Bila ditemukan di kemudian hari kesalahan terhadap penerbitan Surat Penawaran Kerja ini, maka dari pihak perusahaan akan membuat penyesuaian ulang sebagaimana mestinya.', 'Terima kasih atas perhatiannya, kami tunggu kehadiranmu dalam tim.'],
       ttdNama: k.ttdNama, ttdJabatan: k.ttdJabatan, jobdesk: o.jobdesk || f?.data?.jobdesc || [],
