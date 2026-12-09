@@ -5853,7 +5853,7 @@ function render() {
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
-  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar', 'konfirmasi', 'offer'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
+  if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar', 'konfirmasi', 'offer', 'formulir'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
   if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar') {
     document.body.classList.add('bare');
     $('#bare').innerHTML = p0 === 'login' ? vLogin(q) : p0 === 'daftar' ? (p1 === 'terkirim' ? vDaftarSent() : vDaftar()) : vAktivasi(q);
