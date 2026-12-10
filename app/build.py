@@ -4,7 +4,7 @@ src = root / 'src'
 html = (src / 'shell.html').read_text()
 logo = 'data:image/png;base64,' + base64.b64encode((root / 'assets' / 'logo-full.png').read_bytes()).decode()
 bell = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>'
-js = '\n'.join((src / f).read_text() for f in ['forms.js', 'data.js', 'charts.js', 'views.js', 'i18n-en.js', 'i18n.js', 'aset.js', 'konsumsi.js', 'approval.js', 'lnd.js', 'ta.js', 'a360.js', 'karyawan.js', 'dash.js', 'home.js', 'app.js'])
+js = '\n'.join((src / f).read_text() for f in ['forms.js', 'pm.js', 'data.js', 'charts.js', 'views.js', 'i18n-en.js', 'i18n.js', 'aset.js', 'konsumsi.js', 'approval.js', 'lnd.js', 'ta.js', 'a360.js', 'karyawan.js', 'dash.js', 'home.js', 'app.js'])
 html = html.replace('/*CSS*/', (src / 'app.css').read_text()).replace('%BELL%', bell).replace('%LOGO%', logo).replace('/*JS*/', js)
 (root / 'index.html').write_text(html)
 print('built', len(html)//1024, 'KB')
@@ -27,7 +27,7 @@ CLOUD = {'url': 'https://yfrdbidnkceuvulsccdr.supabase.co', 'key': 'sb_publishab
 def sub(s, a, b, n=1):
     assert s.count(a) >= n, ('patch tidak cocok', a[:70])
     return s.replace(a, b)
-cj = {f: (src / f).read_text() for f in ['forms.js', 'data.js', 'charts.js', 'views.js', 'i18n-en.js', 'i18n.js', 'aset.js', 'konsumsi.js', 'approval.js', 'lnd.js', 'ta.js', 'a360.js', 'karyawan.js', 'dash.js', 'home.js', 'app.js', 'cloud.js']}
+cj = {f: (src / f).read_text() for f in ['forms.js', 'pm.js', 'data.js', 'charts.js', 'views.js', 'i18n-en.js', 'i18n.js', 'aset.js', 'konsumsi.js', 'approval.js', 'lnd.js', 'ta.js', 'a360.js', 'karyawan.js', 'dash.js', 'home.js', 'app.js', 'cloud.js']}
 cj['data.js'] = sub(cj['data.js'], "try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }\nif (!S || S.v !== 12) S = seed();", "S = null;")
 cj['ta.js'] = sub(cj['ta.js'], 'const fakeLink =', 'let fakeLink =')
 cj['ta.js'] = sub(cj['ta.js'], "const id = 'u' + uid()", "const id = crypto.randomUUID()")

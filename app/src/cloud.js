@@ -6,9 +6,9 @@ const CFG = window.__HCS_CLOUD__;
 const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
-const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', a360: 'a360', a360j: 'a360j', notifs: 'notifs' };
+const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', a360: 'a360', a360j: 'a360j', pmBoards: 'pm_boards', pmCards: 'pm_cards', notifs: 'notifs' };
 const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'taMeet', 'taOffer', 'taTtd', 'delegasi', 'alur'];
-const blank = () => ({ v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, taMeet: '', taOffer: null, taTtd: null, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
+const blank = () => ({ pmBoards: [], pmCards: [], v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, taMeet: '', taOffer: null, taTtd: null, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
 let SNAP = {}, SESSION = null, BUSY = 0, PUB = null;
 S = blank();
@@ -211,7 +211,7 @@ let RT = null, RQ = null;
 function queueRender() {
   clearTimeout(RQ);
   RQ = setTimeout(() => {
-    if ($('#modal').classList.contains('open') || document.querySelector('#view form') || document.activeElement?.closest('form')) { RQ = null; return setTimeout(queueRender, 1500); }
+    if ($('#modal').classList.contains('open') || document.querySelector('#view form:not([data-form^="pm-"])') || document.activeElement?.closest('form')) { RQ = null; return setTimeout(queueRender, 1500); }
     rerenderQuiet();
   }, 250);
 }
