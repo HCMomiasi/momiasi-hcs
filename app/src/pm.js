@@ -67,7 +67,7 @@ function vPm(q, p1) {
   if (p1 === 'atur' && PMB(q.b)) return vPmAtur(PMB(q.b));
   if (p1 === 'report') { PM_DRAFT = null; return vPmReport(q); }
   PM_DRAFT = null;
-  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Performance Management</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
+  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
   const b = pmBoardNow(q), k = q.k && PMK(q.k), mine = me().id;
   if (PM_LAST !== b.id) { PM_LAST = b.id; try { localStorage.setItem('hcs-pm-b', b.id); } catch (e) {} }
   const all = S.pmCards.filter(x => x.boardId === b.id), telat = all.filter(x => !pmSelesai(b, x) && x.tenggat && x.tenggat < TODAY).length;
@@ -78,7 +78,7 @@ function vPm(q, p1) {
       ${lama.length ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Tampilkan ${lama.length} kartu selesai &gt; 14 hari</button>` : last && PM_ARSIP[b.id] ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Sembunyikan kartu lama</button>` : ''}
       <form class="pmadd" data-form="pm-quick" data-b="${b.id}" data-kol="${kl.id}"><input type="text" name="judul" placeholder="+ Tambah kartu" aria-label="Tambah kartu di ${esc(kl.nama)}" autocomplete="off"></form></section>`; };
   const ang = pmAnggota(b).map(u => u.id);
-  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Performance Management · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
     <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Report</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur board</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
   <div class="pmf">
     <input id="pmq" type="search" placeholder="Cari kartu" aria-label="Cari kartu" style="max-width:220px" value="${esc(PMF.q)}">

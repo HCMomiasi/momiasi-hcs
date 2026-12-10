@@ -54,4 +54,5 @@ const THEME_LABEL = { system: ['Tema: ikuti sistem', 'Theme: system'], light: ['
 function prefControls() {
   return `<button type="button" class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button type="button" class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
 }
+Object.assign(EN, {"Ruang Kerja": "Workspace", "Booking & Fasilitas": "Booking & Facilities", "Kanban board": "Kanban board", "Report kanban": "Kanban report"});
 applyTheme(); applyLang();

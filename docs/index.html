@@ -1261,7 +1261,7 @@ function vPm(q, p1) {
   if (p1 === 'atur' && PMB(q.b)) return vPmAtur(PMB(q.b));
   if (p1 === 'report') { PM_DRAFT = null; return vPmReport(q); }
   PM_DRAFT = null;
-  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Performance Management</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
+  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
   const b = pmBoardNow(q), k = q.k && PMK(q.k), mine = me().id;
   if (PM_LAST !== b.id) { PM_LAST = b.id; try { localStorage.setItem('hcs-pm-b', b.id); } catch (e) {} }
   const all = S.pmCards.filter(x => x.boardId === b.id), telat = all.filter(x => !pmSelesai(b, x) && x.tenggat && x.tenggat < TODAY).length;
@@ -1272,7 +1272,7 @@ function vPm(q, p1) {
       ${lama.length ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Tampilkan ${lama.length} kartu selesai &gt; 14 hari</button>` : last && PM_ARSIP[b.id] ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Sembunyikan kartu lama</button>` : ''}
       <form class="pmadd" data-form="pm-quick" data-b="${b.id}" data-kol="${kl.id}"><input type="text" name="judul" placeholder="+ Tambah kartu" aria-label="Tambah kartu di ${esc(kl.nama)}" autocomplete="off"></form></section>`; };
   const ang = pmAnggota(b).map(u => u.id);
-  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Performance Management · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
     <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Report</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur board</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
   <div class="pmf">
     <input id="pmq" type="search" placeholder="Cari kartu" aria-label="Cari kartu" style="max-width:220px" value="${esc(PMF.q)}">
@@ -2276,7 +2276,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}<
 const pwIn = attrs => `<div class="pwf"><input type="password" ${attrs}><button type="button" class="pwt" data-act="pw-lihat" aria-label="Lihat password" title="Lihat password" aria-pressed="false">${ic('eye')}</button></div>`;
 const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 
-const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', pm: 'Performance Management', sys: 'Sistem' };
+const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', kerja: 'Ruang Kerja', sys: 'Sistem' };
 const NAV_ALL = {
   beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal saya', 'cal', null],
   dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'],
@@ -2286,7 +2286,7 @@ const NAV_ALL = {
   'ta-fpk': ['Permintaan karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal interview', 'cal', 'ta'], 'ta-kontrak': ['Probation & kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan TA', 'sliders', 'ta'],
   'lnd-tugas': ['Tugas saya', 'check', null], training: ['Pengajuan training', 'grad', 'lnd'], 'lnd-tim': ['Tim saya', 'users', 'lnd'],
   'lnd-onb': ['Onboarding', 'flag', 'lnd'], 'lnd-training': ['Progres training', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat training', 'file', 'lnd'], 'lnd-set': ['Pengaturan LnD', 'sliders', 'lnd'],
-  pm: ['Kanban board', 'kanban', 'pm'],
+  pm: ['Kanban board', 'kanban', 'kerja'],
   laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
@@ -2296,8 +2296,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'pm', 'laporan'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'pm', 'laporan', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -3733,6 +3733,7 @@ const THEME_LABEL = { system: ['Tema: ikuti sistem', 'Theme: system'], light: ['
 function prefControls() {
   return `<button type="button" class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button type="button" class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
 }
+Object.assign(EN, {"Ruang Kerja": "Workspace", "Booking & Fasilitas": "Booking & Facilities", "Kanban board": "Kanban board", "Report kanban": "Kanban report"});
 applyTheme(); applyLang();
 
 /* ===== PEMBELIAN ASET ===== */
