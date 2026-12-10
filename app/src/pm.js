@@ -67,7 +67,7 @@ function vPm(q, p1) {
   if (p1 === 'atur' && PMB(q.b)) return vPmAtur(PMB(q.b));
   if (p1 === 'report') { PM_DRAFT = null; return vPmReport(q); }
   PM_DRAFT = null;
-  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
+  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Papan Kanban</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
   const b = pmBoardNow(q), k = q.k && PMK(q.k), mine = me().id;
   if (PM_LAST !== b.id) { PM_LAST = b.id; try { localStorage.setItem('hcs-pm-b', b.id); } catch (e) {} }
   const all = S.pmCards.filter(x => x.boardId === b.id), telat = all.filter(x => !pmSelesai(b, x) && x.tenggat && x.tenggat < TODAY).length;
@@ -78,8 +78,8 @@ function vPm(q, p1) {
       ${lama.length ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Tampilkan ${lama.length} kartu selesai &gt; 14 hari</button>` : last && PM_ARSIP[b.id] ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Sembunyikan kartu lama</button>` : ''}
       <form class="pmadd" data-form="pm-quick" data-b="${b.id}" data-kol="${kl.id}"><input type="text" name="judul" placeholder="+ Tambah kartu" aria-label="Tambah kartu di ${esc(kl.nama)}" autocomplete="off"></form></section>`; };
   const ang = pmAnggota(b).map(u => u.id);
-  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
-    <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Report</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur board</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Papan Kanban</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
+    <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Laporan</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur papan</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
   <div class="pmf">
     <input id="pmq" type="search" placeholder="Cari kartu" aria-label="Cari kartu" style="max-width:220px" value="${esc(PMF.q)}">
     <select id="pmpic" aria-label="Filter PIC"><option value="">Semua PIC</option>${opts(pmAnggota(b).map(u => [u.id, u.id === mine ? `${u.nama} (saya)` : u.nama]), PMF.p)}</select>
@@ -303,9 +303,9 @@ function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.
 
 /* ---------- menu induk (sub-menu flyout): beberapa menu digabung di bawah satu nama ---------- */
 const NAV_GRUP = [
-  { id: 'fas', nama: 'Booking & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
-  { id: 'rec', nama: 'Recruitment', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
-  { id: 'lrn', nama: 'Learning', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
+  { id: 'fas', nama: 'Pemesanan & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
+  { id: 'rec', nama: 'Rekrutmen', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
+  { id: 'lrn', nama: 'Pembelajaran', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
 const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
 const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
@@ -325,14 +325,14 @@ function grupFlyIsi(g) {
 function pmNavItem(cur, laci) {
   const on = cur === 'pm', bs = S.pmBoards || [];
   const link = (b, cls) => `<a href="${pmUrl(b)}" class="${cls}${on && !parse().parts[1] && PM_LAST === b.id ? ' on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`;
-  if (laci) return `<a href="#/pm" class="${on ? 'on' : ''}">${ic('kanban')}<span>Kanban board</span></a><div class="nsubl">${bs.map(b => link(b, '')).join('')}<a href="#/pm/report?b=semua">${ic('chart')}<span>Report</span></a><a href="#" data-act="pm-board-new">${ic('plus')}<span>Board baru</span></a></div>`;
-  return `<a href="#/pm" class="nsub${on ? ' on' : ''}" data-act="pm-fly" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('kanban')}<span>Kanban board</span>${ic('right')}</a>`;
+  if (laci) return `<a href="#/pm" class="${on ? 'on' : ''}">${ic('kanban')}<span>Papan Kanban</span></a><div class="nsubl">${bs.map(b => link(b, '')).join('')}<a href="#/pm/report?b=semua">${ic('chart')}<span>Laporan</span></a><a href="#" data-act="pm-board-new">${ic('plus')}<span>Papan Baru</span></a></div>`;
+  return `<a href="#/pm" class="nsub${on ? ' on' : ''}" data-act="pm-fly" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('kanban')}<span>Papan Kanban</span>${ic('right')}</a>`;
 }
 let PM_FLY_T = null;
 function pmFlyIsi() {
   const bs = S.pmBoards || [], cur = parse().parts[0];
-  return `<div class="pmfh">Board</div>${bs.map(b => `<a role="menuitem" href="${pmUrl(b)}" class="${cur === 'pm' && !parse().parts[1] && PM_LAST === b.id ? 'on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`).join('') || '<p class="pmfe">Belum ada board</p>'}
-    <div class="pmfd"></div><a role="menuitem" href="#/pm/report?b=semua" class="${cur === 'pm' && parse().parts[1] === 'report' ? 'on' : ''}">${ic('chart')}<span>Report</span></a><a role="menuitem" href="#" data-act="pm-board-new">${ic('plus')}<span>Board baru</span></a>`;
+  return `<div class="pmfh">Papan</div>${bs.map(b => `<a role="menuitem" href="${pmUrl(b)}" class="${cur === 'pm' && !parse().parts[1] && PM_LAST === b.id ? 'on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`).join('') || '<p class="pmfe">Belum ada board</p>'}
+    <div class="pmfd"></div><a role="menuitem" href="#/pm/report?b=semua" class="${cur === 'pm' && parse().parts[1] === 'report' ? 'on' : ''}">${ic('chart')}<span>Laporan</span></a><a role="menuitem" href="#" data-act="pm-board-new">${ic('plus')}<span>Papan Baru</span></a>`;
 }
 function pmFlyBuka(el) {
   clearTimeout(PM_FLY_T);
@@ -374,7 +374,7 @@ function vPmAtur(b) {
   const isi = d.isian.map((f, i) => `<div class="pmsr pmisr">${geser('isian', i, d.isian.length)}<input type="text" data-pd="isian.${i}.nama" value="${esc(f.nama)}" placeholder="Nama isian" aria-label="Nama isian"><select data-pd="isian.${i}.tipe" aria-label="Tipe">${opts(Object.entries(PM_TIPE), f.tipe)}</select>
       <label class="chk"><input type="checkbox" data-pd="isian.${i}.kartu" ${f.kartu ? 'checked' : ''}> Tampil di kartu</label>${hapus('isian', i, 'isian')}
       ${f.tipe === 'pilihan' ? `<input type="text" class="pmopsi" data-pd="isian.${i}.opsiTxt" value="${esc(f.opsiTxt || '')}" placeholder="Pilihan, pisahkan dengan koma: Internal, Vendor A">` : ''}</div>`).join('') || '<p class="muted" style="margin:0 0 8px">Belum ada isian khusus. Contoh: No. FPK, Estimasi biaya, Vendor.</p>';
-  return `<div class="page-head"><div class="pmhead">${pmIkon(d)}<div><div class="eyebrow"><a href="${pmUrl(b)}">${ic('left')} Kembali ke board</a></div><h1>Atur board</h1><p class="muted">${esc(b.nama)} · ${n} kartu</p></div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(d)}<div><div class="eyebrow"><a href="${pmUrl(b)}">${ic('left')} Kembali ke board</a></div><h1>Atur Papan</h1><p class="muted">${esc(b.nama)} · ${n} kartu</p></div></div>
     <div class="btns"><a class="btn" href="${pmUrl(b)}" data-act="pm-d-batal" data-b="${b.id}">Batal</a><button class="btn primary" data-act="pm-d-simpan" data-b="${b.id}">Simpan perubahan</button></div></div>
   <div class="pmatur">
   ${card('Identitas board', `<div class="card-b form">
@@ -478,7 +478,7 @@ function vPmReport(q) {
   const dekatT = D.dekat.length ? `<div class="tw"><table class="t"><thead><tr><th>Kartu</th>${satu ? '' : '<th>Board</th>'}<th>Kolom</th><th>PIC</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>${D.dekat.map(x => { const n = daysBetween(TODAY, x.k.tenggat);
       return `<tr class="pmrlink" data-href="${pmUrl(x.b, x.k.id)}" tabindex="0"><td><b style="font-weight:550">${esc(x.k.judul)}</b></td>${satu ? '' : `<td>${esc(x.b.nama)}</td>`}<td>${esc(x.kol)}</td><td>${x.k.pic.map(id => esc(user(id).nama.split(' ')[0])).join(', ') || '–'}</td><td class="num">${fd(x.k.tenggat)}</td><td>${n < 0 ? `<span class="pill red">Terlambat ${-n} hari</span>` : n === 0 ? '<span class="pill amber">Hari ini</span>' : `<span class="pill amber">${n} hari lagi</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada kartu terlambat atau jatuh tempo dalam 7 hari.');
   const judulBoard = satu ? bs[0].nama : 'Semua board';
-  return `<div class="page-head pmrh"><div class="pmhead">${satu ? pmIkon(bs[0]) : `<span class="pmico">${ic('chart')}</span>`}<div><div class="eyebrow"><a href="${satu ? pmUrl(bs[0]) : '#/pm'}">${ic('left')} Kembali ke board</a></div><h1>Report kanban</h1><p class="muted">${esc(judulBoard)} · ${fdl(per.dari)} – ${fdl(per.sampai)}</p></div></div>
+  return `<div class="page-head pmrh"><div class="pmhead">${satu ? pmIkon(bs[0]) : `<span class="pmico">${ic('chart')}</span>`}<div><div class="eyebrow"><a href="${satu ? pmUrl(bs[0]) : '#/pm'}">${ic('left')} Kembali ke board</a></div><h1>Laporan Kanban</h1><p class="muted">${esc(judulBoard)} · ${fdl(per.dari)} – ${fdl(per.sampai)}</p></div></div>
     <div class="btns pmnp"><button class="btn" data-act="pm-rep-xlsx">${ic('dl')} Unduh Excel</button><button class="btn" data-act="pm-rep-cetak">${ic('print')} Cetak / PDF</button></div></div>
   <div class="pmrf pmnp">
     <select data-pmr="b" aria-label="Board"><option value="semua">Semua board</option>${opts(S.pmBoards.map(b => [b.id, b.nama]), satu ? bs[0].id : '')}</select>
@@ -515,7 +515,7 @@ Object.assign(PM_ACT, {
     try {
       const X = await pmXlsxLib(), wb = X.utils.book_new(), tgl = s => s ? fdl(s) : '';
       const add = (nama, rows, w) => { const ws = X.utils.aoa_to_sheet(rows); if (w) ws['!cols'] = w.map(x => ({ wch: x })); X.utils.book_append_sheet(wb, ws, nama); };
-      add('Ringkasan', [['Report kanban · Momiasi HCS'], ['Board', satu ? D.bs[0].nama : 'Semua board'], ['Periode', `${tgl(D.per.dari)} – ${tgl(D.per.sampai)}`], ['Dibuat', `${fdt(Date.now())} · ${me().nama}`], [],
+      add('Ringkasan', [['Laporan Kanban · Momiasi HCS'], ['Board', satu ? D.bs[0].nama : 'Semua board'], ['Periode', `${tgl(D.per.dari)} – ${tgl(D.per.sampai)}`], ['Dibuat', `${fdt(Date.now())} · ${me().nama}`], [],
         ['Kartu di periode', r.total], ['Selesai', r.selesai], ['Berjalan', r.jalan], ['Terlambat', r.telat], ['Tepat waktu (%)', r.tepat ?? ''], ['Rata-rata lama pengerjaan (hari)', r.lama == null ? '' : +r.lama.toFixed(1)], [],
         ['Minggu (Senin)', 'Dibuat', 'Selesai'], ...D.minggu.map(m => [tgl(m.m), m.dibuat, m.selesai])], [32, 26, 12]);
       add('Per PIC', [['PIC', 'Aktif', 'Selesai', 'Terlambat', 'Tepat waktu (%)', 'Rata-rata lama (hari)'], ...D.pic.map(p => [p.nama, p.aktif, p.selesai, p.telat, p.tepat ?? '', p.lama == null ? '' : +p.lama.toFixed(1)])], [26, 8, 9, 10, 15, 20]);

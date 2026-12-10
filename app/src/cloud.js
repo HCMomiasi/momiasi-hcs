@@ -266,7 +266,7 @@ let PUBF = null;
 vFormulir = a => S.loggedIn && CD(a) ? vFormulir0(a) : pubForm(a);
 function pubForm(tok) {
   if (PUBF && PUBF.tok === tok && PUBF.d) return vFormulirPage(PUBF.d, tok);
-  if (PUBF && PUBF.tok === tok && PUBF.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Link tidak berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
+  if (PUBF && PUBF.tok === tok && PUBF.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Tautan Tidak Berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
   PUBF = { tok };
   sb.rpc('form_public', { tok }).then(({ data, error }) => { PUBF = { tok, d: data, err: error || !data }; render(); });
   return '<div class="cand"><div class="cand-in"><p class="muted">Memuat…</p></div></div>';
@@ -304,7 +304,7 @@ function pubView(kind, tok) {
       cands: [{ id: 'c', fpkId: 'f', nama: d.nama, email: d.email, invites: d.invite ? [{ ...d.invite, id: 'i', iv: iv.map(x => x.id) }] : [], offer: d.offer, log: [] }] };
     try { return (kind === 'offer' ? vOffer0('c') : vKonfirmasi0('c', 'i')).replace(/<div class="demo-note">[\s\S]*?<\/div>/, ''); } finally { S = keep; }
   }
-  if (PUB && PUB.tok === tok && PUB.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Link tidak berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
+  if (PUB && PUB.tok === tok && PUB.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Tautan Tidak Berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
   PUB = { tok };
   sb.rpc('cand_public', { tok }).then(({ data, error }) => { PUB = { tok, d: data, err: error || !data }; render(); });
   return '<div class="cand"><div class="cand-in"><p class="muted">Memuat…</p></div></div>';
@@ -342,10 +342,10 @@ function prodLogin(html) { return html.replace(/<div class="demo-box">[\s\S]*?<\
 const vLogin0 = vLogin; vLogin = q => prodLogin(vLogin0(q));
 vAktivasi = () => {
   const u = S.users.find(x => x.id === SESSION?.user.id);
-  if (!u) return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div><h1 style="margin-top:22px">Link tidak berlaku</h1><p class="muted">Link aktivasi sudah kedaluwarsa atau sudah dipakai. Minta link baru ke HCGA.</p><a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
+  if (!u) return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div><h1 style="margin-top:22px">Tautan Tidak Berlaku</h1><p class="muted">Link aktivasi sudah kedaluwarsa atau sudah dipakai. Minta link baru ke HCGA.</p><a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">${u.akun === 'undangan' ? 'Aktifkan akun' : 'Buat password baru'}</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
+    <h1 style="margin-top:22px">${u.akun === 'undangan' ? 'Aktifkan Akun' : 'Buat Kata Sandi Baru'}</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
     <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
     <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div><button class="btn primary" style="height:42px">Simpan & masuk</button></div></form></div>`;
@@ -440,7 +440,7 @@ window.removeEventListener('hashchange', render);
 const render0 = render;
 render = function () {
   try { render0(); }
-  catch (e) { console.error(e); document.body.classList.remove('bare'); $('#view').innerHTML = `<div class="page-head"><div><h1>Halaman gagal dimuat</h1><p class="muted">${esc(e.message)}</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+  catch (e) { console.error(e); document.body.classList.remove('bare'); $('#view').innerHTML = `<div class="page-head"><div><h1>Halaman Gagal Dimuat</h1><p class="muted">${esc(e.message)}</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
 };
 window.addEventListener('hashchange', () => render());
 

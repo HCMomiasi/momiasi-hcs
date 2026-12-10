@@ -149,8 +149,8 @@ function fpkTable(list) {
 function vFpkList(q) {
   const all = S.fpk.filter(f => canDiv(f.dept)).sort((a, b) => b.tglMinta.localeCompare(a.tglMinta));
   const f = q.f || 'aktif', g = { aktif: all.filter(x => FPK_OPEN.includes(x.status)), selesai: all.filter(x => !FPK_OPEN.includes(x.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Permintaan karyawan (FPK)</h1><p class="muted">Diajukan atasan → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-fpk?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Permintaan Karyawan (FPK)</h1><p class="muted">Diajukan atasan → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-fpk?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('fpk', { dept: true, ph: 'Cari jabatan, nomor FPK, pengaju…' })}
   <section class="card">${fpkTable(g[f])}</section>`;
 }
@@ -252,9 +252,9 @@ function vCandList(q) {
   const base = fp ? vis.filter(c => c.fpkId === fp) : vis;
   const g = { proses: base.filter(c => !['bergabung', 'ditolak', 'mundur'].includes(c.stage)), bergabung: base.filter(c => c.stage === 'bergabung'), ditolak: base.filter(c => ['ditolak', 'mundur'].includes(c.stage)), semua: base };
   const fpks = S.fpk.filter(x => canDiv(x.dept) && S.cands.some(c => c.fpkId === x.id));
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Kandidat</h1><p class="muted">${isHCGA() ? 'Database kandidat semua lowongan.' : 'Kandidat untuk lowongan di divisi Anda.'}</p></div>${isHCGA() ? `<div class="btns"><button class="btn" data-act="cand-import">${ic('dl')} Import Excel</button><button class="btn primary" data-act="cand-add">${ic('plus')} Tambah kandidat</button></div>` : ''}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Kandidat</h1><p class="muted">${isHCGA() ? 'Database kandidat semua lowongan.' : 'Kandidat untuk lowongan di divisi Anda.'}</p></div>${isHCGA() ? `<div class="btns"><button class="btn" data-act="cand-import">${ic('dl')} Import Excel</button><button class="btn primary" data-act="cand-add">${ic('plus')} Tambah kandidat</button></div>` : ''}</div>
   <div class="rbar"><select style="width:auto" data-nav="kand" data-f="${f}">${opts([['', 'Semua lowongan'], ...fpks.map(x => [x.id, x.jabatan + ' · ' + x.dept])], fp)}</select></div>
-  <div class="tabs">${[['proses', 'Dalam proses'], ['bergabung', 'Bergabung'], ['ditolak', 'Ditolak & mundur'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-kandidat?f=${k}${fp ? '&fpk=' + fp : ''}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  <div class="tabs">${[['proses', 'Dalam Proses'], ['bergabung', 'Bergabung'], ['ditolak', 'Ditolak & Mundur'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-kandidat?f=${k}${fp ? '&fpk=' + fp : ''}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('kand', { dept: true, ph: 'Cari nama kandidat, posisi, sumber…' })}
   ${isHCGA() ? `<div class="selbar" id="selbar" hidden><span><b id="selN">0</b> kandidat dipilih</span><button class="btn sm ghost danger" data-act="cand-del">Hapus terpilih</button><button class="btn sm primary" data-act="cand-bulk">${ic('chat')} Undang terpilih via WA & Email</button></div>` : ''}
   <section class="card">${candTable(g[f], isHCGA())}</section>`;
@@ -451,7 +451,7 @@ const usiaDari = t => { if (!t) return ''; const a = new Date(t), b = new Date(T
 const fmLink = c => fakeLink(`b/${c.id}`);
 /* d: { nama, email, hp, jabatan, sudah } · key: id kandidat (demo) atau token (cloud) */
 function vFormulirPage(d, key) {
-  const head = `<div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Formulir interview</h1><p class="muted" style="margin:4px 0 18px">${esc(d.jabatan || '')} · Momiasi Indonesia</p>`;
+  const head = `<div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Formulir Wawancara</h1><p class="muted" style="margin:4px 0 18px">${esc(d.jabatan || '')} · Momiasi Indonesia</p>`;
   if (d.sudah) return `<div class="cand"><div class="cand-in wide">${head}<div class="alert info">Terima kasih, ${esc(d.nama)}. Formulir dan hasil psikotest Anda sudah kami terima. Tim Talent Acquisition akan menghubungi Anda untuk jadwal berikutnya.</div></div></div>`;
   const inp = (n, l, o = {}) => `<div class="f${o.full ? ' full' : ''}"><label>${l}${o.req === false ? ' <span class="faint">(opsional)</span>' : ''}</label><input type="${o.type || 'text'}" name="${n}" value="${esc(o.v || '')}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.im ? ` inputmode="${o.im}"` : ''}></div>`;
   const pil = (n, l, arr) => `<div class="f"><label>${l}</label><select name="${n}">${opts([['', 'Pilih…'], ...arr.map(x => [x, x])])}</select></div>`;
@@ -564,7 +564,7 @@ function vHrScore(cid) {
   const c = CD(cid), f = c && FP(c.fpkId), i = c && lastInv(c, 'hr');
   if (!c) return notFound();
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
-  <div class="page-head"><div><div class="eyebrow">Form penilaian</div><h1>Interview HR</h1><p class="muted">${esc(c.nama)} · ${esc(f.jabatan)}${i ? ' · ' + fd(i.tgl) : ''}</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Formulir Penilaian</div><h1>Wawancara HR</h1><p class="muted">${esc(c.nama)} · ${esc(f.jabatan)}${i ? ' · ' + fd(i.tgl) : ''}</p></div></div>
   <form class="card" data-form="hrscore" data-id="${c.id}" style="max-width:860px"><div class="card-b form">
     <div class="f"><label>Notulensi interview</label><textarea name="notulensi" rows="8" placeholder="Catat jawaban dan poin penting kandidat selama interview…"></textarea></div>
     <div class="dokh">Aspek penilaian</div>${SCALE_HINT}
@@ -580,7 +580,7 @@ function vUif(cid) {
   if (!(isHCGA() || (i && i.iv.includes(m.id)))) return noAccess();
   if (c.uif) return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a><div class="alert info">Feedback untuk ${esc(c.nama)} sudah diisi.</div>`;
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
-  <div class="page-head"><div><div class="eyebrow">User Interview Feedback · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Hasil penilaian user terhadap kandidat, dipakai sebagai bahan keputusan rekrutmen oleh User & HCGA.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Umpan Balik Wawancara User · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Hasil penilaian user terhadap kandidat, dipakai sebagai bahan keputusan rekrutmen oleh User & HCGA.</p></div></div>
   ${dokCard(c, false)}
   <div class="cols-main"><form class="card" data-form="uif" data-id="${c.id}"><div class="card-b form">
     <dl class="d"><dt>Kandidat yang dinilai</dt><dd>${esc(c.nama)}</dd><dt>Nama user yang menilai</dt><dd>${esc(m.nama)}</dd><dt>Posisi</dt><dd>${esc(f.jabatan)}</dd><dt>Tanggal interview user</dt><dd>${i ? fd(i.tgl) : '–'}</dd></dl>
@@ -600,7 +600,7 @@ function vTaJadwal() {
   const byDay = {}; up.forEach(x => (byDay[x.i.tgl] = byDay[x.i.tgl] || []).push(x));
   const fb = x => x.i.jenis === 'hr' ? (x.c.hr ? '<span class="pill teal">Penilaian HR terisi</span>' : '<span class="pill amber">Penilaian HR belum</span>') : (x.c.uif ? '<span class="pill teal">Feedback user terisi</span>' : '<span class="pill amber">Feedback user belum</span>');
   const rowH = (x, showFb) => row({ href: `#/kandidat/${x.c.id}`, tag: x.i.jenis === 'hr' ? 'HR' : 'User', title: `${jam(x.i.jam)} · ${esc(x.c.nama)}`, sub: `${esc(FP(x.c.fpkId).jabatan)} · ${x.i.meet ? 'Google Meet' : x.i.mode} · ${x.i.iv.map(v => esc(user(v).nama)).join(', ')}`, right: showFb ? fb(x) : invPill(x.i.status) });
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Jadwal interview</h1><p class="muted">Interview HR & user beserta konfirmasi kandidat. Interview online otomatis dapat link Google Meet dan masuk Google Calendar interviewer.</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Jadwal Wawancara</h1><p class="muted">Interview HR & user beserta konfirmasi kandidat. Interview online otomatis dapat link Google Meet dan masuk Google Calendar interviewer.</p></div></div>
   ${fbar('jadwal', { ph: 'Cari kandidat, posisi, interviewer…' })}
   ${Object.keys(byDay).length ? Object.keys(byDay).map(dd => card(relDay(dd) + (dd === TODAY || dd === addDays(TODAY, 1) ? ' · ' + fds(dd) : ''), `<div class="list">${byDay[dd].map(x => rowH(x)).join('')}</div>`)).join('') : card('Mendatang', empty('Belum ada jadwal interview.'))}
   ${card('7 hari terakhir', past.length ? `<div class="list">${past.map(x => rowH(x, true)).join('')}</div>` : empty('Tidak ada.'), '', 'status penilaian interviewer')}`;
@@ -616,8 +616,8 @@ function vTaKontrak(q) {
   if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${soon.map(u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] }))}</td><td class="r" style="width:${isSuper() ? 210 : 110}px;white-space:nowrap">${isSuper() ? `<button class="btn sm ghost" data-act="rv-close" data-u="${u.id}">Tutup tanpa PR</button> ` : ''}<a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Akan berakhir', empty('Tidak ada probation atau kontrak yang berakhir dalam 30 hari.'));
   if (tab === 'data') body = fbar('kontrak', { status: false, dept: true, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="hide-sm">Company</th><th>Status</th><th class="hide-sm">Mulai</th><th>Berakhir</th><th></th></tr></thead><tbody>${S.users.filter(u => u.akun !== 'nonaktif').map(u => { const e = contractEnd(u); return `<tr><td>${userCell(u.id)}</td><td class="hide-sm">${esc(u.company || 'Momiasi Indonesia')}</td><td>${KT(u).statusKontrak || '–'}</td><td class="hide-sm num">${fdy(KT(u).kontrakMulai || KT(u).join)}</td><td class="num">${e ? fds(e) + ` <span class="s">${daysBetween(TODAY, e)} hari lagi</span>` : '<span class="faint">–</span>'}</td><td class="r"><button class="btn sm" data-act="kontrak-edit" data-id="${u.id}">Ubah</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
   if (tab === 'selesai') { const done = S.reviews.filter(r => r.status === 'selesai'); body = card('Review selesai', done.length ? `<div class="list">${done.map(r => row({ href: r.tanpaPR ? `#/review/${r.userId}` : `#/pr/${r.id}`, title: `${esc(user(r.userId).nama)} · ${r.jenis === 'probation' ? 'Probation' : 'PKWT'}`, sub: `Berakhir ${fd(r.akhir)} · ${r.keputusan ? esc(r.keputusan.hasil) : ''}`, right: r.tanpaPR ? '<span class="pill gray">Tanpa PR</span>' : '<span class="btn sm">Performance review</span>' })).join('')}</div>` : empty('Belum ada.')); }
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Probation & kontrak</h1><p class="muted">Pengingat H-30 · form evaluasi · agenda final via Google Calendar · hasil final · keputusan perusahaan · report performance review.</p></div></div>
-  <div class="tabs">${[['aksi', `Akan berakhir (${soon.length})`], ['data', 'Data kontrak'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/ta-kontrak?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>${body}`;
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Masa Percobaan & Kontrak</h1><p class="muted">Pengingat H-30 · form evaluasi · agenda final via Google Calendar · hasil final · keputusan perusahaan · report performance review.</p></div></div>
+  <div class="tabs">${[['aksi', `Akan Berakhir (${soon.length})`], ['data', 'Data Kontrak'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/ta-kontrak?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>${body}`;
 }
 function vReview(uidv) {
   const u = user(uidv);
@@ -731,7 +731,7 @@ function vPR(id) {
 function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Pengaturan TA</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengaturan Talenta</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
   <form data-form="tatpl">${Object.entries(taTpls()).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
@@ -762,7 +762,7 @@ function vDashTAReal() {
   const m6 = [5, 4, 3, 2, 1, 0].map(monthKey), hires = m6.map(m => S.cands.filter(c => c.stage === 'bergabung' && c.offer && c.offer.mulai.slice(0, 7) === m).length);
   const iv = S.cands.flatMap(c => c.invites.map(i => ({ c, i }))).filter(x => x.i.status !== 'diganti' && x.i.tgl >= TODAY).sort((a, b) => (a.i.tgl + a.i.jam).localeCompare(b.i.tgl + b.i.jam)).slice(0, 5);
   const ending = S.users.filter(u => { const e = !sudahKeluar(u) && contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; });
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Dashboard TA</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Dasbor Akuisisi Talenta</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
   <div class="tiles">${tile('Posisi terbuka', open.reduce((a, f) => a + f.jumlah, 0), `${open.length} FPK · ${S.fpk.filter(f => ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'].includes(f.status)).length} menunggu approval`)}${tile('Kandidat dalam proses', proses.length, 'Interview HR sampai offering')}${tile('Rata-rata time to hire', tth.length ? Math.round(avg(tth)) + ' hari' : '–', 'FPK disetujui sampai offering diterima')}${tile('Offering diterima', offers.length ? Math.round(acc.length / offers.length * 100) + '%' : '–', `${acc.length} dari ${offers.length} offering`)}</div>
   <div class="cols">
     <div>${card('Pipeline kandidat', `<div class="card-b">${fun}</div>`, '', 'semua lowongan')}${card('Sumber kandidat', `<div class="card-b">${hbar(src, v => v + ' orang')}</div>`)}</div>

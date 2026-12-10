@@ -32,8 +32,8 @@ function vKonsList(q) {
   const all = (isHCGA() ? S.kons : S.kons.filter(k => k.userId === me().id)).slice().sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(k => !KS_DONE.includes(k.status)).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), selesai: all.filter(k => KS_DONE.includes(k.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pengajuan konsumsi</h1><p class="muted">${isHCGA() ? 'Permintaan konsumsi mendadak di luar meeting. Setujui, pesankan, lalu tandai sudah diantar.' : 'Untuk kebutuhan konsumsi mendadak di luar meeting, misalnya lembur, tamu datang, atau shooting. HCGA yang memesan dan mengantar.'}</p></div><a class="btn primary" href="#/konsumsi/baru">${ic('plus')} Ajukan konsumsi</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/konsumsi?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pengajuan Konsumsi</h1><p class="muted">${isHCGA() ? 'Permintaan konsumsi mendadak di luar meeting. Setujui, pesankan, lalu tandai sudah diantar.' : 'Untuk kebutuhan konsumsi mendadak di luar meeting, misalnya lembur, tamu datang, atau shooting. HCGA yang memesan dan mengantar.'}</p></div><a class="btn primary" href="#/konsumsi/baru">${ic('plus')} Ajukan konsumsi</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/konsumsi?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('kons', { dept: isHCGA(), ph: 'Cari nama, nomor, alasan…' })}
   <section class="card">${konsTable(g[f], isHCGA(), isHCGA() && f === 'aktif')}</section>
   <p class="muted" style="font-size:12.5px;margin:4px 0 16px">Konsumsi untuk meeting diajukan sekalian saat booking <a class="link" href="#/ruang">Ruang meeting</a>.</p>`;
@@ -42,7 +42,7 @@ function vKonsList(q) {
 function vKonsForm() {
   const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
-  <div class="page-head"><div><h1>Ajukan konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
   ${untukBar()}
   <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>

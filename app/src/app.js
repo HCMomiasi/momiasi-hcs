@@ -4,6 +4,7 @@ function parse() {
   const [path, qs] = h.split('?');
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
+const BNAV_PENDEK = { dinas: 'Dinas', mobil: 'Mobil', ruang: 'Rapat', konsumsi: 'Konsumsi', aset: 'Aset', 'lnd-tugas': 'Tugas', jadwal: 'Jadwal', training: 'Pelatihan', pm: 'Kanban' };
 function navHtml(cur, counts, laci) {
   let last = undefined, h = '', grupDone = {};
   navOf().forEach(([k, l, i, g]) => {
@@ -29,7 +30,7 @@ function renderShell(cur, title) {
   let b = '';
   if (items.length > 1) {
     const vis = items.length > 4 && navOf().length > 5 ? items.slice(0, 4) : items;
-    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l === 'Pengajuan konsumsi' ? 'Konsumsi' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
+    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${BNAV_PENDEK[k] || l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
     if (items.length > 5 || navOf().length > items.length) b += `<button data-act="more" class="${['karyawan', 'asm360'].includes(cur) || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
   }
   $('#bnav').innerHTML = b;
@@ -41,7 +42,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
 }
 
-const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', konsumsi: 'Pengajuan konsumsi', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Assessment 360°', isi360: 'Assessment 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development', pm: 'Kanban board' };
+const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian Aset', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {

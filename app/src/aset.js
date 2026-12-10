@@ -45,8 +45,8 @@ function vAsetList(q) {
   const all = (isHCGA() ? S.aset : S.aset.filter(a => a.userId === me().id)).slice().sort((a, b) => b.no.localeCompare(a.no));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(a => !['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), selesai: all.filter(a => ['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pembelian aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pembelian Aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('aset', { dept: isHCGA() })}
   <section class="card">${asetTable(g[f], isHCGA())}</section>`;
 }
@@ -54,7 +54,7 @@ function vAsetList(q) {
 function vAsetForm() {
   const alur = alurUntuk(pengaju(), 'aset');
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
-  <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Pembelian Aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
   ${untukBar()}
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">

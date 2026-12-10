@@ -146,10 +146,10 @@ function myRiwayat() {
 }
 function vLndTugas(q = {}) {
   const x = myLndTasks(), m = me(), riw = myRiwayat(), tab = q.f === 'riwayat' ? 'riwayat' : 'aktif';
-  let h = `<div class="page-head"><div><h1>Tugas saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
+  let h = `<div class="page-head"><div><h1>Tugas Saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
   const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length;
-  h += `<div class="tabs">${[['aktif', 'Perlu dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
+  h += `<div class="tabs">${[['aktif', 'Perlu Dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
     const pill = r => r.selesai ? '<span class="pill teal">Selesai</span>' : '<span class="pill amber">Diproses</span>';
@@ -247,7 +247,7 @@ function vReaction(id) {
   const t = S.trainings.find(x => x.id === id), u = me();
   if (!t || !t.peserta.includes(u.id)) return noAccess();
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
-  <div class="page-head"><div><div class="eyebrow">Form evaluasi pelatihan</div><h1>${esc(t.judul)}</h1><p class="muted">Terima kasih telah berpartisipasi. Form ini untuk mengetahui tingkat kepuasan Anda terhadap pelatihan; masukan Super Team sangat berharga untuk program berikutnya.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Formulir Evaluasi Pelatihan</div><h1>${esc(t.judul)}</h1><p class="muted">Terima kasih telah berpartisipasi. Form ini untuk mengetahui tingkat kepuasan Anda terhadap pelatihan; masukan Super Team sangat berharga untuk program berikutnya.</p></div></div>
   <form class="card" data-form="reaction" data-id="${t.id}" style="max-width:820px"><div class="card-b form">
     <dl class="d"><dt>Nama lengkap</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Judul training</dt><dd>${esc(t.judul)}</dd><dt>Penyelenggara</dt><dd>${t.penyelenggara === 'Internal' ? 'Internal' : esc(t.vendor)}</dd></dl>
     <div class="scalehint"><span>1 = sangat tidak setuju</span><span>10 = sangat setuju</span></div>
@@ -269,15 +269,15 @@ function vTrainingList(q) {
   lndSyncAll();
   const m = me().id, all = (isHCGA() ? S.trainings : S.trainings.filter(t => t.userId === m || t.peserta.includes(m))).slice().sort((a, b) => b.tglAju.localeCompare(a.tglAju));
   const f = q.f || 'aktif', g = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Pengajuan training</h1><p class="muted">Alur: Anda → atasan → HC. Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengajuan Pelatihan</h1><p class="muted">Alur: Anda → atasan → HC. Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('training', { dept: isHCGA() })}
   <section class="card">${trTable(g[f], isHCGA())}</section>`;
 }
 function vTrainingForm() {
   const u = me();
   return `<a class="back" href="#/training">${ic('left')} Pengajuan training</a>
-  <div class="page-head"><div><h1>Ajukan training</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Pelatihan</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.</p></div></div>
   <form class="cols-main" data-form="training" data-live="training" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label>Judul training</label><input type="text" name="judul" placeholder="mis. Google Analytics 4 untuk Tim Marketing"></div>
@@ -348,8 +348,8 @@ function vLndTraining(q) {
   const cnt = k => S.trainings.filter(t => k === 'aktif' ? ['disetujui', 'terlaksana'].includes(t.status) : k === 'aju' ? ['menunggu_atasan', 'menunggu_hcga'].includes(t.status) : t.status === 'selesai').length;
   const body = f === 'aju' ? trTable(list, true) : list.length ? list.map(t => `<section class="card fi"><div class="card-h"><div><a href="#/training/${t.id}" style="color:inherit;text-decoration:none"><h2>${esc(t.judul)}</h2></a><span class="sub">${fd(t.tanggal)} · ${t.penyelenggara} · ${t.peserta.length} peserta · ${t.peserta.filter(u => pesertaDone(t, u)).length} selesai</span></div>${trPill(t)}</div>
     <div class="tw"><table class="t lines"><tbody>${t.peserta.map(u => `<tr class="click" data-href="#/training/${t.id}"><td style="width:200px"><b>${esc(user(u).nama)}</b>${u === t.userId ? ' <span class="tag">PIC</span>' : ''}<span class="s">${esc(user(u).dept)}</span></td><td>${stepLine(trSteps(t, u))}</td><td class="r" style="width:110px">${pesertaDone(t, u) ? '<span class="pill teal">Selesai</span>' : '<span class="pill gray">Belum</span>'}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : `<section class="card">${empty('Tidak ada training.')}</section>`;
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Progres training</h1><p class="muted">Line proses tiap peserta: commitment letter → pretest → pelaksanaan → reaction → posttest → training result → piagam.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
-  <div class="tabs">${[['aktif', 'Sedang berjalan'], ['aju', 'Pengajuan'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/lnd-training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${cnt(k)}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Progres Pelatihan</h1><p class="muted">Line proses tiap peserta: commitment letter → pretest → pelaksanaan → reaction → posttest → training result → piagam.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
+  <div class="tabs">${[['aktif', 'Sedang Berjalan'], ['aju', 'Pengajuan'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/lnd-training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${cnt(k)}</span></a>`).join('')}</div>
   ${fbar('ltr', { dept: true, ph: 'Cari judul training atau peserta…' })}
   <div class="legend" style="margin:0 0 12px"><span><i style="background:var(--brand)"></i>Selesai</span><span><i style="background:#fff;border:2px solid var(--line)"></i>Belum</span><span><i style="background:#D69A2D"></i>Menunggu acc</span><span><i style="background:var(--faint)"></i>Terlewat / opsional</span></div>
   ${body}`;
@@ -360,7 +360,7 @@ function vLndOnb() {
   if (!isHCGA()) return noAccess();
   lndSyncAll();
   const rows = S.onb.slice().sort((a, b) => b.join.localeCompare(a.join));
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Onboarding</h1><p class="muted">Karyawan baru: pretest → sesi pemaparan → posttest → daftar tugas dengan acc HC / atasan.</p></div><button class="btn primary" data-act="onb-add">${ic('plus')} Tambah karyawan onboarding</button></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Orientasi Karyawan Baru</h1><p class="muted">Karyawan baru: pretest → sesi pemaparan → posttest → daftar tugas dengan acc HC / atasan.</p></div><button class="btn primary" data-act="onb-add">${ic('plus')} Tambah karyawan onboarding</button></div>
   ${fbar('onb', { dept: true })}
   <section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Line proses</th><th class="r">Pre</th><th class="r">Post</th><th>Status</th></tr></thead><tbody>${rows.map(o => `<tr class="click" data-href="#/onb/${o.id}"><td style="width:220px"><b>${esc(user(o.userId).nama)}</b><span class="s">${esc(user(o.userId).jabatan)} · join ${fds(o.join)}</span></td><td>${stepLine(onbSteps(o))}</td><td class="r num">${o.pre ? (scoreOf(o.pre, 'qs1') ?? '…') : '–'}</td><td class="r num">${o.post ? (scoreOf(o.post, 'qs1') ?? '…') : '–'}</td><td>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</td></tr>`).join('')}</tbody></table></div></section>
   ${keysReady(qset('qs1')) ? '' : `<div class="alert warn">Kunci jawaban pretest/posttest onboarding belum diatur, jadi nilai tes baru belum bisa dihitung. <a href="#/lnd-set?tab=soal">Atur kunci jawaban</a></div>`}`;
@@ -372,7 +372,7 @@ function vOnbDetail(id) {
   if (!(isHCGA() || user(o.userId).atasan === me().id)) return noAccess();
   const u = user(o.userId), pre = scoreOf(o.pre, 'qs1'), post = scoreOf(o.post, 'qs1');
   return `<a class="back" href="#/${isHCGA() ? 'lnd-onb' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Onboarding' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Onboarding</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · bergabung ${fd(o.join)} · mentor ${esc(user(u.atasan).nama)}</p></div>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</div>
+  <div class="page-head"><div><div class="eyebrow">Orientasi Karyawan Baru</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · bergabung ${fd(o.join)} · mentor ${esc(user(u.atasan).nama)}</p></div>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</div>
   ${stepLine(onbSteps(o))}
   ${isHCGA() && o.pre && !o.pemaparanAt ? `<div class="act" style="margin-top:14px"><div><b>Pretest sudah dikerjakan</b><p>Setelah sesi pemaparan onboarding selesai, buka posttest (tahap 2).</p></div><button class="btn primary" data-act="onb-paparan" data-id="${o.id}">Pemaparan selesai · buka posttest</button></div>` : ''}
   <div class="tiles" style="margin-top:16px">${tile('Pretest', o.pre ? (pre ?? '…') : '–', o.pre ? fdt(o.pre.at) : 'belum dikerjakan')}${tile('Posttest', o.post ? (post ?? '…') : '–', o.post ? fdt(o.post.at) : o.pemaparanAt ? 'belum dikerjakan' : 'menunggu pemaparan')}${tile('Kenaikan nilai', pre != null && post != null ? (post - pre >= 0 ? '+' : '') + (post - pre) : '–', 'posttest − pretest')}${tile('Tugas selesai', `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length}`, `${o.tasks.filter(k => k.status === 'menunggu').length} menunggu acc`)}</div>
@@ -385,7 +385,7 @@ function vLnd360() {
   if (!isHCGA()) return noAccess();
   const rows = S.evals.slice().sort((a, b) => b.at - a.at);
   const due = S.trainings.filter(t => t.status === 'selesai' && daysBetween(t.tanggal, TODAY) >= 85).flatMap(t => t.peserta.map(u => ({ t, u }))).filter(({ t, u }) => !S.evals.some(e => e.userId === u && e.trainingId === t.id));
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Penilaian 360°</h1><p class="muted">Training behavior evaluation: penilaian penerapan hasil training ±3 bulan setelah training, oleh atasan langsung, rekan satu tim, dan rekan lintas divisi.</p></div><a class="btn primary" href="#/l360/baru">${ic('plus')} Buat penilaian</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Penilaian 360°</h1><p class="muted">Training behavior evaluation: penilaian penerapan hasil training ±3 bulan setelah training, oleh atasan langsung, rekan satu tim, dan rekan lintas divisi.</p></div><a class="btn primary" href="#/l360/baru">${ic('plus')} Buat penilaian</a></div>
   ${due.length ? card('Sudah waktunya dievaluasi', `<div class="list">${due.slice(0, 6).map(({ t, u }) => row({ href: `#/l360/baru?u=${u}&t=${t.id}`, title: `${esc(user(u).nama)} · ${esc(t.judul)}`, sub: `Training ${fd(t.tanggal)} · ${daysBetween(t.tanggal, TODAY)} hari lalu`, right: `<a class="btn sm" href="#/l360/baru?u=${u}&t=${t.id}">Buat penilaian</a>` })).join('')}</div>`, '', '≥ 3 bulan setelah training') : ''}
   ${fbar('l360', { status: false, dept: true, ph: 'Cari karyawan atau training…' })}
   ${card('Penilaian', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th>Training</th><th class="r">Terisi</th><th class="r">Rata-rata</th><th></th></tr></thead><tbody>${rows.map(e => { const n = e.penilai.filter(p => p.s).length, a = evalAvg(e); return `<tr class="click" data-href="#/l360/${e.id}"><td>${userCell(e.userId)}</td><td>${esc(e.trainingNama)}<span class="s">dibuat ${fds(new Date(e.at).toISOString().slice(0, 10))}</span></td><td class="r num">${n}/${e.penilai.length}</td><td class="r num">${a != null ? `<b>${f1(a)}</b> / 10` : '–'}</td><td class="r"><a class="link" href="#/l360/${e.id}">Laporan</a></td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada penilaian.'))}`;
@@ -393,7 +393,7 @@ function vLnd360() {
 function vL360New(q) {
   if (!isHCGA()) return noAccess();
   return `<a class="back" href="#/lnd-360">${ic('left')} Penilaian 360°</a>
-  <div class="page-head"><div><h1>Buat penilaian 360°</h1><p class="muted">Pilih karyawan dan penilai. Setelah dikirim, setiap penilai mendapat tugas untuk mengisi form.</p></div></div>
+  <div class="page-head"><div><h1>Buat Penilaian 360°</h1><p class="muted">Pilih karyawan dan penilai. Setelah dikirim, setiap penilai mendapat tugas untuk mengisi form.</p></div></div>
   <form class="card" style="max-width:820px" data-form="l360" data-live="l360" novalidate><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label>Karyawan yang dievaluasi</label><select name="userId">${opts([['', 'Pilih karyawan…'], ...S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, `${u.nama} · ${u.dept}`])], q.u || '')}</select></div>
@@ -427,7 +427,7 @@ function vN360(id) {
   if (!p) return noAccess();
   const u = user(e.userId);
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
-  <div class="page-head"><div><div class="eyebrow">Training behavior evaluation</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Menilai sejauh mana pembelajaran dari training diterapkan dan terlihat dalam perilaku serta pekerjaan sehari-hari. Berikan penilaian berdasarkan kondisi yang benar-benar terlihat dalam pekerjaan, bukan asumsi.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Evaluasi Perilaku Pascapelatihan</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Menilai sejauh mana pembelajaran dari training diterapkan dan terlihat dalam perilaku serta pekerjaan sehari-hari. Berikan penilaian berdasarkan kondisi yang benar-benar terlihat dalam pekerjaan, bukan asumsi.</p></div></div>
   <form class="card" data-form="n360" data-id="${e.id}" style="max-width:820px"><div class="card-b form">
     <dl class="d"><dt>Karyawan dievaluasi</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Training yang diikuti</dt><dd>${esc(e.trainingNama)}</dd><dt>Evaluator</dt><dd>${esc(m.nama)}</dd><dt>Hubungan</dt><dd>${p.hub}</dd></dl>
     <div class="scalehint"><span>1 = tidak terlihat sama sekali</span><span>10 = sangat terlihat & konsisten</span></div>
@@ -446,7 +446,7 @@ function vL360Report(id) {
   const low = ranked.slice(0, 2).map(x => x.i), high = ranked.slice(-2).map(x => x.i);
   const cell = v => v == null ? '<span class="faint">–</span>' : `<span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((v - 1) / 9 * 5)))]};color:${v >= 7.5 ? '#fff' : 'var(--ink)'}">${f1(v)}</span>`;
   return `<a class="back" href="#/${isHCGA() ? 'lnd-360' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Penilaian 360°' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Laporan penilaian 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.dept)} · training: ${esc(e.trainingNama)} · ${filled.length} dari ${e.penilai.length} penilai sudah mengisi</p></div><button class="btn" data-act="print">${ic('print')} Cetak</button></div>
+  <div class="page-head"><div><div class="eyebrow">Laporan Penilaian 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.dept)} · training: ${esc(e.trainingNama)} · ${filled.length} dari ${e.penilai.length} penilai sudah mengisi</p></div><button class="btn" data-act="print">${ic('print')} Cetak</button></div>
   <div class="tiles">${tile('Rata-rata keseluruhan', overall != null ? f1(overall) + ' / 10' : '–', 'semua penilai')}${FORM_360_HUB.map(hb => tile(hb, evalAvg(e, hb) != null ? f1(evalAvg(e, hb)) : '–', `${filled.filter(p => p.hub === hb).length} penilai`)).join('')}</div>
   ${card('Nilai per pernyataan', `<div class="tw"><table class="t r360"><thead><tr><th>Pernyataan</th>${FORM_360_HUB.map(hb => `<th class="r">${hb.replace('Rekan ', 'Rekan<br>')}</th>`).join('')}<th class="r">Rata-rata</th></tr></thead><tbody>${FORM_360_QS.map((q, i) => `<tr><td><span class="qn sm">${i + 1}</span><span class="ni">${esc(q)}</span>${low.includes(i) && ranked.length > 3 ? ' <span class="pill amber">Area pengembangan</span>' : high.includes(i) && ranked.length > 3 ? ' <span class="pill teal">Kekuatan</span>' : ''}</td>${FORM_360_HUB.map(hb => `<td class="r">${cell(qAvg(i, hb))}</td>`).join('')}<td class="r"><b class="num">${qAvg(i) != null ? f1(qAvg(i)) : '–'}</b></td></tr>`).join('')}</tbody></table></div>`, '', 'skala 1–10 · warna makin gelap = makin tinggi')}
   <div class="cols">
@@ -461,7 +461,7 @@ function vLndRiwayat(scope) {
   const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
   const tim = scope === 'tim';
   const extra = tim ? (() => { const pend = []; S.onb.filter(o => o.status === 'berjalan' && user(o.userId).atasan === me().id).forEach(o => pend.push(row({ href: `#/onb/${o.id}`, title: `Onboarding ${esc(user(o.userId).nama)}`, sub: `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length} tugas · ${o.tasks.filter(k => k.status === 'menunggu' && k.verif === 'atasan').length} menunggu acc Anda`, right: stepLine(onbSteps(o)) }))); return pend.length ? card('Onboarding tim (Anda mentor)', `<div class="list">${pend.join('')}</div>`) : ''; })() : '';
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>${tim ? 'Tim saya' : 'Riwayat training'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>${tim ? 'Tim Saya' : 'Riwayat Pelatihan'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
   ${extra}
   ${fbar('riw', { status: false, dept: !tim, ph: 'Cari karyawan…' })}
   <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="r">Training selesai</th><th class="hide-sm">Terakhir</th><th class="hide-sm">Onboarding</th><th class="r">360° rata-rata</th></tr></thead><tbody>${list.map(({ u, tr, onb, ev }) => { const a = ev.map(e => evalAvg(e)).filter(x => x != null); return `<tr class="click" data-href="#/lnd-karyawan/${u.id}"><td>${userCell(u.id)}</td><td class="r num">${tr.length}</td><td class="hide-sm">${tr[0] ? esc(tr[0].judul) + `<span class="s">${fds(tr[0].tanggal)}</span>` : '<span class="faint">–</span>'}</td><td class="hide-sm">${onb ? (onb.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>') : '<span class="faint">–</span>'}</td><td class="r num">${a.length ? f1(avg(a)) : '–'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada anggota tim.')}</section>`;
@@ -472,8 +472,8 @@ function vLndKaryawan(uid) {
   lndSyncAll();
   const tr = empTrainings(uid), onb = S.onb.find(o => o.userId === uid), ev = S.evals.filter(e => e.userId === uid);
   const run = S.trainings.filter(t => t.peserta.includes(uid) && ['disetujui', 'terlaksana'].includes(t.status));
-  return `<a class="back" href="#/${isHCGA() ? 'lnd-riwayat' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Riwayat training' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Riwayat training</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · atasan ${u.atasan ? esc(user(u.atasan).nama) : '–'}</p></div></div>
+  return `<a class="back" href="#/${isHCGA() ? 'lnd-riwayat' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Riwayat Pelatihan' : 'Tim Saya'}</a>
+  <div class="page-head"><div><div class="eyebrow">Riwayat Pelatihan</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · atasan ${u.atasan ? esc(user(u.atasan).nama) : '–'}</p></div></div>
   <div class="tiles">${tile('Training selesai', tr.length, `${tr.filter(t => t.penyelenggara === 'Internal').length} internal · ${tr.filter(t => t.penyelenggara === 'Eksternal').length} eksternal`)}${tile('Investasi training', rpc(tr.reduce((a, t) => a + t.harga, 0)), 'biaya per peserta, total')}${tile('Rata-rata reaction', (() => { const s = tr.map(t => t.prog[uid]?.reaction).filter(Boolean).map(r => avg(r.s)); return s.length ? f1(avg(s)) + ' / 10' : '–'; })(), 'kepuasan training')}${tile('Rata-rata 360°', (() => { const a = ev.map(e => evalAvg(e)).filter(x => x != null); return a.length ? f1(avg(a)) + ' / 10' : '–'; })(), `${ev.length} penilaian`)}</div>
   ${onb ? card('Onboarding', `<div class="card-b">${stepLine(onbSteps(onb))}<div class="muted" style="font-size:13px;margin-top:8px">Pretest ${onb.pre ? scoreOf(onb.pre, 'qs1') ?? '…' : '–'} · Posttest ${onb.post ? scoreOf(onb.post, 'qs1') ?? '…' : '–'} · bergabung ${fd(onb.join)}</div></div>`, `<a class="link" href="#/onb/${onb.id}">Detail</a>`) : ''}
   ${run.length ? card('Training sedang berjalan', `<div class="list">${run.map(t => `<div class="trrow" data-href="#/training/${t.id}" style="cursor:pointer"><div class="trh"><b>${esc(t.judul)}</b><span class="muted" style="font-size:12.5px">${fds(t.tanggal)}</span></div>${stepLine(trSteps(t, uid))}</div>`).join('')}</div>`) : ''}
@@ -504,7 +504,7 @@ function vPiagam(tid, uid) {
 function vLndSet(q) {
   if (!isHCGA()) return noAccess();
   const tab = q.tab || 'soal';
-  const tabs = `<div class="tabs">${[['soal', 'Bank soal & kunci jawaban'], ['tugas', 'Template tugas onboarding'], ['dok', 'Template dokumen'], ['budget', 'Budget training'], ['form', 'Form reaction & 360°']].map(([k, l]) => `<a href="#/lnd-set?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['soal', 'Bank Soal & Kunci Jawaban'], ['tugas', 'Templat Tugas Orientasi'], ['dok', 'Templat Dokumen'], ['budget', 'Anggaran Pelatihan'], ['form', 'Formulir Reaksi & 360°']].map(([k, l]) => `<a href="#/lnd-set?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
   let body = '';
   if (tab === 'soal') {
     const set = qset(q.s || 'qs1') || S.qsets[0];
@@ -518,7 +518,7 @@ function vLndSet(q) {
   if (tab === 'dok') body = card('Template dokumen', `<div class="tw"><table class="t"><thead><tr><th>Dokumen</th><th>File aktif</th><th class="hide-sm">Diunggah</th><th></th></tr></thead><tbody>${S.ldTpl.map(x => `<tr><td><b>${x.nama}</b><span class="s">${x.id === 'commit' ? 'Diisi semua peserta sebelum training' : 'Diisi PIC setelah training'}</span></td><td><span class="file">${ic('file')}${esc(x.file)}</span></td><td class="hide-sm">${fdt(x.at)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="tpl-dl" data-id="${x.id}">${ic('dl')} Unduh</button><button class="btn sm primary" data-act="tpl-up" data-id="${x.id}">Unggah baru</button></div></td></tr>`).join('')}</tbody></table></div>`);
   if (tab === 'budget') body = `<form class="card" data-form="lbudget"><div class="card-h"><h2>Budget training ${TODAY.slice(0, 4)}</h2><span class="sub">alokasi per divisi</span></div><div class="tw"><table class="t"><thead><tr><th>Divisi</th><th class="r">Alokasi</th><th class="r">Terpakai</th><th class="r">Sisa</th></tr></thead><tbody>${Object.keys(S.lndBudget).map(dp => { const u = budgetUsed(dp); return `<tr><td>${esc(dp)}</td><td class="r"><input type="number" name="${esc(dp)}" value="${S.lndBudget[dp]}" step="1000000"></td><td class="r num">${rp(u)}</td><td class="r num">${rp(S.lndBudget[dp] - u)}</td></tr>`; }).join('')}</tbody></table></div><div class="card-b"><div class="form-foot"><button class="btn primary">Simpan budget</button></div></div></form>`;
   if (tab === 'form') body = `<div class="cols"><div>${card('Form reaction (evaluasi pelatihan)', `<div class="card-b"><p class="muted" style="margin:0 0 8px;font-size:12.5px">Skala 1–10 · diisi semua peserta setelah training</p><ol class="olist">${FORM_REACT_QS.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p style="margin:10px 0 4px;font-weight:600;font-size:13px">Pertanyaan terbuka</p><ul class="soon">${FORM_REACT_OPEN.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`)}</div><div>${card('Form 360° (training behavior evaluation)', `<div class="card-b"><p class="muted" style="margin:0 0 8px;font-size:12.5px">Skala 1–10 · diisi atasan langsung, rekan satu tim, rekan lintas divisi</p><ol class="olist">${FORM_360_QS.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`)}</div></div>`;
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Pengaturan LnD</h1><p class="muted">Bank soal, template tugas & dokumen, budget, dan isi form.</p></div></div>${tabs}${body}`;
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengaturan Pembelajaran</h1><p class="muted">Bank soal, template tugas & dokumen, budget, dan isi form.</p></div></div>${tabs}${body}`;
 }
 const otRow = k => `<tr><td><input class="l" name="judul" value="${esc(k.judul)}"></td><td><input name="hari" type="number" min="0" value="${k.hari}"></td><td><select name="verif" style="height:32px">${opts([['hc', 'HC'], ['atasan', 'Atasan (mentor)']], k.verif)}</select></td><td><button type="button" class="ibtn" data-act="ot-delrow">${ic('x')}</button></td></tr>`;
 
@@ -537,7 +537,7 @@ function vDashLndReal() {
   const budgetRows = `<div class="brows">${Object.keys(S.lndBudget).map(dp => { const u = budgetUsed(dp), a = S.lndBudget[dp], p = a ? u / a : 0; return `<div class="br" data-tip="${esc(dp)}: ${rp(u)} dari ${rp(a)} (${Math.round(p * 100)}%)" tabindex="0"><div class="bl"><span>${esc(dp)}</span><span class="num muted">${rpc(u)} / ${rpc(a)}</span></div><div class="meter2 ${p > 0.9 ? 'hi' : ''}"><span style="width:${Math.min(100, p * 100)}%"></span></div></div>`; }).join('')}</div>`;
   const perT = appr.filter(t => t.peserta.some(u => t.prog[u]?.reaction)).map(t => { const s = t.peserta.map(u => t.prog[u]?.reaction).filter(Boolean).map(r => avg(r.s)); return { label: t.judul.length > 22 ? t.judul.slice(0, 22) + '…' : t.judul, sub: `${s.length} responden`, value: avg(s), tip: `${t.judul}: ${f1(avg(s))} / 10 dari ${s.length} peserta` }; }).sort((a, b) => b.value - a.value);
   const eAvg = S.evals.map(e => ({ e, a: evalAvg(e) })).filter(x => x.a != null);
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Dashboard LnD</h1><p class="muted">Onboarding, training, kepuasan peserta, dan penerapan hasil training.</p></div><a class="btn" href="#/lnd-training">Progres training</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Dasbor Pembelajaran</h1><p class="muted">Onboarding, training, kepuasan peserta, dan penerapan hasil training.</p></div><a class="btn" href="#/lnd-training">Progres training</a></div>
   <div class="tiles">${tile('Training berjalan', running.length, `${running.reduce((a, t) => a + t.peserta.length, 0)} peserta`)}${tile('Budget training terpakai', alloc ? Math.round(used / alloc * 100) + '%' : '–', `${rpc(used)} dari ${rpc(alloc)}`, used / alloc > 0.85 ? 'up' : '')}${tile('Kepuasan training', reacts.length ? f1(avg(reacts)) + ' / 10' : '–', `rata-rata form reaction · ${reacts.length} respon`)}${tile('Kenaikan nilai onboarding', lift != null ? (lift >= 0 ? '+' : '') + Math.round(lift) + ' poin' : '–', 'rata-rata posttest − pretest')}</div>
   <div class="cols">
     <div>${card('Training per bulan', `<div class="card-b">${colChart(m6.map(m => { const n = appr.filter(t => t.tanggal.slice(0, 7) === m).length; return { label: BLN[+m.slice(5) - 1], value: n, tip: `${BULAN[+m.slice(5) - 1]}: ${n} training` }; }), v => v + ' training', v => String(v))}</div>`, '', '6 bulan terakhir · disetujui')}

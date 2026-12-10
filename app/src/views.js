@@ -44,17 +44,17 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}<
 const pwIn = attrs => `<div class="pwf"><input type="password" ${attrs}><button type="button" class="pwt" data-act="pw-lihat" aria-label="Lihat password" title="Lihat password" aria-pressed="false">${ic('eye')}</button></div>`;
 const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 
-const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', kerja: 'Ruang Kerja', sys: 'Sistem' };
+const GROUPS = { adm: 'Administrasi', ga: 'Urusan Umum', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', kerja: 'Ruang Kerja', sys: 'Sistem' };
 const NAV_ALL = {
-  beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal saya', 'cal', null],
-  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'],
-  'dash-ga': ['Dashboard', 'chart', 'ga'], 'dash-ta': ['Dashboard', 'chart', 'ta'], 'dash-lnd': ['Dashboard', 'chart', 'lnd'],
-  karyawan: ['Data karyawan', 'users', 'adm'], asm360: ['Assessment 360°', 'target', 'adm'], 'ta-reminder': ['Reminder kontrak', 'bell', 'ta'],
-  ta: ['Talent Acquisition', 'users', 'ta'],
-  'ta-fpk': ['Permintaan karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal interview', 'cal', 'ta'], 'ta-kontrak': ['Probation & kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan TA', 'sliders', 'ta'],
-  'lnd-tugas': ['Tugas saya', 'check', null], training: ['Pengajuan training', 'grad', 'lnd'], 'lnd-tim': ['Tim saya', 'users', 'lnd'],
-  'lnd-onb': ['Onboarding', 'flag', 'lnd'], 'lnd-training': ['Progres training', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat training', 'file', 'lnd'], 'lnd-set': ['Pengaturan LnD', 'sliders', 'lnd'],
-  pm: ['Kanban board', 'kanban', 'kerja'],
+  beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal Saya', 'cal', null],
+  dinas: ['Perjalanan Dinas', 'bag', 'ga'], mobil: ['Pemesanan Mobil', 'car', 'ga'], ruang: ['Ruang Rapat', 'door', 'ga'], konsumsi: ['Pengajuan Konsumsi', 'cup', 'ga'], aset: ['Pembelian Aset', 'box', 'ga'],
+  'dash-ga': ['Dasbor', 'chart', 'ga'], 'dash-ta': ['Dasbor', 'chart', 'ta'], 'dash-lnd': ['Dasbor', 'chart', 'lnd'],
+  karyawan: ['Data Karyawan', 'users', 'adm'], asm360: ['Asesmen 360°', 'target', 'adm'], 'ta-reminder': ['Pengingat Kontrak', 'bell', 'ta'],
+  ta: ['Akuisisi Talenta', 'users', 'ta'],
+  'ta-fpk': ['Permintaan Karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal Wawancara', 'cal', 'ta'], 'ta-kontrak': ['Masa Percobaan & Kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan Talenta', 'sliders', 'ta'],
+  'lnd-tugas': ['Tugas Saya', 'check', null], training: ['Pengajuan Pelatihan', 'grad', 'lnd'], 'lnd-tim': ['Tim Saya', 'users', 'lnd'],
+  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
+  pm: ['Papan Kanban', 'kanban', 'kerja'],
   laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
@@ -231,7 +231,7 @@ function vBerandaHCGA(mode) {
   ].map(([l, st], i) => ({ label: l, value: aktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' }));
   const kmRows = S.vehicles.map(v => { const cs = S.cars.filter(c => c.status === 'selesai' && c.assign?.vehicleId === v.id && c.tanggal.slice(0, 7) === m0 && c.trip); const km = cs.reduce((a, c) => a + c.trip.odoEnd - c.trip.odoStart, 0); return { label: v.nama.replace(/^(Toyota|Daihatsu) /, ''), sub: v.plat, value: km, tip: `${v.nama} · ${km} km · ${cs.length} trip · BBM ${rp(cs.reduce((a, c) => a + c.trip.bbm, 0))}` }; });
 
-  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">General Affairs & Admin</div><h1>Dashboard GA</h1><p class="muted">Perjalanan dinas, mobil kantor, ruang meeting, konsumsi, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
+  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">Urusan Umum</div><h1>Dasbor Urusan Umum</h1><p class="muted">Perjalanan dinas, mobil kantor, ruang meeting, konsumsi, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
   ${tiles}
   <div class="cols">
     <div>${card('CA perjalanan dinas dicairkan', `<div class="card-b">${trend}</div>`, '', '6 bulan terakhir')}
@@ -264,8 +264,8 @@ function vDinasList(q) {
   const all = (isHCGA() ? S.trips : S.trips.filter(t => t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id))).slice().sort((a, b) => b.berangkat.localeCompare(a.berangkat));
   const f = q.f || 'aktif';
   const groups = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
-  return `<div class="page-head"><div><h1>Perjalanan dinas</h1><p class="muted">${isHCGA() ? 'Semua pengajuan perjalanan dinas karyawan.' : 'Pengajuan dinas, tiket, uang muka (CA), dan settlement Anda.'}</p></div><a class="btn primary" href="#/dinas/baru">${ic('plus')} Ajukan perjalanan dinas</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/dinas?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${groups[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Perjalanan Dinas</h1><p class="muted">${isHCGA() ? 'Semua pengajuan perjalanan dinas karyawan.' : 'Pengajuan dinas, tiket, uang muka (CA), dan settlement Anda.'}</p></div><a class="btn primary" href="#/dinas/baru">${ic('plus')} Ajukan perjalanan dinas</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/dinas?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${groups[k].length}</span></a>`).join('')}</div>
   ${fbar('dinas', { dept: isHCGA() })}
   <section class="card">${tripTable(groups[f], isHCGA())}</section>`;
 }
@@ -274,7 +274,7 @@ function vDinasForm() {
   const u = pengaju(), at = user(u.atasan);
   const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
-  <div class="page-head"><div><h1>Ajukan perjalanan dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Perjalanan Dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
   ${untukBar()}
   <form class="cols-main" data-form="dinas" data-live="dinas" novalidate>
     <div class="card"><div class="card-b form">
@@ -768,8 +768,8 @@ function vMobilList(q) {
   const f = q.f || (q.v === 'saya' ? 'aktif' : 'status');
   const g = { aktif: all.filter(c => !['selesai', 'ditolak', 'dibatalkan'].includes(c.status)), selesai: all.filter(c => ['selesai', 'ditolak', 'dibatalkan'].includes(c.status)), semua: all };
   const list = g[f] || [];
-  return `<div class="page-head"><div><h1>Booking mobil</h1><p class="muted">Mobil kantor dengan driver, mobil eksternal, atau transportasi umum. Disetujui & dijadwalkan oleh HCGA.</p></div><a class="btn primary" href="#/mobil/baru">${ic('plus')} Pesan mobil</a></div>
-  <div class="tabs"><a href="#/mobil" class="${f === 'status' ? 'on' : ''}">Status mobil</a>${[['aktif', isHCGA() ? 'Mendatang' : 'Booking saya'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/mobil?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pemesanan Mobil</h1><p class="muted">Mobil kantor dengan driver, mobil eksternal, atau transportasi umum. Disetujui & dijadwalkan oleh HCGA.</p></div><a class="btn primary" href="#/mobil/baru">${ic('plus')} Pesan mobil</a></div>
+  <div class="tabs"><a href="#/mobil" class="${f === 'status' ? 'on' : ''}">Status Mobil</a>${[['aktif', isHCGA() ? 'Mendatang' : 'Pesanan Saya'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/mobil?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${f === 'status' ? vMobilStatus(q) : `${fbar('mobil', { dept: isHCGA() })}
   <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th>${isHCGA() ? '<th>Pemohon</th>' : ''}<th>Tujuan</th><th class="hide-sm">Armada</th><th>Status</th></tr></thead><tbody>${list.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td>${isHCGA() ? `<td>${userCell(c.userId)}</td>` : ''}<td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang · ${c.no}</span></td><td class="hide-sm">${assignText(c)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada booking.')}</section>`}`;
 }
@@ -784,7 +784,7 @@ function assignText(c) {
 function vMobilForm() {
   armadaSegarkan(true);
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
-  <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
+  <div class="page-head"><div><h1>Pesan Mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
@@ -876,7 +876,7 @@ function vJadwal() {
   const done = S.cars.filter(c => c.assign?.driverId === m.id && c.status === 'selesai').sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5);
   const byDay = {};
   list.forEach(c => (byDay[c.tanggal] = byDay[c.tanggal] || []).push(c));
-  let h = `<div class="page-head"><div><h1>Jadwal saya</h1><p class="muted">${esc(m.nama)} · ${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>`;
+  let h = `<div class="page-head"><div><h1>Jadwal Saya</h1><p class="muted">${esc(m.nama)} · ${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>`;
   if (req.length) {
     h += `<div class="dayh">Perlu konfirmasi Anda · ${req.length}</div>`;
     req.forEach(c => { const v = veh(c.assign.vehicleId), u = user(c.userId);
@@ -977,9 +977,9 @@ function vRuang(q) {
   if (LOKASI[q.lok] && q.lok !== lokRuang()) lokSimpan(q.lok);
   const lok = LOKASI[q.lok] ? q.lok : lokRuang(), qs = `${v === 'kalender' ? 'v=kalender&' : ''}${q.d ? 'd=' + q.d + '&' : ''}`;
   const mine = S.roomb.filter(b => b.userId === me().id && b.tanggal >= TODAY && ['disetujui', 'menunggu_hcga'].includes(b.status) && !['hangus', 'selesai'].includes(roomState(b))).sort((a, b) => (a.tanggal + a.mulai).localeCompare(b.tanggal + b.mulai));
-  return `<div class="page-head"><div><h1>Ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong dan tersinkron ke Google Calendar.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
+  return `<div class="page-head"><div><h1>Ruang Rapat</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong dan tersinkron ke Google Calendar.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
   <div class="lokbar" role="group" aria-label="Lokasi kantor"><span class="muted">Lokasi</span><div class="lokseg">${Object.entries(LOKASI).map(([k, l]) => `<a href="#/ruang?${qs}lok=${k}" class="${k === lok ? 'on' : ''}"${k === lok ? ' aria-current="true"' : ''}>${l}<small>${roomsDi(k).length} ruang</small></a>`).join('')}</div></div>
-  <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender booking</a></div>
+  <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status Sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender Pemesanan</a></div>
   ${v === 'status' ? vRuangStatus(lok, q) : vRuangKalender(q, lok)}
   ${card('Booking saya', mine.length ? `<div class="list">${mine.map(b => roomRow(b)).join('')}</div>` : empty('Belum ada booking mendatang.'))}`;
 }
@@ -992,7 +992,7 @@ function vRuangForm(q) {
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
-  <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
+  <div class="page-head"><div><h1>Pesan Ruang Rapat</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
@@ -1200,7 +1200,7 @@ function vPersetujuan(q) {
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
   }
   const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
+  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & Uang Muka', p.pesan.length], ['settle', 'Realisasi', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang Rapat', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Pelatihan', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar Akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
   if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
@@ -1292,7 +1292,7 @@ function liveAkunTpl(f) {
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'pesan') body = vAkunTpl();
@@ -1354,7 +1354,7 @@ function vAktivasi(q) {
   if (!u.id) return notFound();
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Aktifkan akun</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
+    <h1 style="margin-top:22px">Aktifkan Akun</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
     <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
     <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div>
@@ -1382,7 +1382,7 @@ function regTable() {
 function vDaftar() {
   return `<div class="auth"><form class="authbox" data-form="daftar" novalidate><div class="authtop">${prefControls()}</div>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Daftar akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>
+    <h1 style="margin-top:22px">Daftar Akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>
     <div class="form"><div class="f"><label>Nama lengkap</label><input type="text" name="nama" autocomplete="name" required></div>
     <div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id atau nama@gmail.com" autocomplete="username" required><span class="hint">Boleh email kantor atau email pribadi (Gmail, dll). Email ini dipakai untuk masuk.</span></div>
     <div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
@@ -1396,9 +1396,9 @@ function vDaftar() {
 }
 function vDaftarSent() {
   return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Pendaftaran terkirim</h1><p class="muted" style="margin:6px 0 18px">Tim HC akan memeriksa data Anda. Setelah disetujui, Anda bisa masuk memakai email dan password yang baru dibuat.</p>
+    <h1 style="margin-top:22px">Pendaftaran Terkirim</h1><p class="muted" style="margin:6px 0 18px">Tim HC akan memeriksa data Anda. Setelah disetujui, Anda bisa masuk memakai email dan password yang baru dibuat.</p>
     <a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
 }
 
-function notFound() { return `<div class="page-head"><h1>Halaman tidak ditemukan</h1></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
-function noAccess() { return `<div class="page-head"><div><h1>Tidak ada akses</h1><p class="muted">Halaman ini tidak tersedia untuk peran ${PLABEL[S.persona]}.</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+function notFound() { return `<div class="page-head"><h1>Halaman Tidak Ditemukan</h1></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+function noAccess() { return `<div class="page-head"><div><h1>Tidak Ada Akses</h1><p class="muted">Halaman ini tidak tersedia untuk peran ${PLABEL[S.persona]}.</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }

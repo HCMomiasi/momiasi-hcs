@@ -1261,7 +1261,7 @@ function vPm(q, p1) {
   if (p1 === 'atur' && PMB(q.b)) return vPmAtur(PMB(q.b));
   if (p1 === 'report') { PM_DRAFT = null; return vPmReport(q); }
   PM_DRAFT = null;
-  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Kanban board</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
+  if (!S.pmBoards.length) return `<div class="page-head"><div><div class="eyebrow">Ruang Kerja</div><h1>Papan Kanban</h1></div></div>${card('Belum ada board', `<div class="card-b"><p class="muted" style="margin:0 0 12px">Buat board pertama untuk mencatat pekerjaan tim.</p><button class="btn primary" data-act="pm-board-new">${ic('plus')} Buat board</button></div>`)}`;
   const b = pmBoardNow(q), k = q.k && PMK(q.k), mine = me().id;
   if (PM_LAST !== b.id) { PM_LAST = b.id; try { localStorage.setItem('hcs-pm-b', b.id); } catch (e) {} }
   const all = S.pmCards.filter(x => x.boardId === b.id), telat = all.filter(x => !pmSelesai(b, x) && x.tenggat && x.tenggat < TODAY).length;
@@ -1272,8 +1272,8 @@ function vPm(q, p1) {
       ${lama.length ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Tampilkan ${lama.length} kartu selesai &gt; 14 hari</button>` : last && PM_ARSIP[b.id] ? `<button class="pmold" data-act="pm-arsip" data-b="${b.id}">Sembunyikan kartu lama</button>` : ''}
       <form class="pmadd" data-form="pm-quick" data-b="${b.id}" data-kol="${kl.id}"><input type="text" name="judul" placeholder="+ Tambah kartu" aria-label="Tambah kartu di ${esc(kl.nama)}" autocomplete="off"></form></section>`; };
   const ang = pmAnggota(b).map(u => u.id);
-  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Kanban board</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
-    <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Report</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur board</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(b)}<div><div class="eyebrow">Ruang Kerja · Papan Kanban</div><h1>${esc(b.nama)}</h1>${b.deskripsi ? `<p class="muted">${esc(b.deskripsi)}</p>` : ''}</div></div>
+    <div class="btns"><span class="pmang" title="Anggota board: ${esc(pmAnggota(b).map(u => u.nama).join(', '))}">${pmAv(ang)}</span><a class="btn" href="#/pm/report?b=${b.id}">${ic('chart')} Laporan</a><button class="btn" data-act="pm-board-set" data-b="${b.id}">${ic('sliders')} Atur papan</button><button class="btn primary" data-act="pm-new" data-b="${b.id}">${ic('plus')} Kartu baru</button></div></div>
   <div class="pmf">
     <input id="pmq" type="search" placeholder="Cari kartu" aria-label="Cari kartu" style="max-width:220px" value="${esc(PMF.q)}">
     <select id="pmpic" aria-label="Filter PIC"><option value="">Semua PIC</option>${opts(pmAnggota(b).map(u => [u.id, u.id === mine ? `${u.nama} (saya)` : u.nama]), PMF.p)}</select>
@@ -1497,9 +1497,9 @@ function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.
 
 /* ---------- menu induk (sub-menu flyout): beberapa menu digabung di bawah satu nama ---------- */
 const NAV_GRUP = [
-  { id: 'fas', nama: 'Booking & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
-  { id: 'rec', nama: 'Recruitment', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
-  { id: 'lrn', nama: 'Learning', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
+  { id: 'fas', nama: 'Pemesanan & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
+  { id: 'rec', nama: 'Rekrutmen', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
+  { id: 'lrn', nama: 'Pembelajaran', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
 const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
 const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
@@ -1519,14 +1519,14 @@ function grupFlyIsi(g) {
 function pmNavItem(cur, laci) {
   const on = cur === 'pm', bs = S.pmBoards || [];
   const link = (b, cls) => `<a href="${pmUrl(b)}" class="${cls}${on && !parse().parts[1] && PM_LAST === b.id ? ' on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`;
-  if (laci) return `<a href="#/pm" class="${on ? 'on' : ''}">${ic('kanban')}<span>Kanban board</span></a><div class="nsubl">${bs.map(b => link(b, '')).join('')}<a href="#/pm/report?b=semua">${ic('chart')}<span>Report</span></a><a href="#" data-act="pm-board-new">${ic('plus')}<span>Board baru</span></a></div>`;
-  return `<a href="#/pm" class="nsub${on ? ' on' : ''}" data-act="pm-fly" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('kanban')}<span>Kanban board</span>${ic('right')}</a>`;
+  if (laci) return `<a href="#/pm" class="${on ? 'on' : ''}">${ic('kanban')}<span>Papan Kanban</span></a><div class="nsubl">${bs.map(b => link(b, '')).join('')}<a href="#/pm/report?b=semua">${ic('chart')}<span>Laporan</span></a><a href="#" data-act="pm-board-new">${ic('plus')}<span>Papan Baru</span></a></div>`;
+  return `<a href="#/pm" class="nsub${on ? ' on' : ''}" data-act="pm-fly" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('kanban')}<span>Papan Kanban</span>${ic('right')}</a>`;
 }
 let PM_FLY_T = null;
 function pmFlyIsi() {
   const bs = S.pmBoards || [], cur = parse().parts[0];
-  return `<div class="pmfh">Board</div>${bs.map(b => `<a role="menuitem" href="${pmUrl(b)}" class="${cur === 'pm' && !parse().parts[1] && PM_LAST === b.id ? 'on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`).join('') || '<p class="pmfe">Belum ada board</p>'}
-    <div class="pmfd"></div><a role="menuitem" href="#/pm/report?b=semua" class="${cur === 'pm' && parse().parts[1] === 'report' ? 'on' : ''}">${ic('chart')}<span>Report</span></a><a role="menuitem" href="#" data-act="pm-board-new">${ic('plus')}<span>Board baru</span></a>`;
+  return `<div class="pmfh">Papan</div>${bs.map(b => `<a role="menuitem" href="${pmUrl(b)}" class="${cur === 'pm' && !parse().parts[1] && PM_LAST === b.id ? 'on' : ''}">${pmIkon(b)}<span>${esc(b.nama)}</span><span class="pmfn">${S.pmCards.filter(k => k.boardId === b.id && !pmSelesai(b, k)).length || ''}</span></a>`).join('') || '<p class="pmfe">Belum ada board</p>'}
+    <div class="pmfd"></div><a role="menuitem" href="#/pm/report?b=semua" class="${cur === 'pm' && parse().parts[1] === 'report' ? 'on' : ''}">${ic('chart')}<span>Laporan</span></a><a role="menuitem" href="#" data-act="pm-board-new">${ic('plus')}<span>Papan Baru</span></a>`;
 }
 function pmFlyBuka(el) {
   clearTimeout(PM_FLY_T);
@@ -1568,7 +1568,7 @@ function vPmAtur(b) {
   const isi = d.isian.map((f, i) => `<div class="pmsr pmisr">${geser('isian', i, d.isian.length)}<input type="text" data-pd="isian.${i}.nama" value="${esc(f.nama)}" placeholder="Nama isian" aria-label="Nama isian"><select data-pd="isian.${i}.tipe" aria-label="Tipe">${opts(Object.entries(PM_TIPE), f.tipe)}</select>
       <label class="chk"><input type="checkbox" data-pd="isian.${i}.kartu" ${f.kartu ? 'checked' : ''}> Tampil di kartu</label>${hapus('isian', i, 'isian')}
       ${f.tipe === 'pilihan' ? `<input type="text" class="pmopsi" data-pd="isian.${i}.opsiTxt" value="${esc(f.opsiTxt || '')}" placeholder="Pilihan, pisahkan dengan koma: Internal, Vendor A">` : ''}</div>`).join('') || '<p class="muted" style="margin:0 0 8px">Belum ada isian khusus. Contoh: No. FPK, Estimasi biaya, Vendor.</p>';
-  return `<div class="page-head"><div class="pmhead">${pmIkon(d)}<div><div class="eyebrow"><a href="${pmUrl(b)}">${ic('left')} Kembali ke board</a></div><h1>Atur board</h1><p class="muted">${esc(b.nama)} · ${n} kartu</p></div></div>
+  return `<div class="page-head"><div class="pmhead">${pmIkon(d)}<div><div class="eyebrow"><a href="${pmUrl(b)}">${ic('left')} Kembali ke board</a></div><h1>Atur Papan</h1><p class="muted">${esc(b.nama)} · ${n} kartu</p></div></div>
     <div class="btns"><a class="btn" href="${pmUrl(b)}" data-act="pm-d-batal" data-b="${b.id}">Batal</a><button class="btn primary" data-act="pm-d-simpan" data-b="${b.id}">Simpan perubahan</button></div></div>
   <div class="pmatur">
   ${card('Identitas board', `<div class="card-b form">
@@ -1672,7 +1672,7 @@ function vPmReport(q) {
   const dekatT = D.dekat.length ? `<div class="tw"><table class="t"><thead><tr><th>Kartu</th>${satu ? '' : '<th>Board</th>'}<th>Kolom</th><th>PIC</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>${D.dekat.map(x => { const n = daysBetween(TODAY, x.k.tenggat);
       return `<tr class="pmrlink" data-href="${pmUrl(x.b, x.k.id)}" tabindex="0"><td><b style="font-weight:550">${esc(x.k.judul)}</b></td>${satu ? '' : `<td>${esc(x.b.nama)}</td>`}<td>${esc(x.kol)}</td><td>${x.k.pic.map(id => esc(user(id).nama.split(' ')[0])).join(', ') || '–'}</td><td class="num">${fd(x.k.tenggat)}</td><td>${n < 0 ? `<span class="pill red">Terlambat ${-n} hari</span>` : n === 0 ? '<span class="pill amber">Hari ini</span>' : `<span class="pill amber">${n} hari lagi</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada kartu terlambat atau jatuh tempo dalam 7 hari.');
   const judulBoard = satu ? bs[0].nama : 'Semua board';
-  return `<div class="page-head pmrh"><div class="pmhead">${satu ? pmIkon(bs[0]) : `<span class="pmico">${ic('chart')}</span>`}<div><div class="eyebrow"><a href="${satu ? pmUrl(bs[0]) : '#/pm'}">${ic('left')} Kembali ke board</a></div><h1>Report kanban</h1><p class="muted">${esc(judulBoard)} · ${fdl(per.dari)} – ${fdl(per.sampai)}</p></div></div>
+  return `<div class="page-head pmrh"><div class="pmhead">${satu ? pmIkon(bs[0]) : `<span class="pmico">${ic('chart')}</span>`}<div><div class="eyebrow"><a href="${satu ? pmUrl(bs[0]) : '#/pm'}">${ic('left')} Kembali ke board</a></div><h1>Laporan Kanban</h1><p class="muted">${esc(judulBoard)} · ${fdl(per.dari)} – ${fdl(per.sampai)}</p></div></div>
     <div class="btns pmnp"><button class="btn" data-act="pm-rep-xlsx">${ic('dl')} Unduh Excel</button><button class="btn" data-act="pm-rep-cetak">${ic('print')} Cetak / PDF</button></div></div>
   <div class="pmrf pmnp">
     <select data-pmr="b" aria-label="Board"><option value="semua">Semua board</option>${opts(S.pmBoards.map(b => [b.id, b.nama]), satu ? bs[0].id : '')}</select>
@@ -1709,7 +1709,7 @@ Object.assign(PM_ACT, {
     try {
       const X = await pmXlsxLib(), wb = X.utils.book_new(), tgl = s => s ? fdl(s) : '';
       const add = (nama, rows, w) => { const ws = X.utils.aoa_to_sheet(rows); if (w) ws['!cols'] = w.map(x => ({ wch: x })); X.utils.book_append_sheet(wb, ws, nama); };
-      add('Ringkasan', [['Report kanban · Momiasi HCS'], ['Board', satu ? D.bs[0].nama : 'Semua board'], ['Periode', `${tgl(D.per.dari)} – ${tgl(D.per.sampai)}`], ['Dibuat', `${fdt(Date.now())} · ${me().nama}`], [],
+      add('Ringkasan', [['Laporan Kanban · Momiasi HCS'], ['Board', satu ? D.bs[0].nama : 'Semua board'], ['Periode', `${tgl(D.per.dari)} – ${tgl(D.per.sampai)}`], ['Dibuat', `${fdt(Date.now())} · ${me().nama}`], [],
         ['Kartu di periode', r.total], ['Selesai', r.selesai], ['Berjalan', r.jalan], ['Terlambat', r.telat], ['Tepat waktu (%)', r.tepat ?? ''], ['Rata-rata lama pengerjaan (hari)', r.lama == null ? '' : +r.lama.toFixed(1)], [],
         ['Minggu (Senin)', 'Dibuat', 'Selesai'], ...D.minggu.map(m => [tgl(m.m), m.dibuat, m.selesai])], [32, 26, 12]);
       add('Per PIC', [['PIC', 'Aktif', 'Selesai', 'Terlambat', 'Tepat waktu (%)', 'Rata-rata lama (hari)'], ...D.pic.map(p => [p.nama, p.aktif, p.selesai, p.telat, p.tepat ?? '', p.lama == null ? '' : +p.lama.toFixed(1)])], [26, 8, 9, 10, 15, 20]);
@@ -2276,17 +2276,17 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}<
 const pwIn = attrs => `<div class="pwf"><input type="password" ${attrs}><button type="button" class="pwt" data-act="pw-lihat" aria-label="Lihat password" title="Lihat password" aria-pressed="false">${ic('eye')}</button></div>`;
 const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 
-const GROUPS = { adm: 'Administrasi', ga: 'General Affairs & Admin', ta: 'Talent Acquisition', lnd: 'Learning & Development', kerja: 'Ruang Kerja', sys: 'Sistem' };
+const GROUPS = { adm: 'Administrasi', ga: 'Urusan Umum', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', kerja: 'Ruang Kerja', sys: 'Sistem' };
 const NAV_ALL = {
-  beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal saya', 'cal', null],
-  dinas: ['Perjalanan dinas', 'bag', 'ga'], mobil: ['Booking mobil', 'car', 'ga'], ruang: ['Ruang meeting', 'door', 'ga'], konsumsi: ['Pengajuan konsumsi', 'cup', 'ga'], aset: ['Pembelian aset', 'box', 'ga'],
-  'dash-ga': ['Dashboard', 'chart', 'ga'], 'dash-ta': ['Dashboard', 'chart', 'ta'], 'dash-lnd': ['Dashboard', 'chart', 'lnd'],
-  karyawan: ['Data karyawan', 'users', 'adm'], asm360: ['Assessment 360°', 'target', 'adm'], 'ta-reminder': ['Reminder kontrak', 'bell', 'ta'],
-  ta: ['Talent Acquisition', 'users', 'ta'],
-  'ta-fpk': ['Permintaan karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal interview', 'cal', 'ta'], 'ta-kontrak': ['Probation & kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan TA', 'sliders', 'ta'],
-  'lnd-tugas': ['Tugas saya', 'check', null], training: ['Pengajuan training', 'grad', 'lnd'], 'lnd-tim': ['Tim saya', 'users', 'lnd'],
-  'lnd-onb': ['Onboarding', 'flag', 'lnd'], 'lnd-training': ['Progres training', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat training', 'file', 'lnd'], 'lnd-set': ['Pengaturan LnD', 'sliders', 'lnd'],
-  pm: ['Kanban board', 'kanban', 'kerja'],
+  beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal Saya', 'cal', null],
+  dinas: ['Perjalanan Dinas', 'bag', 'ga'], mobil: ['Pemesanan Mobil', 'car', 'ga'], ruang: ['Ruang Rapat', 'door', 'ga'], konsumsi: ['Pengajuan Konsumsi', 'cup', 'ga'], aset: ['Pembelian Aset', 'box', 'ga'],
+  'dash-ga': ['Dasbor', 'chart', 'ga'], 'dash-ta': ['Dasbor', 'chart', 'ta'], 'dash-lnd': ['Dasbor', 'chart', 'lnd'],
+  karyawan: ['Data Karyawan', 'users', 'adm'], asm360: ['Asesmen 360°', 'target', 'adm'], 'ta-reminder': ['Pengingat Kontrak', 'bell', 'ta'],
+  ta: ['Akuisisi Talenta', 'users', 'ta'],
+  'ta-fpk': ['Permintaan Karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal Wawancara', 'cal', 'ta'], 'ta-kontrak': ['Masa Percobaan & Kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan Talenta', 'sliders', 'ta'],
+  'lnd-tugas': ['Tugas Saya', 'check', null], training: ['Pengajuan Pelatihan', 'grad', 'lnd'], 'lnd-tim': ['Tim Saya', 'users', 'lnd'],
+  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
+  pm: ['Papan Kanban', 'kanban', 'kerja'],
   laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
@@ -2463,7 +2463,7 @@ function vBerandaHCGA(mode) {
   ].map(([l, st], i) => ({ label: l, value: aktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' }));
   const kmRows = S.vehicles.map(v => { const cs = S.cars.filter(c => c.status === 'selesai' && c.assign?.vehicleId === v.id && c.tanggal.slice(0, 7) === m0 && c.trip); const km = cs.reduce((a, c) => a + c.trip.odoEnd - c.trip.odoStart, 0); return { label: v.nama.replace(/^(Toyota|Daihatsu) /, ''), sub: v.plat, value: km, tip: `${v.nama} · ${km} km · ${cs.length} trip · BBM ${rp(cs.reduce((a, c) => a + c.trip.bbm, 0))}` }; });
 
-  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">General Affairs & Admin</div><h1>Dashboard GA</h1><p class="muted">Perjalanan dinas, mobil kantor, ruang meeting, konsumsi, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
+  if (mode === 'ga') return `<div class="page-head"><div><div class="eyebrow">Urusan Umum</div><h1>Dasbor Urusan Umum</h1><p class="muted">Perjalanan dinas, mobil kantor, ruang meeting, konsumsi, dan pembelian aset.</p></div><a class="btn" href="#/laporan">${ic('chart')} Laporan lengkap</a></div>
   ${tiles}
   <div class="cols">
     <div>${card('CA perjalanan dinas dicairkan', `<div class="card-b">${trend}</div>`, '', '6 bulan terakhir')}
@@ -2496,8 +2496,8 @@ function vDinasList(q) {
   const all = (isHCGA() ? S.trips : S.trips.filter(t => t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id))).slice().sort((a, b) => b.berangkat.localeCompare(a.berangkat));
   const f = q.f || 'aktif';
   const groups = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
-  return `<div class="page-head"><div><h1>Perjalanan dinas</h1><p class="muted">${isHCGA() ? 'Semua pengajuan perjalanan dinas karyawan.' : 'Pengajuan dinas, tiket, uang muka (CA), dan settlement Anda.'}</p></div><a class="btn primary" href="#/dinas/baru">${ic('plus')} Ajukan perjalanan dinas</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/dinas?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${groups[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Perjalanan Dinas</h1><p class="muted">${isHCGA() ? 'Semua pengajuan perjalanan dinas karyawan.' : 'Pengajuan dinas, tiket, uang muka (CA), dan settlement Anda.'}</p></div><a class="btn primary" href="#/dinas/baru">${ic('plus')} Ajukan perjalanan dinas</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/dinas?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${groups[k].length}</span></a>`).join('')}</div>
   ${fbar('dinas', { dept: isHCGA() })}
   <section class="card">${tripTable(groups[f], isHCGA())}</section>`;
 }
@@ -2506,7 +2506,7 @@ function vDinasForm() {
   const u = pengaju(), at = user(u.atasan);
   const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
-  <div class="page-head"><div><h1>Ajukan perjalanan dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Perjalanan Dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
   ${untukBar()}
   <form class="cols-main" data-form="dinas" data-live="dinas" novalidate>
     <div class="card"><div class="card-b form">
@@ -3000,8 +3000,8 @@ function vMobilList(q) {
   const f = q.f || (q.v === 'saya' ? 'aktif' : 'status');
   const g = { aktif: all.filter(c => !['selesai', 'ditolak', 'dibatalkan'].includes(c.status)), selesai: all.filter(c => ['selesai', 'ditolak', 'dibatalkan'].includes(c.status)), semua: all };
   const list = g[f] || [];
-  return `<div class="page-head"><div><h1>Booking mobil</h1><p class="muted">Mobil kantor dengan driver, mobil eksternal, atau transportasi umum. Disetujui & dijadwalkan oleh HCGA.</p></div><a class="btn primary" href="#/mobil/baru">${ic('plus')} Pesan mobil</a></div>
-  <div class="tabs"><a href="#/mobil" class="${f === 'status' ? 'on' : ''}">Status mobil</a>${[['aktif', isHCGA() ? 'Mendatang' : 'Booking saya'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/mobil?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pemesanan Mobil</h1><p class="muted">Mobil kantor dengan driver, mobil eksternal, atau transportasi umum. Disetujui & dijadwalkan oleh HCGA.</p></div><a class="btn primary" href="#/mobil/baru">${ic('plus')} Pesan mobil</a></div>
+  <div class="tabs"><a href="#/mobil" class="${f === 'status' ? 'on' : ''}">Status Mobil</a>${[['aktif', isHCGA() ? 'Mendatang' : 'Pesanan Saya'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/mobil?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${f === 'status' ? vMobilStatus(q) : `${fbar('mobil', { dept: isHCGA() })}
   <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th>${isHCGA() ? '<th>Pemohon</th>' : ''}<th>Tujuan</th><th class="hide-sm">Armada</th><th>Status</th></tr></thead><tbody>${list.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td>${isHCGA() ? `<td>${userCell(c.userId)}</td>` : ''}<td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang · ${c.no}</span></td><td class="hide-sm">${assignText(c)}</td><td>${pill(c.status)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada booking.')}</section>`}`;
 }
@@ -3016,7 +3016,7 @@ function assignText(c) {
 function vMobilForm() {
   armadaSegarkan(true);
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
-  <div class="page-head"><div><h1>Pesan mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
+  <div class="page-head"><div><h1>Pesan Mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
     <div class="fgrid">
@@ -3108,7 +3108,7 @@ function vJadwal() {
   const done = S.cars.filter(c => c.assign?.driverId === m.id && c.status === 'selesai').sort((a, b) => b.tanggal.localeCompare(a.tanggal)).slice(0, 5);
   const byDay = {};
   list.forEach(c => (byDay[c.tanggal] = byDay[c.tanggal] || []).push(c));
-  let h = `<div class="page-head"><div><h1>Jadwal saya</h1><p class="muted">${esc(m.nama)} · ${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>`;
+  let h = `<div class="page-head"><div><h1>Jadwal Saya</h1><p class="muted">${esc(m.nama)} · ${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>`;
   if (req.length) {
     h += `<div class="dayh">Perlu konfirmasi Anda · ${req.length}</div>`;
     req.forEach(c => { const v = veh(c.assign.vehicleId), u = user(c.userId);
@@ -3209,9 +3209,9 @@ function vRuang(q) {
   if (LOKASI[q.lok] && q.lok !== lokRuang()) lokSimpan(q.lok);
   const lok = LOKASI[q.lok] ? q.lok : lokRuang(), qs = `${v === 'kalender' ? 'v=kalender&' : ''}${q.d ? 'd=' + q.d + '&' : ''}`;
   const mine = S.roomb.filter(b => b.userId === me().id && b.tanggal >= TODAY && ['disetujui', 'menunggu_hcga'].includes(b.status) && !['hangus', 'selesai'].includes(roomState(b))).sort((a, b) => (a.tanggal + a.mulai).localeCompare(b.tanggal + b.mulai));
-  return `<div class="page-head"><div><h1>Ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong dan tersinkron ke Google Calendar.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
+  return `<div class="page-head"><div><h1>Ruang Rapat</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong dan tersinkron ke Google Calendar.</p></div><a class="btn primary" href="#/ruang/baru?lok=${lok}${q.d ? '&date=' + q.d : ''}">${ic('plus')} Pesan ruang</a></div>
   <div class="lokbar" role="group" aria-label="Lokasi kantor"><span class="muted">Lokasi</span><div class="lokseg">${Object.entries(LOKASI).map(([k, l]) => `<a href="#/ruang?${qs}lok=${k}" class="${k === lok ? 'on' : ''}"${k === lok ? ' aria-current="true"' : ''}>${l}<small>${roomsDi(k).length} ruang</small></a>`).join('')}</div></div>
-  <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender booking</a></div>
+  <div class="tabs"><a href="#/ruang?lok=${lok}" class="${v === 'status' ? 'on' : ''}">Status Sekarang</a><a href="#/ruang?v=kalender&lok=${lok}" class="${v === 'kalender' ? 'on' : ''}">Kalender Pemesanan</a></div>
   ${v === 'status' ? vRuangStatus(lok, q) : vRuangKalender(q, lok)}
   ${card('Booking saya', mine.length ? `<div class="list">${mine.map(b => roomRow(b)).join('')}</div>` : empty('Belum ada booking mendatang.'))}`;
 }
@@ -3224,7 +3224,7 @@ function vRuangForm(q) {
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
-  <div class="page-head"><div><h1>Pesan ruang meeting</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
+  <div class="page-head"><div><h1>Pesan Ruang Rapat</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
   ${untukBar()}
   <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
@@ -3432,7 +3432,7 @@ function vPersetujuan(q) {
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
   }
   const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & CA', p.pesan.length], ['settle', 'Settlement', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang meeting', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Training', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar akun', regPending().length]];
+  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & Uang Muka', p.pesan.length], ['settle', 'Realisasi', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang Rapat', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Aset', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Pelatihan', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar Akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
   if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
@@ -3524,7 +3524,7 @@ function liveAkunTpl(f) {
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak akses peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang meeting</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur approval</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Template pesan</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'pesan') body = vAkunTpl();
@@ -3586,7 +3586,7 @@ function vAktivasi(q) {
   if (!u.id) return notFound();
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Aktifkan akun</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
+    <h1 style="margin-top:22px">Aktifkan Akun</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
     <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
     <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div>
@@ -3614,7 +3614,7 @@ function regTable() {
 function vDaftar() {
   return `<div class="auth"><form class="authbox" data-form="daftar" novalidate><div class="authtop">${prefControls()}</div>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Daftar akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>
+    <h1 style="margin-top:22px">Daftar Akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>
     <div class="form"><div class="f"><label>Nama lengkap</label><input type="text" name="nama" autocomplete="name" required></div>
     <div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id atau nama@gmail.com" autocomplete="username" required><span class="hint">Boleh email kantor atau email pribadi (Gmail, dll). Email ini dipakai untuk masuk.</span></div>
     <div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
@@ -3628,12 +3628,12 @@ function vDaftar() {
 }
 function vDaftarSent() {
   return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Pendaftaran terkirim</h1><p class="muted" style="margin:6px 0 18px">Tim HC akan memeriksa data Anda. Setelah disetujui, Anda bisa masuk memakai email dan password yang baru dibuat.</p>
+    <h1 style="margin-top:22px">Pendaftaran Terkirim</h1><p class="muted" style="margin:6px 0 18px">Tim HC akan memeriksa data Anda. Setelah disetujui, Anda bisa masuk memakai email dan password yang baru dibuat.</p>
     <a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
 }
 
-function notFound() { return `<div class="page-head"><h1>Halaman tidak ditemukan</h1></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
-function noAccess() { return `<div class="page-head"><div><h1>Tidak ada akses</h1><p class="muted">Halaman ini tidak tersedia untuk peran ${PLABEL[S.persona]}.</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+function notFound() { return `<div class="page-head"><h1>Halaman Tidak Ditemukan</h1></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+function noAccess() { return `<div class="page-head"><div><h1>Tidak Ada Akses</h1><p class="muted">Halaman ini tidak tersedia untuk peran ${PLABEL[S.persona]}.</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
 
 /* Kamus antarmuka ID → EN. Isi form resmi perusahaan (Google Form) & data tetap bahasa aslinya. */
 const EN = {
@@ -3689,6 +3689,9 @@ const DATE_WORDS = {
 };
 function applyDateWords() { const w = DATE_WORDS[LANG]; [[HARI, w.HARI], [HARIL, w.HARIL], [BLN, w.BLN], [BULAN, w.BULAN]].forEach(([a, b]) => b.forEach((v, i) => { a[i] = v; })); }
 
+/* nama menu/judul/tab versi EYD: pakai terjemahan istilah lamanya */
+Object.assign(EN, {"Buat Kata Sandi Baru": "Create a new password", "Formulir Evaluasi Pelatihan": "Training evaluation form", "Formulir Penilaian": "Evaluation form", "Laporan Asesmen 360°": "360° assessment report", "Laporan Penilaian 360°": "360° evaluation report", "Evaluasi Perilaku Pascapelatihan": "Training behavior evaluation", "Riwayat Pelatihan": "Training history", "Pengajuan Konsumsi": "Catering requests", "Data Karyawan": "Employee data", "Status Mobil": "Car status", "Sudah Keluar": "Resigned", "Perlu Dikerjakan": "To do", "Pendaftar Akun": "Account sign-ups", "Ajukan Konsumsi": "Request catering", "Daftar Akun": "Sign up", "Halaman Gagal Dimuat": "Page failed to load", "Pendaftaran Terkirim": "Registration sent", "≤ 30 Hari": "≤ 30 days", "≤ 60 Hari": "≤ 60 days", "≤ 90 Hari": "≤ 90 days", "Kirim Asesmen 360°": "Send 360° assessment", "Formulir Reaksi": "Reaction form", "Dasbor": "Dashboard", "Urusan Umum": "General Affairs", "Akuisisi Talenta": "Talent Acquisition", "Pembelajaran & Pengembangan": "Learning & Development", "Pemesanan & Fasilitas": "Booking & Facilities", "Rekrutmen": "Recruitment", "Pembelajaran": "Learning", "Papan Kanban": "Kanban board", "Laporan Kanban": "Kanban report", "Papan": "Boards", "Papan Baru": "New board", "Atur Papan": "Board settings", "Atur papan": "Board settings", "Orientasi Karyawan Baru": "Onboarding", "Asesmen 360°": "Assessment 360°", "Masa Percobaan & Kontrak": "Probation & contracts", "Pengingat Kontrak": "Contract reminders", "Jadwal Wawancara": "Interview schedule", "Pengaturan Talenta": "TA settings", "Pengaturan Pembelajaran": "LnD settings", "Ruang Rapat": "Meeting rooms", "Pemesanan Mobil": "Car booking", "Pesanan Saya": "My bookings", "Kalender Pemesanan": "Booking calendar", "Tiket & Uang Muka": "Tickets & CA", "Realisasi": "Settlement", "Templat Pesan": "Message templates", "Alur Persetujuan": "Approval flow", "Dasbor Urusan Umum": "GA dashboard", "Dasbor Akuisisi Talenta": "TA dashboard", "Dasbor Pembelajaran": "LnD dashboard", "Wawancara HR": "HR interview", "Formulir Wawancara": "Interview form", "Tautan Tidak Berlaku": "Link expired", "Umpan Balik Wawancara User": "User Interview Feedback", "Umpan Balik Masa Percobaan": "Probation feedback", "Tinjauan Kontrak": "Contract review", "Refleksi Diri": "Self-reflection", "Tinjauan Kinerja": "Performance review", "Formulir Reaksi": "Form reaction", "Armada & Pengemudi": "Fleet & drivers", "Templat Tugas Orientasi": "Onboarding task templates", "Templat Dokumen": "Document templates", "Anggaran Pelatihan": "Training budget", "Formulir Reaksi & 360°": "Reaction & 360° forms", "Rapat": "Meeting", "Pelatihan": "Training"});
+[["Jadwal saya", "Jadwal Saya"], ["Perjalanan dinas", "Perjalanan Dinas"], ["Booking mobil", "Pemesanan Mobil"], ["Ruang meeting", "Ruang Rapat"], ["Pengajuan konsumsi", "Pengajuan Konsumsi"], ["Pembelian aset", "Pembelian Aset"], ["Dashboard", "Dasbor"], ["Data karyawan", "Data Karyawan"], ["Assessment 360°", "Asesmen 360°"], ["Reminder kontrak", "Pengingat Kontrak"], ["Talent Acquisition", "Akuisisi Talenta"], ["Permintaan karyawan", "Permintaan Karyawan"], ["Jadwal interview", "Jadwal Wawancara"], ["Probation & kontrak", "Masa Percobaan & Kontrak"], ["Pengaturan TA", "Pengaturan Talenta"], ["Tugas saya", "Tugas Saya"], ["Pengajuan training", "Pengajuan Pelatihan"], ["Tim saya", "Tim Saya"], ["Onboarding", "Orientasi Karyawan Baru"], ["Progres training", "Progres Pelatihan"], ["Riwayat training", "Riwayat Pelatihan"], ["Pengaturan LnD", "Pengaturan Pembelajaran"], ["Kanban board", "Papan Kanban"], ["General Affairs & Admin", "Urusan Umum"], ["Learning & Development", "Pembelajaran & Pengembangan"], ["Interview HR", "Wawancara HR"], ["User Interview Feedback", "Umpan Balik Wawancara User"], ["Probation feedback", "Umpan Balik Masa Percobaan"], ["Contract review", "Tinjauan Kontrak"], ["Self-reflection", "Refleksi Diri"], ["Performance review", "Tinjauan Kinerja"], ["Form reaction", "Formulir Reaksi"], ["Armada & driver", "Armada & Pengemudi"], ["Booking & Fasilitas", "Pemesanan & Fasilitas"], ["Recruitment", "Rekrutmen"], ["Learning", "Pembelajaran"], ["Report kanban", "Laporan Kanban"], ["Atur board", "Atur Papan"], ["Board baru", "Papan Baru"], ["Ajukan konsumsi", "Ajukan Konsumsi"], ["Ajukan pembelian aset", "Ajukan Pembelian Aset"], ["Ajukan perjalanan dinas", "Ajukan Perjalanan Dinas"], ["Ajukan training", "Ajukan Pelatihan"], ["Aktifkan akun", "Aktifkan Akun"], ["Buat penilaian 360°", "Buat Penilaian 360°"], ["Daftar akun", "Daftar Akun"], ["Dashboard GA", "Dasbor Urusan Umum"], ["Dashboard LnD", "Dasbor Pembelajaran"], ["Dashboard TA", "Dasbor Akuisisi Talenta"], ["Formulir interview", "Formulir Wawancara"], ["Halaman gagal dimuat", "Halaman Gagal Dimuat"], ["Halaman tidak ditemukan", "Halaman Tidak Ditemukan"], ["Kirim assessment 360°", "Kirim Asesmen 360°"], ["Link tidak berlaku", "Tautan Tidak Berlaku"], ["Pendaftaran terkirim", "Pendaftaran Terkirim"], ["Permintaan karyawan (FPK)", "Permintaan Karyawan (FPK)"], ["Pesan mobil", "Pesan Mobil"], ["Pesan ruang meeting", "Pesan Ruang Rapat"], ["Tidak ada akses", "Tidak Ada Akses"], ["Selesai & ditolak", "Selesai & Ditolak"], ["Status mobil", "Status Mobil"], ["Booking saya", "Pesanan Saya"], ["Status sekarang", "Status Sekarang"], ["Kalender booking", "Kalender Pemesanan"], ["Tiket & CA", "Tiket & Uang Muka"], ["Settlement", "Realisasi"], ["Training", "Pelatihan"], ["Pendaftar akun", "Pendaftar Akun"], ["Tarif & kebijakan", "Tarif & Kebijakan"], ["Karyawan & peran", "Karyawan & Peran"], ["Hak akses peran", "Hak Akses Peran"], ["Alur approval", "Alur Persetujuan"], ["Template pesan", "Templat Pesan"], ["Sudah keluar", "Sudah Keluar"], ["≤ 30 hari", "≤ 30 Hari"], ["≤ 60 hari", "≤ 60 Hari"], ["≤ 90 hari", "≤ 90 Hari"], ["Dalam proses", "Dalam Proses"], ["Ditolak & mundur", "Ditolak & Mundur"], ["Akan berakhir", "Akan Berakhir"], ["Data kontrak", "Data Kontrak"], ["Perlu dikerjakan", "Perlu Dikerjakan"], ["Sedang berjalan", "Sedang Berjalan"], ["Bank soal & kunci jawaban", "Bank Soal & Kunci Jawaban"], ["Template tugas onboarding", "Templat Tugas Orientasi"], ["Template dokumen", "Templat Dokumen"], ["Budget training", "Anggaran Pelatihan"], ["Form reaction & 360°", "Formulir Reaksi & 360°"]].forEach(([a, b]) => { if (EN[b] == null && EN[a] != null) EN[b] = EN[a]; });
 Object.keys(EN).forEach(k => { if (/^[A-Z][a-z]/.test(k)) { const lk = k[0].toLowerCase() + k.slice(1); if (EN[lk] == null) EN[lk] = EN[k][0].toLowerCase() + EN[k].slice(1); } });
 Object.assign(EN, { 'ringkasan seluruh modul HC': 'overview of all HC modules', 'Perlu tindakan': 'Needs action', 'CA dinas': 'Trip CA', 'jam kerja, 4 minggu': 'working hours, 4 weeks', 'kandidat dalam proses': 'candidates in process', 'offering diterima': 'offers accepted', 'Budget training': 'Training budget', 'onboarding berjalan': 'onboarding in progress', 'CA perjalanan dinas': 'Trip CA', 'Status perjalanan dinas': 'Trip status', 'Ruang meeting saat ini': 'Meeting rooms now', 'Status permintaan karyawan (FPK)': 'Hiring request status', 'Probation & kontrak berakhir': 'Probation & contracts ending', 'karyawan baru': 'new employees', 'terpakai dari alokasi': 'used of allocation', 'Penilaian 360°': '360° evaluations', 'Dinas tim': 'Team trips', 'Training tim': 'Team training', 'Kontrak ≤ 30 hari': 'Contracts ≤ 30 days', 'hari lagi': 'days left', '6 bulan': '6 months', '4 minggu': '4 weeks', 'berjalan': 'ongoing', 'Undang via WA & Email': 'Invite via WhatsApp & Email', 'Undang terpilih via WA & Email': 'Invite selected via WhatsApp & Email', 'kandidat dipilih': 'candidates selected', 'Undang': 'Invite', 'Kirim via Email': 'Send via Email', 'Email terkirim ke': 'Email sent to', 'Subjek email': 'Email subject', 'Pesan lain': 'Other message', 'Lanjut': 'Continue', 'Buat undangan': 'Create invitations', 'Jarak antar kandidat': 'Gap between candidates', 'Jam mulai': 'Start time', 'Pilih jenis undangan. Pesan dibuat dari template dan dikirim lewat WhatsApp & email.': 'Choose the invitation type. The message is generated from a template and sent via WhatsApp & email.', 'Jadwal, lokasi & link konfirmasi kehadiran': 'Schedule, location & attendance confirmation link', 'Bersama atasan pengaju FPK': 'With the requesting manager', 'Kirim ulang penawaran': 'Resend the offer', 'Tulis pesan sendiri, mis. minta dokumen tambahan': 'Write your own message, e.g. ask for documents', 'Semua status': 'All statuses', 'Semua divisi': 'All divisions', 'Cari nama, nomor, tujuan…': 'Search name, number, destination…', 'Cari nama atau email…': 'Search name or email…', 'Cari judul training atau peserta…': 'Search training or participant…', 'Cari karyawan atau training…': 'Search employee or training…', 'Cari karyawan…': 'Search employee…', 'Cari tugas…': 'Search tasks…', 'Cari jabatan, nomor FPK, pengaju…': 'Search title, request no., requester…', 'Cari nama kandidat, posisi, sumber…': 'Search candidate, position, source…', 'Cari kandidat, posisi, interviewer…': 'Search candidate, position, interviewer…', 'ditampilkan': 'shown', 'data': 'items', 'Tidak ada data yang cocok.': 'No matching items.', 'Hapus filter': 'Clear filters', 'Tanggal permintaan FPK': 'Request date', 'Tanggal permintaan': 'Request date', 'Menunggu HC Manager': 'Waiting for HC Manager', 'Menunggu TA': 'Waiting for TA', 'Menunggu persetujuan HC Manager': 'Waiting for HC Manager approval', 'FPK masuk ke TA': 'Request received by TA', 'Terima & mulai pencarian': 'Accept & start sourcing', 'Diajukan atasan': 'Submitted by manager', 'HC Manager': 'HC Manager', 'Tampilan layar': 'Room display', '(atasan)': '(manager)', 'Pengingat kontrak (karyawan)': 'Contract reminder (employee)', 'Pengingat kontrak (atasan)': 'Contract reminder (manager)', 'Undangan Interview HR': 'HR interview invitation', 'Undangan Interview User': 'User interview invitation', 'Perjalanan antar kota di Pulau Jawa': 'Intercity travel within Java', 'Perjalanan di luar pulau': 'Travel to other islands', 'Kunci jawaban pretest/posttest onboarding belum diatur, jadi nilai tes baru belum bisa dihitung.': 'The onboarding pretest/posttest answer key is not set yet, so new test scores cannot be calculated.', 'Atur kunci jawaban': 'Set the answer key', 'berangkat di': 'departing in', 'tidak termasuk tiket & hotel': 'excluding tickets & hotel', 'diajukan di': 'requested in', 'Utilisasi = jam terpakai (sudah check-in) ÷': 'Utilization = hours used (checked in) ÷', 'hari kerja × 9 jam': 'working days × 9 hours', 'Berlaku untuk shooting di luar kota, event, seminar, atau awarding. Nominal per hari.': 'Applies to out-of-town shoots, events, seminars, or awards. Amount per day.', 'Berlaku untuk visit vendor, gudang, shooting di Bandung, meeting client. Nominal per hari kunjungan.': 'Applies to vendor & warehouse visits, Bandung shoots, client meetings. Amount per visit day.', 'Jumlah': 'Quantity', 'Buka di Google Maps': 'Open in Google Maps', 'Tampil juga di form User Interview Feedback.': 'Also shown in the User Interview Feedback form.', 'Tugas hari ini': 'Tasks today', 'Trip bulan ini': 'Trips this month', 'Jarak bulan ini': 'Distance this month', 'Cari hotel terdekat': 'Find nearby hotels', 'Titik di peta': 'Map pin', 'Belum ada': 'None yet' });
 Object.assign(EN, {"Pagi": "Morning", "Siang": "Midday", "Sore": "Afternoon", "Malam": "Evening", "Boleh pilih lebih dari satu. Kosongkan bila tidak perlu.": "You can pick more than one. Leave empty if not needed.", "Sudah dipesan": "Already booked", "Alur approval": "Approval flow", "Alur persetujuan": "Approval flow", "Tahap akhir": "Final stage", "per level pengaju": "by requester level", "Simpan alur": "Save flow", "Lapis 1": "Layer 1", "Lapis 2": "Layer 2", "Lapis 3": "Layer 3", "Atasan langsung": "Direct manager", "Hasil per karyawan": "Result per employee", "Orang tertentu": "Specific person", "Ikut garis atasan pengaju": "Follows the requester's reporting line", "Belum giliran": "Not their turn yet", "Tidak diproses": "Not processed", "Pembelian aset menunggu Anda": "Asset purchases waiting for you", "Pengajuan tim Anda yang menunggu keputusan.": "Your team's requests waiting for a decision.", "Setujui pengajuan aset?": "Approve asset request?", "Approver baru": "New approver", "Alur disimpan, berlaku untuk pengajuan baru": "Flow saved, applies to new requests", "Approver diganti": "Approver replaced", "Menyetujui pembelian aset sebelum HC": "Approve asset purchases before HC", "Atur alur approval": "Manage approval flow", "bila ditunjuk": "if assigned", "Semua lapis kosong berarti pengajuan langsung ke HCGA. Koordinator, Manager, dan Direktur dicari dari garis atasan pengaju; lapis yang tidak ada orangnya dilewati. Perubahan berlaku untuk pengajuan baru.": "If every layer is empty, requests go straight to HCGA. Coordinator, Manager and Director are found along the requester's reporting line; layers with nobody are skipped. Changes apply to new requests.", "orang tidak melalui semua lapis": "people skip some layers", "di garis atasannya": "in their reporting line", "Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.": "Once approved, GA buys the item and hands it to you.", "Koordinator": "Coordinator", "Administrasi": "Administration", "Data karyawan": "Employee data", "Reminder kontrak": "Contract reminders", "diteruskan ke": "forwarded to", "dilewati": "skipped"});
@@ -3733,7 +3736,7 @@ const THEME_LABEL = { system: ['Tema: ikuti sistem', 'Theme: system'], light: ['
 function prefControls() {
   return `<button type="button" class="ibtn" data-act="theme" title="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}" aria-label="${THEME_LABEL[THEME][LANG === 'en' ? 1 : 0]}">${ic(THEME === 'dark' ? 'moon' : THEME === 'light' ? 'sun' : 'auto')}</button><button type="button" class="langbtn" data-act="lang" data-noi18n title="${LANG === 'en' ? 'Bahasa Indonesia' : 'English'}"><span class="${LANG === 'id' ? 'on' : ''}">ID</span><span class="${LANG === 'en' ? 'on' : ''}">EN</span></button>`;
 }
-Object.assign(EN, {"Ruang Kerja": "Workspace", "Booking & Fasilitas": "Booking & Facilities", "Kanban board": "Kanban board", "Report kanban": "Kanban report"});
+Object.assign(EN, {"Ruang Kerja": "Workspace"});
 applyTheme(); applyLang();
 
 /* ===== PEMBELIAN ASET ===== */
@@ -3783,8 +3786,8 @@ function vAsetList(q) {
   const all = (isHCGA() ? S.aset : S.aset.filter(a => a.userId === me().id)).slice().sort((a, b) => b.no.localeCompare(a.no));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(a => !['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), selesai: all.filter(a => ['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pembelian aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pembelian Aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('aset', { dept: isHCGA() })}
   <section class="card">${asetTable(g[f], isHCGA())}</section>`;
 }
@@ -3792,7 +3795,7 @@ function vAsetList(q) {
 function vAsetForm() {
   const alur = alurUntuk(pengaju(), 'aset');
   return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
-  <div class="page-head"><div><h1>Ajukan pembelian aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Pembelian Aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
   ${untukBar()}
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
@@ -3926,8 +3929,8 @@ function vKonsList(q) {
   const all = (isHCGA() ? S.kons : S.kons.filter(k => k.userId === me().id)).slice().sort((a, b) => (b.tanggal + b.jam).localeCompare(a.tanggal + a.jam));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(k => !KS_DONE.includes(k.status)).sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), selesai: all.filter(k => KS_DONE.includes(k.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pengajuan konsumsi</h1><p class="muted">${isHCGA() ? 'Permintaan konsumsi mendadak di luar meeting. Setujui, pesankan, lalu tandai sudah diantar.' : 'Untuk kebutuhan konsumsi mendadak di luar meeting, misalnya lembur, tamu datang, atau shooting. HCGA yang memesan dan mengantar.'}</p></div><a class="btn primary" href="#/konsumsi/baru">${ic('plus')} Ajukan konsumsi</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/konsumsi?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><h1>Pengajuan Konsumsi</h1><p class="muted">${isHCGA() ? 'Permintaan konsumsi mendadak di luar meeting. Setujui, pesankan, lalu tandai sudah diantar.' : 'Untuk kebutuhan konsumsi mendadak di luar meeting, misalnya lembur, tamu datang, atau shooting. HCGA yang memesan dan mengantar.'}</p></div><a class="btn primary" href="#/konsumsi/baru">${ic('plus')} Ajukan konsumsi</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/konsumsi?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('kons', { dept: isHCGA(), ph: 'Cari nama, nomor, alasan…' })}
   <section class="card">${konsTable(g[f], isHCGA(), isHCGA() && f === 'aktif')}</section>
   <p class="muted" style="font-size:12.5px;margin:4px 0 16px">Konsumsi untuk meeting diajukan sekalian saat booking <a class="link" href="#/ruang">Ruang meeting</a>.</p>`;
@@ -3936,7 +3939,7 @@ function vKonsList(q) {
 function vKonsForm() {
   const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
-  <div class="page-head"><div><h1>Ajukan konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
   ${untukBar()}
   <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>
@@ -4306,10 +4309,10 @@ function myRiwayat() {
 }
 function vLndTugas(q = {}) {
   const x = myLndTasks(), m = me(), riw = myRiwayat(), tab = q.f === 'riwayat' ? 'riwayat' : 'aktif';
-  let h = `<div class="page-head"><div><h1>Tugas saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
+  let h = `<div class="page-head"><div><h1>Tugas Saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
   const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length;
-  h += `<div class="tabs">${[['aktif', 'Perlu dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
+  h += `<div class="tabs">${[['aktif', 'Perlu Dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
     const pill = r => r.selesai ? '<span class="pill teal">Selesai</span>' : '<span class="pill amber">Diproses</span>';
@@ -4407,7 +4410,7 @@ function vReaction(id) {
   const t = S.trainings.find(x => x.id === id), u = me();
   if (!t || !t.peserta.includes(u.id)) return noAccess();
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
-  <div class="page-head"><div><div class="eyebrow">Form evaluasi pelatihan</div><h1>${esc(t.judul)}</h1><p class="muted">Terima kasih telah berpartisipasi. Form ini untuk mengetahui tingkat kepuasan Anda terhadap pelatihan; masukan Super Team sangat berharga untuk program berikutnya.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Formulir Evaluasi Pelatihan</div><h1>${esc(t.judul)}</h1><p class="muted">Terima kasih telah berpartisipasi. Form ini untuk mengetahui tingkat kepuasan Anda terhadap pelatihan; masukan Super Team sangat berharga untuk program berikutnya.</p></div></div>
   <form class="card" data-form="reaction" data-id="${t.id}" style="max-width:820px"><div class="card-b form">
     <dl class="d"><dt>Nama lengkap</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Judul training</dt><dd>${esc(t.judul)}</dd><dt>Penyelenggara</dt><dd>${t.penyelenggara === 'Internal' ? 'Internal' : esc(t.vendor)}</dd></dl>
     <div class="scalehint"><span>1 = sangat tidak setuju</span><span>10 = sangat setuju</span></div>
@@ -4429,15 +4432,15 @@ function vTrainingList(q) {
   lndSyncAll();
   const m = me().id, all = (isHCGA() ? S.trainings : S.trainings.filter(t => t.userId === m || t.peserta.includes(m))).slice().sort((a, b) => b.tglAju.localeCompare(a.tglAju));
   const f = q.f || 'aktif', g = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Pengajuan training</h1><p class="muted">Alur: Anda → atasan → HC. Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengajuan Pelatihan</h1><p class="muted">Alur: Anda → atasan → HC. Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('training', { dept: isHCGA() })}
   <section class="card">${trTable(g[f], isHCGA())}</section>`;
 }
 function vTrainingForm() {
   const u = me();
   return `<a class="back" href="#/training">${ic('left')} Pengajuan training</a>
-  <div class="page-head"><div><h1>Ajukan training</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.</p></div></div>
+  <div class="page-head"><div><h1>Ajukan Pelatihan</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.</p></div></div>
   <form class="cols-main" data-form="training" data-live="training" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label>Judul training</label><input type="text" name="judul" placeholder="mis. Google Analytics 4 untuk Tim Marketing"></div>
@@ -4508,8 +4511,8 @@ function vLndTraining(q) {
   const cnt = k => S.trainings.filter(t => k === 'aktif' ? ['disetujui', 'terlaksana'].includes(t.status) : k === 'aju' ? ['menunggu_atasan', 'menunggu_hcga'].includes(t.status) : t.status === 'selesai').length;
   const body = f === 'aju' ? trTable(list, true) : list.length ? list.map(t => `<section class="card fi"><div class="card-h"><div><a href="#/training/${t.id}" style="color:inherit;text-decoration:none"><h2>${esc(t.judul)}</h2></a><span class="sub">${fd(t.tanggal)} · ${t.penyelenggara} · ${t.peserta.length} peserta · ${t.peserta.filter(u => pesertaDone(t, u)).length} selesai</span></div>${trPill(t)}</div>
     <div class="tw"><table class="t lines"><tbody>${t.peserta.map(u => `<tr class="click" data-href="#/training/${t.id}"><td style="width:200px"><b>${esc(user(u).nama)}</b>${u === t.userId ? ' <span class="tag">PIC</span>' : ''}<span class="s">${esc(user(u).dept)}</span></td><td>${stepLine(trSteps(t, u))}</td><td class="r" style="width:110px">${pesertaDone(t, u) ? '<span class="pill teal">Selesai</span>' : '<span class="pill gray">Belum</span>'}</td></tr>`).join('')}</tbody></table></div></section>`).join('') : `<section class="card">${empty('Tidak ada training.')}</section>`;
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Progres training</h1><p class="muted">Line proses tiap peserta: commitment letter → pretest → pelaksanaan → reaction → posttest → training result → piagam.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
-  <div class="tabs">${[['aktif', 'Sedang berjalan'], ['aju', 'Pengajuan'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/lnd-training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${cnt(k)}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Progres Pelatihan</h1><p class="muted">Line proses tiap peserta: commitment letter → pretest → pelaksanaan → reaction → posttest → training result → piagam.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
+  <div class="tabs">${[['aktif', 'Sedang Berjalan'], ['aju', 'Pengajuan'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/lnd-training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${cnt(k)}</span></a>`).join('')}</div>
   ${fbar('ltr', { dept: true, ph: 'Cari judul training atau peserta…' })}
   <div class="legend" style="margin:0 0 12px"><span><i style="background:var(--brand)"></i>Selesai</span><span><i style="background:#fff;border:2px solid var(--line)"></i>Belum</span><span><i style="background:#D69A2D"></i>Menunggu acc</span><span><i style="background:var(--faint)"></i>Terlewat / opsional</span></div>
   ${body}`;
@@ -4520,7 +4523,7 @@ function vLndOnb() {
   if (!isHCGA()) return noAccess();
   lndSyncAll();
   const rows = S.onb.slice().sort((a, b) => b.join.localeCompare(a.join));
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Onboarding</h1><p class="muted">Karyawan baru: pretest → sesi pemaparan → posttest → daftar tugas dengan acc HC / atasan.</p></div><button class="btn primary" data-act="onb-add">${ic('plus')} Tambah karyawan onboarding</button></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Orientasi Karyawan Baru</h1><p class="muted">Karyawan baru: pretest → sesi pemaparan → posttest → daftar tugas dengan acc HC / atasan.</p></div><button class="btn primary" data-act="onb-add">${ic('plus')} Tambah karyawan onboarding</button></div>
   ${fbar('onb', { dept: true })}
   <section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Line proses</th><th class="r">Pre</th><th class="r">Post</th><th>Status</th></tr></thead><tbody>${rows.map(o => `<tr class="click" data-href="#/onb/${o.id}"><td style="width:220px"><b>${esc(user(o.userId).nama)}</b><span class="s">${esc(user(o.userId).jabatan)} · join ${fds(o.join)}</span></td><td>${stepLine(onbSteps(o))}</td><td class="r num">${o.pre ? (scoreOf(o.pre, 'qs1') ?? '…') : '–'}</td><td class="r num">${o.post ? (scoreOf(o.post, 'qs1') ?? '…') : '–'}</td><td>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</td></tr>`).join('')}</tbody></table></div></section>
   ${keysReady(qset('qs1')) ? '' : `<div class="alert warn">Kunci jawaban pretest/posttest onboarding belum diatur, jadi nilai tes baru belum bisa dihitung. <a href="#/lnd-set?tab=soal">Atur kunci jawaban</a></div>`}`;
@@ -4532,7 +4535,7 @@ function vOnbDetail(id) {
   if (!(isHCGA() || user(o.userId).atasan === me().id)) return noAccess();
   const u = user(o.userId), pre = scoreOf(o.pre, 'qs1'), post = scoreOf(o.post, 'qs1');
   return `<a class="back" href="#/${isHCGA() ? 'lnd-onb' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Onboarding' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Onboarding</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · bergabung ${fd(o.join)} · mentor ${esc(user(u.atasan).nama)}</p></div>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</div>
+  <div class="page-head"><div><div class="eyebrow">Orientasi Karyawan Baru</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · bergabung ${fd(o.join)} · mentor ${esc(user(u.atasan).nama)}</p></div>${o.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>'}</div>
   ${stepLine(onbSteps(o))}
   ${isHCGA() && o.pre && !o.pemaparanAt ? `<div class="act" style="margin-top:14px"><div><b>Pretest sudah dikerjakan</b><p>Setelah sesi pemaparan onboarding selesai, buka posttest (tahap 2).</p></div><button class="btn primary" data-act="onb-paparan" data-id="${o.id}">Pemaparan selesai · buka posttest</button></div>` : ''}
   <div class="tiles" style="margin-top:16px">${tile('Pretest', o.pre ? (pre ?? '…') : '–', o.pre ? fdt(o.pre.at) : 'belum dikerjakan')}${tile('Posttest', o.post ? (post ?? '…') : '–', o.post ? fdt(o.post.at) : o.pemaparanAt ? 'belum dikerjakan' : 'menunggu pemaparan')}${tile('Kenaikan nilai', pre != null && post != null ? (post - pre >= 0 ? '+' : '') + (post - pre) : '–', 'posttest − pretest')}${tile('Tugas selesai', `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length}`, `${o.tasks.filter(k => k.status === 'menunggu').length} menunggu acc`)}</div>
@@ -4545,7 +4548,7 @@ function vLnd360() {
   if (!isHCGA()) return noAccess();
   const rows = S.evals.slice().sort((a, b) => b.at - a.at);
   const due = S.trainings.filter(t => t.status === 'selesai' && daysBetween(t.tanggal, TODAY) >= 85).flatMap(t => t.peserta.map(u => ({ t, u }))).filter(({ t, u }) => !S.evals.some(e => e.userId === u && e.trainingId === t.id));
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Penilaian 360°</h1><p class="muted">Training behavior evaluation: penilaian penerapan hasil training ±3 bulan setelah training, oleh atasan langsung, rekan satu tim, dan rekan lintas divisi.</p></div><a class="btn primary" href="#/l360/baru">${ic('plus')} Buat penilaian</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Penilaian 360°</h1><p class="muted">Training behavior evaluation: penilaian penerapan hasil training ±3 bulan setelah training, oleh atasan langsung, rekan satu tim, dan rekan lintas divisi.</p></div><a class="btn primary" href="#/l360/baru">${ic('plus')} Buat penilaian</a></div>
   ${due.length ? card('Sudah waktunya dievaluasi', `<div class="list">${due.slice(0, 6).map(({ t, u }) => row({ href: `#/l360/baru?u=${u}&t=${t.id}`, title: `${esc(user(u).nama)} · ${esc(t.judul)}`, sub: `Training ${fd(t.tanggal)} · ${daysBetween(t.tanggal, TODAY)} hari lalu`, right: `<a class="btn sm" href="#/l360/baru?u=${u}&t=${t.id}">Buat penilaian</a>` })).join('')}</div>`, '', '≥ 3 bulan setelah training') : ''}
   ${fbar('l360', { status: false, dept: true, ph: 'Cari karyawan atau training…' })}
   ${card('Penilaian', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th>Training</th><th class="r">Terisi</th><th class="r">Rata-rata</th><th></th></tr></thead><tbody>${rows.map(e => { const n = e.penilai.filter(p => p.s).length, a = evalAvg(e); return `<tr class="click" data-href="#/l360/${e.id}"><td>${userCell(e.userId)}</td><td>${esc(e.trainingNama)}<span class="s">dibuat ${fds(new Date(e.at).toISOString().slice(0, 10))}</span></td><td class="r num">${n}/${e.penilai.length}</td><td class="r num">${a != null ? `<b>${f1(a)}</b> / 10` : '–'}</td><td class="r"><a class="link" href="#/l360/${e.id}">Laporan</a></td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada penilaian.'))}`;
@@ -4553,7 +4556,7 @@ function vLnd360() {
 function vL360New(q) {
   if (!isHCGA()) return noAccess();
   return `<a class="back" href="#/lnd-360">${ic('left')} Penilaian 360°</a>
-  <div class="page-head"><div><h1>Buat penilaian 360°</h1><p class="muted">Pilih karyawan dan penilai. Setelah dikirim, setiap penilai mendapat tugas untuk mengisi form.</p></div></div>
+  <div class="page-head"><div><h1>Buat Penilaian 360°</h1><p class="muted">Pilih karyawan dan penilai. Setelah dikirim, setiap penilai mendapat tugas untuk mengisi form.</p></div></div>
   <form class="card" style="max-width:820px" data-form="l360" data-live="l360" novalidate><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label>Karyawan yang dievaluasi</label><select name="userId">${opts([['', 'Pilih karyawan…'], ...S.users.filter(u => u.posisi !== 'Driver').map(u => [u.id, `${u.nama} · ${u.dept}`])], q.u || '')}</select></div>
@@ -4587,7 +4590,7 @@ function vN360(id) {
   if (!p) return noAccess();
   const u = user(e.userId);
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
-  <div class="page-head"><div><div class="eyebrow">Training behavior evaluation</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Menilai sejauh mana pembelajaran dari training diterapkan dan terlihat dalam perilaku serta pekerjaan sehari-hari. Berikan penilaian berdasarkan kondisi yang benar-benar terlihat dalam pekerjaan, bukan asumsi.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Evaluasi Perilaku Pascapelatihan</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Menilai sejauh mana pembelajaran dari training diterapkan dan terlihat dalam perilaku serta pekerjaan sehari-hari. Berikan penilaian berdasarkan kondisi yang benar-benar terlihat dalam pekerjaan, bukan asumsi.</p></div></div>
   <form class="card" data-form="n360" data-id="${e.id}" style="max-width:820px"><div class="card-b form">
     <dl class="d"><dt>Karyawan dievaluasi</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Training yang diikuti</dt><dd>${esc(e.trainingNama)}</dd><dt>Evaluator</dt><dd>${esc(m.nama)}</dd><dt>Hubungan</dt><dd>${p.hub}</dd></dl>
     <div class="scalehint"><span>1 = tidak terlihat sama sekali</span><span>10 = sangat terlihat & konsisten</span></div>
@@ -4606,7 +4609,7 @@ function vL360Report(id) {
   const low = ranked.slice(0, 2).map(x => x.i), high = ranked.slice(-2).map(x => x.i);
   const cell = v => v == null ? '<span class="faint">–</span>' : `<span class="hm" style="background:${HEAT[Math.min(5, Math.max(1, Math.round((v - 1) / 9 * 5)))]};color:${v >= 7.5 ? '#fff' : 'var(--ink)'}">${f1(v)}</span>`;
   return `<a class="back" href="#/${isHCGA() ? 'lnd-360' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Penilaian 360°' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Laporan penilaian 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.dept)} · training: ${esc(e.trainingNama)} · ${filled.length} dari ${e.penilai.length} penilai sudah mengisi</p></div><button class="btn" data-act="print">${ic('print')} Cetak</button></div>
+  <div class="page-head"><div><div class="eyebrow">Laporan Penilaian 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.dept)} · training: ${esc(e.trainingNama)} · ${filled.length} dari ${e.penilai.length} penilai sudah mengisi</p></div><button class="btn" data-act="print">${ic('print')} Cetak</button></div>
   <div class="tiles">${tile('Rata-rata keseluruhan', overall != null ? f1(overall) + ' / 10' : '–', 'semua penilai')}${FORM_360_HUB.map(hb => tile(hb, evalAvg(e, hb) != null ? f1(evalAvg(e, hb)) : '–', `${filled.filter(p => p.hub === hb).length} penilai`)).join('')}</div>
   ${card('Nilai per pernyataan', `<div class="tw"><table class="t r360"><thead><tr><th>Pernyataan</th>${FORM_360_HUB.map(hb => `<th class="r">${hb.replace('Rekan ', 'Rekan<br>')}</th>`).join('')}<th class="r">Rata-rata</th></tr></thead><tbody>${FORM_360_QS.map((q, i) => `<tr><td><span class="qn sm">${i + 1}</span><span class="ni">${esc(q)}</span>${low.includes(i) && ranked.length > 3 ? ' <span class="pill amber">Area pengembangan</span>' : high.includes(i) && ranked.length > 3 ? ' <span class="pill teal">Kekuatan</span>' : ''}</td>${FORM_360_HUB.map(hb => `<td class="r">${cell(qAvg(i, hb))}</td>`).join('')}<td class="r"><b class="num">${qAvg(i) != null ? f1(qAvg(i)) : '–'}</b></td></tr>`).join('')}</tbody></table></div>`, '', 'skala 1–10 · warna makin gelap = makin tinggi')}
   <div class="cols">
@@ -4621,7 +4624,7 @@ function vLndRiwayat(scope) {
   const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
   const tim = scope === 'tim';
   const extra = tim ? (() => { const pend = []; S.onb.filter(o => o.status === 'berjalan' && user(o.userId).atasan === me().id).forEach(o => pend.push(row({ href: `#/onb/${o.id}`, title: `Onboarding ${esc(user(o.userId).nama)}`, sub: `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length} tugas · ${o.tasks.filter(k => k.status === 'menunggu' && k.verif === 'atasan').length} menunggu acc Anda`, right: stepLine(onbSteps(o)) }))); return pend.length ? card('Onboarding tim (Anda mentor)', `<div class="list">${pend.join('')}</div>`) : ''; })() : '';
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>${tim ? 'Tim saya' : 'Riwayat training'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>${tim ? 'Tim Saya' : 'Riwayat Pelatihan'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
   ${extra}
   ${fbar('riw', { status: false, dept: !tim, ph: 'Cari karyawan…' })}
   <section class="card">${list.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="r">Training selesai</th><th class="hide-sm">Terakhir</th><th class="hide-sm">Onboarding</th><th class="r">360° rata-rata</th></tr></thead><tbody>${list.map(({ u, tr, onb, ev }) => { const a = ev.map(e => evalAvg(e)).filter(x => x != null); return `<tr class="click" data-href="#/lnd-karyawan/${u.id}"><td>${userCell(u.id)}</td><td class="r num">${tr.length}</td><td class="hide-sm">${tr[0] ? esc(tr[0].judul) + `<span class="s">${fds(tr[0].tanggal)}</span>` : '<span class="faint">–</span>'}</td><td class="hide-sm">${onb ? (onb.status === 'selesai' ? '<span class="pill gray">Selesai</span>' : '<span class="pill blue">Berjalan</span>') : '<span class="faint">–</span>'}</td><td class="r num">${a.length ? f1(avg(a)) : '–'}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada anggota tim.')}</section>`;
@@ -4632,8 +4635,8 @@ function vLndKaryawan(uid) {
   lndSyncAll();
   const tr = empTrainings(uid), onb = S.onb.find(o => o.userId === uid), ev = S.evals.filter(e => e.userId === uid);
   const run = S.trainings.filter(t => t.peserta.includes(uid) && ['disetujui', 'terlaksana'].includes(t.status));
-  return `<a class="back" href="#/${isHCGA() ? 'lnd-riwayat' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Riwayat training' : 'Tim saya'}</a>
-  <div class="page-head"><div><div class="eyebrow">Riwayat training</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · atasan ${u.atasan ? esc(user(u.atasan).nama) : '–'}</p></div></div>
+  return `<a class="back" href="#/${isHCGA() ? 'lnd-riwayat' : 'lnd-tim'}">${ic('left')} ${isHCGA() ? 'Riwayat Pelatihan' : 'Tim Saya'}</a>
+  <div class="page-head"><div><div class="eyebrow">Riwayat Pelatihan</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan)} · ${esc(u.dept)} · atasan ${u.atasan ? esc(user(u.atasan).nama) : '–'}</p></div></div>
   <div class="tiles">${tile('Training selesai', tr.length, `${tr.filter(t => t.penyelenggara === 'Internal').length} internal · ${tr.filter(t => t.penyelenggara === 'Eksternal').length} eksternal`)}${tile('Investasi training', rpc(tr.reduce((a, t) => a + t.harga, 0)), 'biaya per peserta, total')}${tile('Rata-rata reaction', (() => { const s = tr.map(t => t.prog[uid]?.reaction).filter(Boolean).map(r => avg(r.s)); return s.length ? f1(avg(s)) + ' / 10' : '–'; })(), 'kepuasan training')}${tile('Rata-rata 360°', (() => { const a = ev.map(e => evalAvg(e)).filter(x => x != null); return a.length ? f1(avg(a)) + ' / 10' : '–'; })(), `${ev.length} penilaian`)}</div>
   ${onb ? card('Onboarding', `<div class="card-b">${stepLine(onbSteps(onb))}<div class="muted" style="font-size:13px;margin-top:8px">Pretest ${onb.pre ? scoreOf(onb.pre, 'qs1') ?? '…' : '–'} · Posttest ${onb.post ? scoreOf(onb.post, 'qs1') ?? '…' : '–'} · bergabung ${fd(onb.join)}</div></div>`, `<a class="link" href="#/onb/${onb.id}">Detail</a>`) : ''}
   ${run.length ? card('Training sedang berjalan', `<div class="list">${run.map(t => `<div class="trrow" data-href="#/training/${t.id}" style="cursor:pointer"><div class="trh"><b>${esc(t.judul)}</b><span class="muted" style="font-size:12.5px">${fds(t.tanggal)}</span></div>${stepLine(trSteps(t, uid))}</div>`).join('')}</div>`) : ''}
@@ -4664,7 +4667,7 @@ function vPiagam(tid, uid) {
 function vLndSet(q) {
   if (!isHCGA()) return noAccess();
   const tab = q.tab || 'soal';
-  const tabs = `<div class="tabs">${[['soal', 'Bank soal & kunci jawaban'], ['tugas', 'Template tugas onboarding'], ['dok', 'Template dokumen'], ['budget', 'Budget training'], ['form', 'Form reaction & 360°']].map(([k, l]) => `<a href="#/lnd-set?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['soal', 'Bank Soal & Kunci Jawaban'], ['tugas', 'Templat Tugas Orientasi'], ['dok', 'Templat Dokumen'], ['budget', 'Anggaran Pelatihan'], ['form', 'Formulir Reaksi & 360°']].map(([k, l]) => `<a href="#/lnd-set?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>`;
   let body = '';
   if (tab === 'soal') {
     const set = qset(q.s || 'qs1') || S.qsets[0];
@@ -4678,7 +4681,7 @@ function vLndSet(q) {
   if (tab === 'dok') body = card('Template dokumen', `<div class="tw"><table class="t"><thead><tr><th>Dokumen</th><th>File aktif</th><th class="hide-sm">Diunggah</th><th></th></tr></thead><tbody>${S.ldTpl.map(x => `<tr><td><b>${x.nama}</b><span class="s">${x.id === 'commit' ? 'Diisi semua peserta sebelum training' : 'Diisi PIC setelah training'}</span></td><td><span class="file">${ic('file')}${esc(x.file)}</span></td><td class="hide-sm">${fdt(x.at)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="tpl-dl" data-id="${x.id}">${ic('dl')} Unduh</button><button class="btn sm primary" data-act="tpl-up" data-id="${x.id}">Unggah baru</button></div></td></tr>`).join('')}</tbody></table></div>`);
   if (tab === 'budget') body = `<form class="card" data-form="lbudget"><div class="card-h"><h2>Budget training ${TODAY.slice(0, 4)}</h2><span class="sub">alokasi per divisi</span></div><div class="tw"><table class="t"><thead><tr><th>Divisi</th><th class="r">Alokasi</th><th class="r">Terpakai</th><th class="r">Sisa</th></tr></thead><tbody>${Object.keys(S.lndBudget).map(dp => { const u = budgetUsed(dp); return `<tr><td>${esc(dp)}</td><td class="r"><input type="number" name="${esc(dp)}" value="${S.lndBudget[dp]}" step="1000000"></td><td class="r num">${rp(u)}</td><td class="r num">${rp(S.lndBudget[dp] - u)}</td></tr>`; }).join('')}</tbody></table></div><div class="card-b"><div class="form-foot"><button class="btn primary">Simpan budget</button></div></div></form>`;
   if (tab === 'form') body = `<div class="cols"><div>${card('Form reaction (evaluasi pelatihan)', `<div class="card-b"><p class="muted" style="margin:0 0 8px;font-size:12.5px">Skala 1–10 · diisi semua peserta setelah training</p><ol class="olist">${FORM_REACT_QS.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p style="margin:10px 0 4px;font-weight:600;font-size:13px">Pertanyaan terbuka</p><ul class="soon">${FORM_REACT_OPEN.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`)}</div><div>${card('Form 360° (training behavior evaluation)', `<div class="card-b"><p class="muted" style="margin:0 0 8px;font-size:12.5px">Skala 1–10 · diisi atasan langsung, rekan satu tim, rekan lintas divisi</p><ol class="olist">${FORM_360_QS.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`)}</div></div>`;
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Pengaturan LnD</h1><p class="muted">Bank soal, template tugas & dokumen, budget, dan isi form.</p></div></div>${tabs}${body}`;
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengaturan Pembelajaran</h1><p class="muted">Bank soal, template tugas & dokumen, budget, dan isi form.</p></div></div>${tabs}${body}`;
 }
 const otRow = k => `<tr><td><input class="l" name="judul" value="${esc(k.judul)}"></td><td><input name="hari" type="number" min="0" value="${k.hari}"></td><td><select name="verif" style="height:32px">${opts([['hc', 'HC'], ['atasan', 'Atasan (mentor)']], k.verif)}</select></td><td><button type="button" class="ibtn" data-act="ot-delrow">${ic('x')}</button></td></tr>`;
 
@@ -4697,7 +4700,7 @@ function vDashLndReal() {
   const budgetRows = `<div class="brows">${Object.keys(S.lndBudget).map(dp => { const u = budgetUsed(dp), a = S.lndBudget[dp], p = a ? u / a : 0; return `<div class="br" data-tip="${esc(dp)}: ${rp(u)} dari ${rp(a)} (${Math.round(p * 100)}%)" tabindex="0"><div class="bl"><span>${esc(dp)}</span><span class="num muted">${rpc(u)} / ${rpc(a)}</span></div><div class="meter2 ${p > 0.9 ? 'hi' : ''}"><span style="width:${Math.min(100, p * 100)}%"></span></div></div>`; }).join('')}</div>`;
   const perT = appr.filter(t => t.peserta.some(u => t.prog[u]?.reaction)).map(t => { const s = t.peserta.map(u => t.prog[u]?.reaction).filter(Boolean).map(r => avg(r.s)); return { label: t.judul.length > 22 ? t.judul.slice(0, 22) + '…' : t.judul, sub: `${s.length} responden`, value: avg(s), tip: `${t.judul}: ${f1(avg(s))} / 10 dari ${s.length} peserta` }; }).sort((a, b) => b.value - a.value);
   const eAvg = S.evals.map(e => ({ e, a: evalAvg(e) })).filter(x => x.a != null);
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Dashboard LnD</h1><p class="muted">Onboarding, training, kepuasan peserta, dan penerapan hasil training.</p></div><a class="btn" href="#/lnd-training">Progres training</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Dasbor Pembelajaran</h1><p class="muted">Onboarding, training, kepuasan peserta, dan penerapan hasil training.</p></div><a class="btn" href="#/lnd-training">Progres training</a></div>
   <div class="tiles">${tile('Training berjalan', running.length, `${running.reduce((a, t) => a + t.peserta.length, 0)} peserta`)}${tile('Budget training terpakai', alloc ? Math.round(used / alloc * 100) + '%' : '–', `${rpc(used)} dari ${rpc(alloc)}`, used / alloc > 0.85 ? 'up' : '')}${tile('Kepuasan training', reacts.length ? f1(avg(reacts)) + ' / 10' : '–', `rata-rata form reaction · ${reacts.length} respon`)}${tile('Kenaikan nilai onboarding', lift != null ? (lift >= 0 ? '+' : '') + Math.round(lift) + ' poin' : '–', 'rata-rata posttest − pretest')}</div>
   <div class="cols">
     <div>${card('Training per bulan', `<div class="card-b">${colChart(m6.map(m => { const n = appr.filter(t => t.tanggal.slice(0, 7) === m).length; return { label: BLN[+m.slice(5) - 1], value: n, tip: `${BULAN[+m.slice(5) - 1]}: ${n} training` }; }), v => v + ' training', v => String(v))}</div>`, '', '6 bulan terakhir · disetujui')}
@@ -5007,8 +5010,8 @@ function fpkTable(list) {
 function vFpkList(q) {
   const all = S.fpk.filter(f => canDiv(f.dept)).sort((a, b) => b.tglMinta.localeCompare(a.tglMinta));
   const f = q.f || 'aktif', g = { aktif: all.filter(x => FPK_OPEN.includes(x.status)), selesai: all.filter(x => !FPK_OPEN.includes(x.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Permintaan karyawan (FPK)</h1><p class="muted">Diajukan atasan → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
-  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-fpk?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Permintaan Karyawan (FPK)</h1><p class="muted">Diajukan atasan → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
+  <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-fpk?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('fpk', { dept: true, ph: 'Cari jabatan, nomor FPK, pengaju…' })}
   <section class="card">${fpkTable(g[f])}</section>`;
 }
@@ -5110,9 +5113,9 @@ function vCandList(q) {
   const base = fp ? vis.filter(c => c.fpkId === fp) : vis;
   const g = { proses: base.filter(c => !['bergabung', 'ditolak', 'mundur'].includes(c.stage)), bergabung: base.filter(c => c.stage === 'bergabung'), ditolak: base.filter(c => ['ditolak', 'mundur'].includes(c.stage)), semua: base };
   const fpks = S.fpk.filter(x => canDiv(x.dept) && S.cands.some(c => c.fpkId === x.id));
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Kandidat</h1><p class="muted">${isHCGA() ? 'Database kandidat semua lowongan.' : 'Kandidat untuk lowongan di divisi Anda.'}</p></div>${isHCGA() ? `<div class="btns"><button class="btn" data-act="cand-import">${ic('dl')} Import Excel</button><button class="btn primary" data-act="cand-add">${ic('plus')} Tambah kandidat</button></div>` : ''}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Kandidat</h1><p class="muted">${isHCGA() ? 'Database kandidat semua lowongan.' : 'Kandidat untuk lowongan di divisi Anda.'}</p></div>${isHCGA() ? `<div class="btns"><button class="btn" data-act="cand-import">${ic('dl')} Import Excel</button><button class="btn primary" data-act="cand-add">${ic('plus')} Tambah kandidat</button></div>` : ''}</div>
   <div class="rbar"><select style="width:auto" data-nav="kand" data-f="${f}">${opts([['', 'Semua lowongan'], ...fpks.map(x => [x.id, x.jabatan + ' · ' + x.dept])], fp)}</select></div>
-  <div class="tabs">${[['proses', 'Dalam proses'], ['bergabung', 'Bergabung'], ['ditolak', 'Ditolak & mundur'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-kandidat?f=${k}${fp ? '&fpk=' + fp : ''}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
+  <div class="tabs">${[['proses', 'Dalam Proses'], ['bergabung', 'Bergabung'], ['ditolak', 'Ditolak & Mundur'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-kandidat?f=${k}${fp ? '&fpk=' + fp : ''}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('kand', { dept: true, ph: 'Cari nama kandidat, posisi, sumber…' })}
   ${isHCGA() ? `<div class="selbar" id="selbar" hidden><span><b id="selN">0</b> kandidat dipilih</span><button class="btn sm ghost danger" data-act="cand-del">Hapus terpilih</button><button class="btn sm primary" data-act="cand-bulk">${ic('chat')} Undang terpilih via WA & Email</button></div>` : ''}
   <section class="card">${candTable(g[f], isHCGA())}</section>`;
@@ -5309,7 +5312,7 @@ const usiaDari = t => { if (!t) return ''; const a = new Date(t), b = new Date(T
 const fmLink = c => fakeLink(`b/${c.id}`);
 /* d: { nama, email, hp, jabatan, sudah } · key: id kandidat (demo) atau token (cloud) */
 function vFormulirPage(d, key) {
-  const head = `<div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Formulir interview</h1><p class="muted" style="margin:4px 0 18px">${esc(d.jabatan || '')} · Momiasi Indonesia</p>`;
+  const head = `<div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Formulir Wawancara</h1><p class="muted" style="margin:4px 0 18px">${esc(d.jabatan || '')} · Momiasi Indonesia</p>`;
   if (d.sudah) return `<div class="cand"><div class="cand-in wide">${head}<div class="alert info">Terima kasih, ${esc(d.nama)}. Formulir dan hasil psikotest Anda sudah kami terima. Tim Talent Acquisition akan menghubungi Anda untuk jadwal berikutnya.</div></div></div>`;
   const inp = (n, l, o = {}) => `<div class="f${o.full ? ' full' : ''}"><label>${l}${o.req === false ? ' <span class="faint">(opsional)</span>' : ''}</label><input type="${o.type || 'text'}" name="${n}" value="${esc(o.v || '')}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.im ? ` inputmode="${o.im}"` : ''}></div>`;
   const pil = (n, l, arr) => `<div class="f"><label>${l}</label><select name="${n}">${opts([['', 'Pilih…'], ...arr.map(x => [x, x])])}</select></div>`;
@@ -5422,7 +5425,7 @@ function vHrScore(cid) {
   const c = CD(cid), f = c && FP(c.fpkId), i = c && lastInv(c, 'hr');
   if (!c) return notFound();
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
-  <div class="page-head"><div><div class="eyebrow">Form penilaian</div><h1>Interview HR</h1><p class="muted">${esc(c.nama)} · ${esc(f.jabatan)}${i ? ' · ' + fd(i.tgl) : ''}</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Formulir Penilaian</div><h1>Wawancara HR</h1><p class="muted">${esc(c.nama)} · ${esc(f.jabatan)}${i ? ' · ' + fd(i.tgl) : ''}</p></div></div>
   <form class="card" data-form="hrscore" data-id="${c.id}" style="max-width:860px"><div class="card-b form">
     <div class="f"><label>Notulensi interview</label><textarea name="notulensi" rows="8" placeholder="Catat jawaban dan poin penting kandidat selama interview…"></textarea></div>
     <div class="dokh">Aspek penilaian</div>${SCALE_HINT}
@@ -5438,7 +5441,7 @@ function vUif(cid) {
   if (!(isHCGA() || (i && i.iv.includes(m.id)))) return noAccess();
   if (c.uif) return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a><div class="alert info">Feedback untuk ${esc(c.nama)} sudah diisi.</div>`;
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
-  <div class="page-head"><div><div class="eyebrow">User Interview Feedback · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Hasil penilaian user terhadap kandidat, dipakai sebagai bahan keputusan rekrutmen oleh User & HCGA.</p></div></div>
+  <div class="page-head"><div><div class="eyebrow">Umpan Balik Wawancara User · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Hasil penilaian user terhadap kandidat, dipakai sebagai bahan keputusan rekrutmen oleh User & HCGA.</p></div></div>
   ${dokCard(c, false)}
   <div class="cols-main"><form class="card" data-form="uif" data-id="${c.id}"><div class="card-b form">
     <dl class="d"><dt>Kandidat yang dinilai</dt><dd>${esc(c.nama)}</dd><dt>Nama user yang menilai</dt><dd>${esc(m.nama)}</dd><dt>Posisi</dt><dd>${esc(f.jabatan)}</dd><dt>Tanggal interview user</dt><dd>${i ? fd(i.tgl) : '–'}</dd></dl>
@@ -5458,7 +5461,7 @@ function vTaJadwal() {
   const byDay = {}; up.forEach(x => (byDay[x.i.tgl] = byDay[x.i.tgl] || []).push(x));
   const fb = x => x.i.jenis === 'hr' ? (x.c.hr ? '<span class="pill teal">Penilaian HR terisi</span>' : '<span class="pill amber">Penilaian HR belum</span>') : (x.c.uif ? '<span class="pill teal">Feedback user terisi</span>' : '<span class="pill amber">Feedback user belum</span>');
   const rowH = (x, showFb) => row({ href: `#/kandidat/${x.c.id}`, tag: x.i.jenis === 'hr' ? 'HR' : 'User', title: `${jam(x.i.jam)} · ${esc(x.c.nama)}`, sub: `${esc(FP(x.c.fpkId).jabatan)} · ${x.i.meet ? 'Google Meet' : x.i.mode} · ${x.i.iv.map(v => esc(user(v).nama)).join(', ')}`, right: showFb ? fb(x) : invPill(x.i.status) });
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Jadwal interview</h1><p class="muted">Interview HR & user beserta konfirmasi kandidat. Interview online otomatis dapat link Google Meet dan masuk Google Calendar interviewer.</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Jadwal Wawancara</h1><p class="muted">Interview HR & user beserta konfirmasi kandidat. Interview online otomatis dapat link Google Meet dan masuk Google Calendar interviewer.</p></div></div>
   ${fbar('jadwal', { ph: 'Cari kandidat, posisi, interviewer…' })}
   ${Object.keys(byDay).length ? Object.keys(byDay).map(dd => card(relDay(dd) + (dd === TODAY || dd === addDays(TODAY, 1) ? ' · ' + fds(dd) : ''), `<div class="list">${byDay[dd].map(x => rowH(x)).join('')}</div>`)).join('') : card('Mendatang', empty('Belum ada jadwal interview.'))}
   ${card('7 hari terakhir', past.length ? `<div class="list">${past.map(x => rowH(x, true)).join('')}</div>` : empty('Tidak ada.'), '', 'status penilaian interviewer')}`;
@@ -5474,8 +5477,8 @@ function vTaKontrak(q) {
   if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${soon.map(u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] }))}</td><td class="r" style="width:${isSuper() ? 210 : 110}px;white-space:nowrap">${isSuper() ? `<button class="btn sm ghost" data-act="rv-close" data-u="${u.id}">Tutup tanpa PR</button> ` : ''}<a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Akan berakhir', empty('Tidak ada probation atau kontrak yang berakhir dalam 30 hari.'));
   if (tab === 'data') body = fbar('kontrak', { status: false, dept: true, ph: 'Cari karyawan…' }) + `<section class="card"><div class="tw"><table class="t"><thead><tr><th>Karyawan</th><th class="hide-sm">Company</th><th>Status</th><th class="hide-sm">Mulai</th><th>Berakhir</th><th></th></tr></thead><tbody>${S.users.filter(u => u.akun !== 'nonaktif').map(u => { const e = contractEnd(u); return `<tr><td>${userCell(u.id)}</td><td class="hide-sm">${esc(u.company || 'Momiasi Indonesia')}</td><td>${KT(u).statusKontrak || '–'}</td><td class="hide-sm num">${fdy(KT(u).kontrakMulai || KT(u).join)}</td><td class="num">${e ? fds(e) + ` <span class="s">${daysBetween(TODAY, e)} hari lagi</span>` : '<span class="faint">–</span>'}</td><td class="r"><button class="btn sm" data-act="kontrak-edit" data-id="${u.id}">Ubah</button></td></tr>`; }).join('')}</tbody></table></div></section>`;
   if (tab === 'selesai') { const done = S.reviews.filter(r => r.status === 'selesai'); body = card('Review selesai', done.length ? `<div class="list">${done.map(r => row({ href: r.tanpaPR ? `#/review/${r.userId}` : `#/pr/${r.id}`, title: `${esc(user(r.userId).nama)} · ${r.jenis === 'probation' ? 'Probation' : 'PKWT'}`, sub: `Berakhir ${fd(r.akhir)} · ${r.keputusan ? esc(r.keputusan.hasil) : ''}`, right: r.tanpaPR ? '<span class="pill gray">Tanpa PR</span>' : '<span class="btn sm">Performance review</span>' })).join('')}</div>` : empty('Belum ada.')); }
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Probation & kontrak</h1><p class="muted">Pengingat H-30 · form evaluasi · agenda final via Google Calendar · hasil final · keputusan perusahaan · report performance review.</p></div></div>
-  <div class="tabs">${[['aksi', `Akan berakhir (${soon.length})`], ['data', 'Data kontrak'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/ta-kontrak?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>${body}`;
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Masa Percobaan & Kontrak</h1><p class="muted">Pengingat H-30 · form evaluasi · agenda final via Google Calendar · hasil final · keputusan perusahaan · report performance review.</p></div></div>
+  <div class="tabs">${[['aksi', `Akan Berakhir (${soon.length})`], ['data', 'Data Kontrak'], ['selesai', 'Selesai']].map(([k, l]) => `<a href="#/ta-kontrak?tab=${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>${body}`;
 }
 function vReview(uidv) {
   const u = user(uidv);
@@ -5589,7 +5592,7 @@ function vPR(id) {
 function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Pengaturan TA</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengaturan Talenta</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
   <form data-form="tatpl">${Object.entries(taTpls()).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
@@ -5620,7 +5623,7 @@ function vDashTAReal() {
   const m6 = [5, 4, 3, 2, 1, 0].map(monthKey), hires = m6.map(m => S.cands.filter(c => c.stage === 'bergabung' && c.offer && c.offer.mulai.slice(0, 7) === m).length);
   const iv = S.cands.flatMap(c => c.invites.map(i => ({ c, i }))).filter(x => x.i.status !== 'diganti' && x.i.tgl >= TODAY).sort((a, b) => (a.i.tgl + a.i.jam).localeCompare(b.i.tgl + b.i.jam)).slice(0, 5);
   const ending = S.users.filter(u => { const e = !sudahKeluar(u) && contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; });
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Dashboard TA</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Dasbor Akuisisi Talenta</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
   <div class="tiles">${tile('Posisi terbuka', open.reduce((a, f) => a + f.jumlah, 0), `${open.length} FPK · ${S.fpk.filter(f => ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'].includes(f.status)).length} menunggu approval`)}${tile('Kandidat dalam proses', proses.length, 'Interview HR sampai offering')}${tile('Rata-rata time to hire', tth.length ? Math.round(avg(tth)) + ' hari' : '–', 'FPK disetujui sampai offering diterima')}${tile('Offering diterima', offers.length ? Math.round(acc.length / offers.length * 100) + '%' : '–', `${acc.length} dari ${offers.length} offering`)}</div>
   <div class="cols">
     <div>${card('Pipeline kandidat', `<div class="card-b">${fun}</div>`, '', 'semua lowongan')}${card('Sumber kandidat', `<div class="card-b">${hbar(src, v => v + ' orang')}</div>`)}</div>
@@ -5985,7 +5988,7 @@ function vA360(q) {
   if (!isHCGA()) return noAccess();
   const rows = S.a360.slice().sort((a, b) => b.at - a.at);
   const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && !sudahKeluar(x.u)).sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
-  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Assessment 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Asesmen 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
   ${perlu.length ? card('Perlu dikirim', `<div class="list">${perlu.slice(0, 8).map(({ r, u }) => row({ href: `#/asm360/baru?u=${u.id}`, title: esc(u.nama), sub: `${r.jenis === 'probation' ? 'Probation' : 'PKWT'} berakhir ${fd(r.akhir)} · ${esc(u.dept)}`, right: `<a class="btn sm" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` })).join('')}</div>`, '', 'review probation & kontrak yang sedang berjalan') : ''}
   ${card('Assessment', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(s => { const h = a360Hasil(s);
     return `<tr class="click" data-href="#/asm360/${s.id}"><td>${userCell(s.userId)}</td><td class="r num">${h.n}/${h.tot}</td><td class="hide-sm">${fd(s.batas)}</td><td class="r num">${h.avg != null ? `<b>${f1(h.avg)}</b> / 10` : '–'}</td><td>${a360Pill(s, h)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada assessment 360°.'))}`;
@@ -6049,7 +6052,7 @@ function vA360New(q) {
       <div data-rows="${k}">${(list.length ? list : k === 'superior' ? [] : ['']).map(id => a360Row(k, id, u?.id)).join('')}</div>
       <div><button type="button" class="btn sm" data-act="a3-add" data-k="${k}">${ic('plus')} Tambah ${K.l.toLowerCase()}</button></div></fieldset>`; };
   return `<a class="back" href="#/asm360">${ic('left')} Assessment 360°</a>
-  <div class="page-head"><div><h1>Kirim assessment 360°</h1><p class="muted">Setiap penilai mendapat tugas di HCS. Jawaban anonim: laporan hanya menampilkan rata-rata dan komentar tanpa nama.</p></div></div>
+  <div class="page-head"><div><h1>Kirim Asesmen 360°</h1><p class="muted">Setiap penilai mendapat tugas di HCS. Jawaban anonim: laporan hanya menampilkan rata-rata dan komentar tanpa nama.</p></div></div>
   <form class="card" style="max-width:820px" data-form="a360" data-live="a360" novalidate><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label>Karyawan yang dinilai</label>${upick('userId', u?.id, '')}</div>
@@ -6073,7 +6076,7 @@ function vA360Report(id) {
     return card(`${K.l} · ${K.dari}`, P.n ? `<div class="tw"><table class="t r360"><thead><tr><th>Aspek / pernyataan</th><th class="r">Rata-rata</th></tr></thead><tbody>${P.asp.map(a => `<tr class="a3g"><td>${esc(a.n)}</td><td class="r">${a360Cell(a.v)}</td></tr>${K.qs.slice(a.from, a.to).map((q, x) => `<tr><td><span class="qn sm">${a.from + x + 1}</span><span class="ni">${esc(q)}</span></td><td class="r"><span class="muted">${P.q[a.from + x] != null ? f1(P.q[a.from + x]) : '–'}</span></td></tr>`).join('')}`).join('')}</tbody></table></div>` : empty('Belum ada penilai yang mengisi.'), '', `${P.n}/${P.tot} penilai · skala 1–10`); };
   const kom = (t, a) => card(t, a.length ? `<div class="card-b"><ul class="a3kom">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : empty('Belum ada.'), '', 'tanpa nama · urut abjad');
   return `<a class="back" href="#/asm360">${ic('left')} Assessment 360°</a>
-  <div class="page-head"><div><div class="eyebrow">Laporan assessment 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan || '')} · ${esc(u.dept)} · dikirim ${fds(new Date(s.at).toISOString().slice(0, 10))} · batas ${fd(s.batas)} ${a360Pill(s, h)}</p></div>
+  <div class="page-head"><div><div class="eyebrow">Laporan Asesmen 360°</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan || '')} · ${esc(u.dept)} · dikirim ${fds(new Date(s.at).toISOString().slice(0, 10))} · batas ${fd(s.batas)} ${a360Pill(s, h)}</p></div>
     <div class="btns">${reviewFor(u) ? `<a class="btn" href="#/review/${u.id}">Review kontrak</a>` : ''}<button class="btn" data-act="a3-batas" data-id="${s.id}">Ubah batas</button>${belum.length ? (Object.keys(s.kirim || {}).length ? `<button class="btn primary" data-act="a3-ingat" data-id="${s.id}">${ic('chat')} Ingatkan ${belum.length} penilai</button>` : `<button class="btn primary" data-act="a3-kirim" data-id="${s.id}">${ic('chat')} Kirim via WA / email</button>`) : ''}</div></div>
   ${a360Ringkas(s, h)}
   <div class="cols"><div>${kom('Kekuatan', h.kuat)}</div><div>${kom('Masukan evaluasi', h.masukan)}</div></div>
@@ -6246,9 +6249,9 @@ function vKaryawan(q) {
   const fu = KR_URUT[q.urut] || byNama, L = (tab === 'aktif' ? act : out).slice().sort((a, b) => q.arah === 'turun' ? fu(b, a) : fu(a, b));
   const noEnd = act.filter(k => krKurang(k)).length, near = act.filter(k => { const e = contractEnd(k); return e && daysBetween(TODAY, e) <= 30; }).length;
   const tb = L.map(k => { const x = kd(k), e = contractEnd(k), u = krUser(k); return `<tr class="click" data-href="#/karyawan/${k.id}"><td><b>${esc(x.nama)}</b><span class="s">${esc(x.jabatan || '–')}</span></td><td>${esc(x.level)}</td><td>${esc(x.dept || '–')}<span class="s">${esc(x.company)}</span></td><td class="hide-sm">${x.atasan ? esc(user(x.atasan).nama) : '<span class="faint">–</span>'}</td><td class="hide-sm">${x.hp ? `<span class="num">${esc(x.hp)}</span>` : '<span class="faint">No. HP kosong</span>'}<span class="s">${esc(x.email || 'Email kosong')}</span></td><td>${stPeg(k)}<span class="s">${u ? '' : 'belum punya akun'}</span></td><td class="num hide-sm">${fdy(k.kontrakMulai || k.join)}</td><td class="num">${e ? fdy(e) + sisaTag(e) : krKurang(k) ? '<span style="color:var(--amber)">Belum diisi</span>' : '<span class="faint">–</span>'}</td></tr>`; }).join('');
-  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Data karyawan</h1><p class="muted">Data kerja dan masa kontrak. Hanya tim HC yang bisa membuka halaman ini.</p></div><div class="btns"><button class="btn" data-act="kr-export">${ic('dl')} Export</button><button class="btn" data-act="kr-import">Import Excel</button><button class="btn primary" data-act="kr-edit">${ic('plus')} Tambah karyawan</button></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Data Karyawan</h1><p class="muted">Data kerja dan masa kontrak. Hanya tim HC yang bisa membuka halaman ini.</p></div><div class="btns"><button class="btn" data-act="kr-export">${ic('dl')} Export</button><button class="btn" data-act="kr-import">Import Excel</button><button class="btn primary" data-act="kr-edit">${ic('plus')} Tambah karyawan</button></div></div>
   <div class="tiles">${tile('Karyawan aktif', act.length, `${act.filter(k => k.userId).length} punya akun · ${act.filter(k => !k.userId).length} belum`)}${tile('Kontrak berakhir ≤ 30 hari', near, '<a class="link" href="#/ta-reminder">Buka Reminder kontrak</a>')}${tile('Data kontrak belum lengkap', noEnd, 'status atau tanggal akhir kosong')}</div>
-  <div class="tabs"><a href="#/karyawan" class="${tab === 'aktif' ? 'on' : ''}">Aktif <span class="c">${act.length}</span></a><a href="#/karyawan?tab=keluar" class="${tab === 'keluar' ? 'on' : ''}">Sudah keluar <span class="c">${out.length}</span></a></div>
+  <div class="tabs"><a href="#/karyawan" class="${tab === 'aktif' ? 'on' : ''}">Aktif <span class="c">${act.length}</span></a><a href="#/karyawan?tab=keluar" class="${tab === 'keluar' ? 'on' : ''}">Sudah Keluar <span class="c">${out.length}</span></a></div>
   ${L.length ? fbar('kr' + tab, { dept: true, ph: 'Cari nama, jabatan, email…' }) + `<section class="card"><div class="tw"><table class="t krt"><thead><tr>${krTh(q, 'nama', 'Karyawan')}${krTh(q, 'level', 'Level')}${krTh(q, 'dept', 'Divisi')}<th class="hide-sm">Atasan</th><th class="hide-sm">Kontak</th><th>Status</th><th class="hide-sm">Awal kontrak</th><th>Akhir kontrak</th></tr></thead><tbody>${tb}</tbody></table></div><div class="pager" id="pager" hidden></div></section>` : card('Data karyawan', empty(tab === 'aktif' ? 'Belum ada data.' : 'Belum ada karyawan yang keluar.'))}`;
 }
 const krKurang = k => !k.statusKontrak || (['PKWT', 'Magang'].includes(k.statusKontrak) && !k.kontrakAkhir) || (k.statusKontrak === 'Probation' && !k.probAkhir);
@@ -6399,9 +6402,9 @@ function vTaReminder(q) {
       return `<tr class="click" data-href="#/karyawan/${k.id}"><td><b>${esc(x.nama)}</b><span class="s">${esc(x.jabatan)} · ${esc(x.dept)} · ${k.statusKontrak}</span></td><td>${x.atasan ? esc(user(x.atasan).nama) : '<span style="color:var(--amber)">Belum ada atasan</span>'}</td><td class="num">${fdy(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : n <= 30 ? 'amber' : 'muted'})">${sisaL(n)}</span></td><td class="hide-sm">${st(k, 'atasan')}</td><td class="hide-sm">${st(k, 'karyawan')}</td><td><span class="pill ${done ? 'teal' : n <= 30 ? 'red' : 'gray'}">${done ? 'Sudah diingatkan' : 'Belum diingatkan'}</span></td><td class="r"><button class="btn sm ${done ? '' : 'primary'}" data-act="kr-remind" data-id="${k.id}">${done ? 'Kirim lagi' : 'Kirim reminder'}</button></td></tr>`; }).join('')}</tbody></table></div></section>` : card('Reminder kontrak', empty(`Tidak ada kontrak yang berakhir dalam ${tab} hari.`));
   }
   const kosong = S.karyawan.filter(k => krAktif(k) && krKurang(k)).length;
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Reminder kontrak</h1><p class="muted">Ingatkan user (atasan) tentang kontrak, probation, dan magang yang akan habis, lewat WhatsApp atau email.</p></div><a class="btn" href="#/ta-set">Ubah template pesan</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengingat Kontrak</h1><p class="muted">Ingatkan user (atasan) tentang kontrak, probation, dan magang yang akan habis, lewat WhatsApp atau email.</p></div><a class="btn" href="#/ta-set">Ubah template pesan</a></div>
   ${kosong ? `<div class="note-line">${kosong} karyawan belum punya status atau tanggal akhir kontrak, jadi tidak muncul di sini. <a class="link" href="#/karyawan">Lengkapi datanya</a></div>` : ''}
-  <div class="tabs">${[['30', '≤ 30 hari', remSoon(30).length], ['60', '≤ 60 hari', remSoon(60).length], ['90', '≤ 90 hari', remSoon(90).length]].map(([t, l, n]) => `<a href="#/ta-reminder?tab=${t}" class="${tab === t ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}<a href="#/ta-reminder?tab=riwayat" class="${tab === 'riwayat' ? 'on' : ''}">Riwayat</a></div>
+  <div class="tabs">${[['30', '≤ 30 Hari', remSoon(30).length], ['60', '≤ 60 Hari', remSoon(60).length], ['90', '≤ 90 Hari', remSoon(90).length]].map(([t, l, n]) => `<a href="#/ta-reminder?tab=${t}" class="${tab === t ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}<a href="#/ta-reminder?tab=riwayat" class="${tab === 'riwayat' ? 'on' : ''}">Riwayat</a></div>
   ${todo && tab === '30' ? `<p class="muted" style="margin:0 0 12px"><b style="color:var(--red)">${todo}</b> user belum diingatkan. Reminder tercatat saat tombol WhatsApp atau Email ditekan.</p>` : ''}${body}`;
 }
 function remindModal(k) {
@@ -6500,7 +6503,7 @@ function vDashTA() {
   const funnel = `<div class="funnel">${D.funnel.map(([l, v], i) => `<div class="fn" data-tip="${l}: ${v} orang${i ? ` · ${Math.round(v / D.funnel[i - 1][1] * 100)}% dari tahap sebelumnya` : ''}" tabindex="0"><span class="fl">${l}</span><span class="ft"><span style="width:${Math.max(2, v / top * 75)}%;background:${ORD[Math.min(4, Math.floor(i * 5 / D.funnel.length))]}"></span><b class="num">${v}</b>${i ? `<small>${Math.round(v / D.funnel[i - 1][1] * 100)}%</small>` : ''}</span></div>`).join('')}</div>`;
   const prioPill = p => `<span class="pill ${p === 'Tinggi' ? 'red' : p === 'Sedang' ? 'amber' : 'gray'}">${p}</span>`;
   const openT = `<div class="tw"><table class="t"><thead><tr><th>Posisi</th><th class="hide-sm">Dibuka</th><th class="r">Kandidat</th><th>Tahap terjauh</th><th class="hide-sm">Target join</th><th>Prioritas</th></tr></thead><tbody>${D.open.map(o => { const late = o.target < TODAY; return `<tr><td><b>${o.pos}</b><span class="s">${o.dept}</span></td><td class="hide-sm num">${daysBetween(o.sejak, TODAY)} hari lalu</td><td class="r num">${o.kand}</td><td>${o.tahap}</td><td class="hide-sm num" ${late ? 'style="color:var(--red)"' : ''}>${fds(o.target)}${late ? '<span class="s" style="color:var(--red)">lewat target</span>' : ''}</td><td>${prioPill(o.prio)}</td></tr>`; }).join('')}</tbody></table></div>`;
-  return `<div class="page-head"><div><div class="eyebrow">Talent Acquisition</div><h1>Dashboard TA</h1><p class="muted">Kebutuhan karyawan, pipeline kandidat, dan kecepatan rekrutmen.</p></div><span class="pill gray">Rancangan</span></div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Dasbor Akuisisi Talenta</h1><p class="muted">Kebutuhan karyawan, pipeline kandidat, dan kecepatan rekrutmen.</p></div><span class="pill gray">Rancangan</span></div>
   ${draftNote('Talent Acquisition')}
   <div class="tiles">${tile('Posisi terbuka', D.open.length, `${D.open.filter(o => o.prio === 'Tinggi').length} prioritas tinggi`)}${tile('Kandidat dalam proses', D.funnel.slice(1, 5).reduce((a, x) => a + x[1], 0), 'screening sampai offering')}${tile('Rata-rata time to hire', D.tth + ' hari', 'dari lowongan dibuka sampai offering diterima')}${tile('Offering diterima', D.offerAcc + '%', '6 bulan terakhir')}</div>
   <div class="cols">
@@ -6517,7 +6520,7 @@ function vDashLnd() {
   const pct = Math.round(D.used / D.budget * 100);
   const budgetRows = `<div class="brows">${D.dept.map(([d, , used, alloc]) => { const p = used / alloc; return `<div class="br" data-tip="${d}: ${rp(used)} dari ${rp(alloc)} (${Math.round(p * 100)}%)" tabindex="0"><div class="bl"><span>${d}</span><span class="num muted">${rpc(used)} / ${rpc(alloc)}</span></div><div class="meter2 ${p > 0.9 ? 'hi' : ''}"><span style="width:${Math.min(100, p * 100)}%"></span></div></div>`; }).join('')}</div>`;
   const up = `<div class="tw"><table class="t"><thead><tr><th>Training</th><th class="hide-sm">Tipe</th><th>Tanggal</th><th class="r">Peserta</th><th>Status</th></tr></thead><tbody>${D.upcoming.map(x => `<tr><td><b>${x.judul}</b></td><td class="hide-sm">${x.tipe}</td><td class="num">${fds(x.tgl)}</td><td class="r num">${x.peserta}/${x.kuota}</td><td><span class="pill ${x.status === 'Penuh' ? 'gray' : x.status.startsWith('Menunggu') ? 'amber' : 'teal'}">${x.status}</span></td></tr>`).join('')}</tbody></table></div>`;
-  return `<div class="page-head"><div><div class="eyebrow">Learning & Development</div><h1>Dashboard LnD</h1><p class="muted">Jam training, pemakaian budget, partisipasi, dan kualitas training.</p></div><span class="pill gray">Rancangan</span></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Dasbor Pembelajaran</h1><p class="muted">Jam training, pemakaian budget, partisipasi, dan kualitas training.</p></div><span class="pill gray">Rancangan</span></div>
   ${draftNote('Learning & Development')}
   <div class="tiles">${tile('Jam training per karyawan', D.jamPerOrang.toLocaleString('id-ID') + ' jam', 'tahun berjalan')}${tile('Budget training terpakai', pct + '%', `${rpc(D.used)} dari ${rpc(D.budget)}`, pct > 85 ? 'up' : '')}${tile('Training mendatang', D.upcoming.length, '30 hari ke depan')}${tile('Rata-rata nilai evaluasi', D.score.toLocaleString('id-ID') + ' / 5', 'dari feedback peserta')}</div>
   <div class="cols">
@@ -6619,6 +6622,7 @@ function parse() {
   const [path, qs] = h.split('?');
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
+const BNAV_PENDEK = { dinas: 'Dinas', mobil: 'Mobil', ruang: 'Rapat', konsumsi: 'Konsumsi', aset: 'Aset', 'lnd-tugas': 'Tugas', jadwal: 'Jadwal', training: 'Pelatihan', pm: 'Kanban' };
 function navHtml(cur, counts, laci) {
   let last = undefined, h = '', grupDone = {};
   navOf().forEach(([k, l, i, g]) => {
@@ -6644,7 +6648,7 @@ function renderShell(cur, title) {
   let b = '';
   if (items.length > 1) {
     const vis = items.length > 4 && navOf().length > 5 ? items.slice(0, 4) : items;
-    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l.split(' ')[0] === 'Booking' ? l.split(' ')[1][0].toUpperCase() + l.split(' ')[1].slice(1) : l.split(' ')[0] === 'Perjalanan' ? 'Dinas' : l.split(' ')[0] === 'Ruang' ? 'Ruang' : l.split(' ')[0] === 'Pembelian' ? 'Aset' : l === 'Pengajuan konsumsi' ? 'Konsumsi' : l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
+    b = vis.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${BNAV_PENDEK[k] || l.split(' ')[0]}</span>${k === 'persetujuan' && cnt ? `<span class="cnt">${cnt}</span>` : ''}</a>`).join('');
     if (items.length > 5 || navOf().length > items.length) b += `<button data-act="more" class="${['karyawan', 'asm360'].includes(cur) || items.slice(4).some(x => x[0] === cur) || SOON.includes(cur) ? 'on' : ''}">${ic('more')}<span>Lainnya</span></button>`;
   }
   $('#bnav').innerHTML = b;
@@ -6656,7 +6660,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
 }
 
-const TITLES = { karyawan: 'Data karyawan', 'ta-reminder': 'Reminder kontrak', beranda: 'Beranda', dinas: 'Perjalanan dinas', mobil: 'Booking mobil', ruang: 'Ruang meeting', persetujuan: 'Persetujuan', jadwal: 'Jadwal saya', armada: 'Armada & driver', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian aset', konsumsi: 'Pengajuan konsumsi', 'ta-fpk': 'Permintaan karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal interview', 'ta-kontrak': 'Probation & kontrak', review: 'Probation & kontrak', 'ta-set': 'Pengaturan TA', hrscore: 'Interview HR', uif: 'User Interview Feedback', pfb: 'Probation feedback', ecr: 'Contract review', self: 'Self-reflection', perf: 'Performance review', 'lnd-tugas': 'Tugas saya', training: 'Pengajuan training', 'lnd-tim': 'Tim saya', 'lnd-onb': 'Onboarding', onb: 'Onboarding', 'lnd-training': 'Progres training', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Assessment 360°', isi360: 'Assessment 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat training', 'lnd-karyawan': 'Riwayat training', 'lnd-set': 'Pengaturan LnD', tes: 'Tes', reaction: 'Form reaction', 'dash-ga': 'Dashboard', 'dash-ta': 'Dashboard', 'dash-lnd': 'Dashboard', ta: 'Talent Acquisition', lnd: 'Learning & Development', pm: 'Kanban board' };
+const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian Aset', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -7683,7 +7687,7 @@ let PUBF = null;
 vFormulir = a => S.loggedIn && CD(a) ? vFormulir0(a) : pubForm(a);
 function pubForm(tok) {
   if (PUBF && PUBF.tok === tok && PUBF.d) return vFormulirPage(PUBF.d, tok);
-  if (PUBF && PUBF.tok === tok && PUBF.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Link tidak berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
+  if (PUBF && PUBF.tok === tok && PUBF.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Tautan Tidak Berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
   PUBF = { tok };
   sb.rpc('form_public', { tok }).then(({ data, error }) => { PUBF = { tok, d: data, err: error || !data }; render(); });
   return '<div class="cand"><div class="cand-in"><p class="muted">Memuat…</p></div></div>';
@@ -7721,7 +7725,7 @@ function pubView(kind, tok) {
       cands: [{ id: 'c', fpkId: 'f', nama: d.nama, email: d.email, invites: d.invite ? [{ ...d.invite, id: 'i', iv: iv.map(x => x.id) }] : [], offer: d.offer, log: [] }] };
     try { return (kind === 'offer' ? vOffer0('c') : vKonfirmasi0('c', 'i')).replace(/<div class="demo-note">[\s\S]*?<\/div>/, ''); } finally { S = keep; }
   }
-  if (PUB && PUB.tok === tok && PUB.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Link tidak berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
+  if (PUB && PUB.tok === tok && PUB.err) return `<div class="cand"><div class="cand-in"><div class="lw" style="width:130px">${LOGO()}</div><h1 style="margin-top:18px">Tautan Tidak Berlaku</h1><p class="muted">Link ini tidak ditemukan atau sudah tidak aktif. Hubungi tim Talent Acquisition Momiasi.</p></div></div>`;
   PUB = { tok };
   sb.rpc('cand_public', { tok }).then(({ data, error }) => { PUB = { tok, d: data, err: error || !data }; render(); });
   return '<div class="cand"><div class="cand-in"><p class="muted">Memuat…</p></div></div>';
@@ -7759,10 +7763,10 @@ function prodLogin(html) { return html.replace(/<div class="demo-box">[\s\S]*?<\
 const vLogin0 = vLogin; vLogin = q => prodLogin(vLogin0(q));
 vAktivasi = () => {
   const u = S.users.find(x => x.id === SESSION?.user.id);
-  if (!u) return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div><h1 style="margin-top:22px">Link tidak berlaku</h1><p class="muted">Link aktivasi sudah kedaluwarsa atau sudah dipakai. Minta link baru ke HCGA.</p><a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
+  if (!u) return `<div class="auth"><div class="authbox"><div class="lw" style="width:150px">${LOGO()}</div><h1 style="margin-top:22px">Tautan Tidak Berlaku</h1><p class="muted">Link aktivasi sudah kedaluwarsa atau sudah dipakai. Minta link baru ke HCGA.</p><a class="btn" href="#/login">Ke halaman masuk</a></div></div>`;
   return `<div class="auth"><form class="authbox" data-form="aktivasi" data-id="${u.id}" novalidate>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">${u.akun === 'undangan' ? 'Aktifkan akun' : 'Buat password baru'}</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
+    <h1 style="margin-top:22px">${u.akun === 'undangan' ? 'Aktifkan Akun' : 'Buat Kata Sandi Baru'}</h1><p class="muted" style="margin:4px 0 20px">Halo ${esc(u.nama.split(' ')[0])}, buat password untuk ${esc(u.email)}.</p>
     <div class="form"><div class="f"><label>Password baru</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
     <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>
     <div id="formErr"></div><button class="btn primary" style="height:42px">Simpan & masuk</button></div></form></div>`;
@@ -7857,7 +7861,7 @@ window.removeEventListener('hashchange', render);
 const render0 = render;
 render = function () {
   try { render0(); }
-  catch (e) { console.error(e); document.body.classList.remove('bare'); $('#view').innerHTML = `<div class="page-head"><div><h1>Halaman gagal dimuat</h1><p class="muted">${esc(e.message)}</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
+  catch (e) { console.error(e); document.body.classList.remove('bare'); $('#view').innerHTML = `<div class="page-head"><div><h1>Halaman Gagal Dimuat</h1><p class="muted">${esc(e.message)}</p></div></div><a class="btn" href="#/">Kembali ke beranda</a>`; }
 };
 window.addEventListener('hashchange', () => render());
 
