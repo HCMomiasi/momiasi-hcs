@@ -305,20 +305,25 @@ function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.
 const NAV_GRUP = [
   { id: 'fas', nama: 'Pemesanan & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
   { id: 'rec', nama: 'Rekrutmen', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
+  { id: 'aset', nama: 'Manajemen Aset', ikon: 'box', isi: ['aset'], tetap: true },
+  { id: 'ktr', nama: 'Kontrak Karyawan', ikon: 'file', isi: ['ta-kontrak', 'ta-reminder'] },
   { id: 'lrn', nama: 'Pembelajaran', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
+/* angka penanda (badge) menu yang ada di dalam menu induk */
+const navCnt = k => k === 'ta-reminder' ? remTodo().length : 0;
+const cntHtml = n => n ? `<span class="cnt">${n}</span>` : '';
 const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
 const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
 /* null = tampilkan seperti menu biasa (bila peran ini hanya punya 1 menu dari grupnya) */
 function grupNavItem(g, cur, laci) {
-  const its = grupItems(g); if (its.length < 2) return null;
-  const on = g.isi.includes(cur), nm = esc(g.nama);
-  if (laci) return `<a href="#/${its[0][0]}" class="${on ? 'on' : ''}">${ic(g.ikon)}<span>${nm}</span></a><div class="nsubl">${its.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('')}</div>`;
-  return `<a href="#/${its[0][0]}" class="nsub${on ? ' on' : ''}" data-act="pm-fly" data-sub="${g.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic(g.ikon)}<span>${nm}</span>${ic('right')}</a>`;
+  const its = grupItems(g); if (its.length < (g.tetap ? 1 : 2)) return null;
+  const on = g.isi.includes(cur), nm = esc(g.nama), tot = its.reduce((a, [k]) => a + navCnt(k), 0);
+  if (laci) return `<a href="#/${its[0][0]}" class="${on ? 'on' : ''}">${ic(g.ikon)}<span>${nm}</span></a><div class="nsubl">${its.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span>${cntHtml(navCnt(k))}</a>`).join('')}</div>`;
+  return `<a href="#/${its[0][0]}" class="nsub${on ? ' on' : ''}" data-act="pm-fly" data-sub="${g.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic(g.ikon)}<span>${nm}</span>${cntHtml(tot)}${ic('right')}</a>`;
 }
 function grupFlyIsi(g) {
   const cur = parse().parts[0];
-  return `<div class="pmfh">${esc(g.nama)}</div>${grupItems(g).map(([k, l, i]) => `<a role="menuitem" href="#/${k}" class="${cur === k ? 'on' : ''}"><span class="pmico gray">${ic(i)}</span><span>${l}</span></a>`).join('')}`;
+  return `<div class="pmfh">${esc(g.nama)}</div>${grupItems(g).map(([k, l, i]) => `<a role="menuitem" href="#/${k}" class="${cur === k ? 'on' : ''}"><span class="pmico gray">${ic(i)}</span><span>${l}</span>${cntHtml(navCnt(k))}</a>`).join('')}`;
 }
 
 /* ---------- sub-menu sidebar: daftar board (flyout) ---------- */
