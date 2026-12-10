@@ -4,13 +4,14 @@ function parse() {
   const [path, qs] = h.split('?');
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
-function navHtml(cur, counts) {
+function navHtml(cur, counts, laci) {
   let last = undefined, h = '';
   navOf().forEach(([k, l, i, g]) => {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
     const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length : 0;
+    if (k === 'pm') { h += pmNavItem(cur, laci); return; }
     h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${k === 'ta-reminder' && remTodo().length ? `<span class="cnt">${remTodo().length}</span>` : ''}</a>`;
   });
   return h;
@@ -31,7 +32,7 @@ function renderShell(cur, title) {
   }
   $('#bnav').innerHTML = b;
   $('#bnav').style.display = b ? '' : 'none';
-  $('#drawerNav').innerHTML = navHtml(cur, cnt);
+  $('#drawerNav').innerHTML = navHtml(cur, cnt, true);
   const un = S.notifs.filter(n => n.userId === u.id && !n.read).length;
   $('#bellDot').innerHTML = un ? `<span class="dot">${un}</span>` : '';
   $('#persona').value = S.persona;
@@ -115,7 +116,7 @@ function render() {
   else if (p0 === 'tes') html = vTes(p1, parts[2]);
   else if (p0 === 'reaction') html = vReaction(p1);
   else if (p0 === 'aset') html = p1 === 'baru' ? vAsetForm() : p1 ? vAsetDetail(p1) : vAsetList(q);
-  else if (p0 === 'pm') html = vPm(q);
+  else if (p0 === 'pm') html = vPm(q, p1);
   else if (p0 === 'konsumsi') html = p1 === 'baru' ? vKonsForm() : p1 ? vKonsDetail(p1) : vKonsList(q);
   else html = notFound();
   renderShell(p0, TITLES[p0] || '');
