@@ -5,13 +5,14 @@ function parse() {
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
 function navHtml(cur, counts, laci) {
-  let last = undefined, h = '';
+  let last = undefined, h = '', fasDone = false;
   navOf().forEach(([k, l, i, g]) => {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
     const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length : 0;
     if (k === 'pm') { h += pmNavItem(cur, laci); return; }
+    if (NAV_FAS.includes(k)) { if (!fasDone) { fasDone = true; h += fasNavItem(cur, laci); } return; }
     h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${k === 'ta-reminder' && remTodo().length ? `<span class="cnt">${remTodo().length}</span>` : ''}</a>`;
   });
   return h;

@@ -301,6 +301,19 @@ document.addEventListener('contextmenu', e => { if (PMD && PMD.touch) e.preventD
 /* kartu yang baru pindah kolom (drag atau ganti status) diberi sorotan singkat */
 function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.pmlist .pmk[data-id="${PM_FLASH}"]`); PM_FLASH = null; if (!el) return; el.classList.add('pmflash'); el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); setTimeout(() => el.classList.remove('pmflash'), 900); }
 
+/* ---------- menu induk Booking & Fasilitas (Ruang meeting, Booking mobil, Pengajuan konsumsi) ---------- */
+const NAV_FAS = ['ruang', 'mobil', 'konsumsi'];
+const fasItems = () => NAV_FAS.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
+function fasNavItem(cur, laci) {
+  const on = NAV_FAS.includes(cur), its = fasItems();
+  if (laci) return `<a href="#/${its[0][0]}" class="${on ? 'on' : ''}">${ic('cal')}<span>Booking &amp; Fasilitas</span></a><div class="nsubl">${its.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('')}</div>`;
+  return `<a href="#/${its[0][0]}" class="nsub${on ? ' on' : ''}" data-act="pm-fly" data-sub="fas" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('cal')}<span>Booking &amp; Fasilitas</span>${ic('right')}</a>`;
+}
+function fasFlyIsi() {
+  const cur = parse().parts[0];
+  return `<div class="pmfh">Booking &amp; Fasilitas</div>${fasItems().map(([k, l, i]) => `<a role="menuitem" href="#/${k}" class="${cur === k ? 'on' : ''}"><span class="pmico gray">${ic(i)}</span><span>${l}</span></a>`).join('')}`;
+}
+
 /* ---------- sub-menu sidebar: daftar board (flyout) ---------- */
 function pmNavItem(cur, laci) {
   const on = cur === 'pm', bs = S.pmBoards || [];
@@ -319,11 +332,12 @@ function pmFlyBuka(el) {
   let f = document.getElementById('pmfly');
   if (!f) { f = document.createElement('div'); f.id = 'pmfly'; f.className = 'pmfly'; f.setAttribute('role', 'menu'); document.body.appendChild(f);
     f.addEventListener('mouseenter', () => clearTimeout(PM_FLY_T)); f.addEventListener('mouseleave', pmFlyNanti); f.addEventListener('click', e => { if (e.target.closest('a[href^="#/"]')) pmFlyTutup(); }); }
-  f.innerHTML = pmFlyIsi();
+  f.innerHTML = el.dataset.sub === 'fas' ? fasFlyIsi() : pmFlyIsi();
   const r = el.getBoundingClientRect(), side = el.closest('.side')?.getBoundingClientRect();
   f.style.left = Math.round((side ? side.right : r.right) + 6) + 'px';
   f.classList.add('open');
   f.style.top = Math.round(Math.max(8, Math.min(r.top - 8, window.innerHeight - f.offsetHeight - 8))) + 'px';
+  document.querySelectorAll('.nsub.hov').forEach(x => { if (x !== el) { x.classList.remove('hov'); x.setAttribute('aria-expanded', 'false'); } });
   el.setAttribute('aria-expanded', 'true'); el.classList.add('hov');
 }
 function pmFlyTutup() { clearTimeout(PM_FLY_T); document.getElementById('pmfly')?.classList.remove('open'); document.querySelectorAll('.nsub').forEach(x => { x.setAttribute('aria-expanded', 'false'); x.classList.remove('hov'); }); }
