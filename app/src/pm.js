@@ -305,7 +305,7 @@ function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.
 const NAV_GRUP = [
   { id: 'fas', nama: 'Booking & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
   { id: 'rec', nama: 'Recruitment', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
-  { id: 'lrn', nama: 'Learning', ikon: 'grad', isi: ['lnd-training', 'lnd-riwayat', 'lnd-360'] },
+  { id: 'lrn', nama: 'Learning', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
 const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
 const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
