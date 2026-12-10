@@ -127,7 +127,7 @@ function render() {
   if (live) LIVE[live.dataset.live] && LIVE[live.dataset.live](live);
   initMaps();
   setupFilter();
-  if (p0 === 'pm') pmFilter();
+  if (p0 === 'pm') { pmFilter(); pmSorot(); }
 }
 function go(h) { if (IS_ARTIFACT) { ROUTE = h; render(); window.scrollTo(0, 0); return; } if (location.hash === h) render(); else location.hash = h; }
 function rerender() { save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
