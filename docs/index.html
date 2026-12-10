@@ -1495,17 +1495,24 @@ document.addEventListener('contextmenu', e => { if (PMD && PMD.touch) e.preventD
 /* kartu yang baru pindah kolom (drag atau ganti status) diberi sorotan singkat */
 function pmSorot() { if (!PM_FLASH) return; const el = document.querySelector(`.pmlist .pmk[data-id="${PM_FLASH}"]`); PM_FLASH = null; if (!el) return; el.classList.add('pmflash'); el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); setTimeout(() => el.classList.remove('pmflash'), 900); }
 
-/* ---------- menu induk Booking & Fasilitas (Ruang meeting, Booking mobil, Pengajuan konsumsi) ---------- */
-const NAV_FAS = ['ruang', 'mobil', 'konsumsi'];
-const fasItems = () => NAV_FAS.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
-function fasNavItem(cur, laci) {
-  const on = NAV_FAS.includes(cur), its = fasItems();
-  if (laci) return `<a href="#/${its[0][0]}" class="${on ? 'on' : ''}">${ic('cal')}<span>Booking &amp; Fasilitas</span></a><div class="nsubl">${its.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('')}</div>`;
-  return `<a href="#/${its[0][0]}" class="nsub${on ? ' on' : ''}" data-act="pm-fly" data-sub="fas" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic('cal')}<span>Booking &amp; Fasilitas</span>${ic('right')}</a>`;
+/* ---------- menu induk (sub-menu flyout): beberapa menu digabung di bawah satu nama ---------- */
+const NAV_GRUP = [
+  { id: 'fas', nama: 'Booking & Fasilitas', ikon: 'cal', isi: ['ruang', 'mobil', 'konsumsi'] },
+  { id: 'rec', nama: 'Recruitment', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
+  { id: 'lrn', nama: 'Learning', ikon: 'grad', isi: ['lnd-training', 'lnd-riwayat', 'lnd-360'] },
+];
+const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
+const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);
+/* null = tampilkan seperti menu biasa (bila peran ini hanya punya 1 menu dari grupnya) */
+function grupNavItem(g, cur, laci) {
+  const its = grupItems(g); if (its.length < 2) return null;
+  const on = g.isi.includes(cur), nm = esc(g.nama);
+  if (laci) return `<a href="#/${its[0][0]}" class="${on ? 'on' : ''}">${ic(g.ikon)}<span>${nm}</span></a><div class="nsubl">${its.map(([k, l, i]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('')}</div>`;
+  return `<a href="#/${its[0][0]}" class="nsub${on ? ' on' : ''}" data-act="pm-fly" data-sub="${g.id}" aria-haspopup="menu" aria-expanded="false" aria-controls="pmfly">${ic(g.ikon)}<span>${nm}</span>${ic('right')}</a>`;
 }
-function fasFlyIsi() {
+function grupFlyIsi(g) {
   const cur = parse().parts[0];
-  return `<div class="pmfh">Booking &amp; Fasilitas</div>${fasItems().map(([k, l, i]) => `<a role="menuitem" href="#/${k}" class="${cur === k ? 'on' : ''}"><span class="pmico gray">${ic(i)}</span><span>${l}</span></a>`).join('')}`;
+  return `<div class="pmfh">${esc(g.nama)}</div>${grupItems(g).map(([k, l, i]) => `<a role="menuitem" href="#/${k}" class="${cur === k ? 'on' : ''}"><span class="pmico gray">${ic(i)}</span><span>${l}</span></a>`).join('')}`;
 }
 
 /* ---------- sub-menu sidebar: daftar board (flyout) ---------- */
@@ -1526,7 +1533,8 @@ function pmFlyBuka(el) {
   let f = document.getElementById('pmfly');
   if (!f) { f = document.createElement('div'); f.id = 'pmfly'; f.className = 'pmfly'; f.setAttribute('role', 'menu'); document.body.appendChild(f);
     f.addEventListener('mouseenter', () => clearTimeout(PM_FLY_T)); f.addEventListener('mouseleave', pmFlyNanti); f.addEventListener('click', e => { if (e.target.closest('a[href^="#/"]')) pmFlyTutup(); }); }
-  f.innerHTML = el.dataset.sub === 'fas' ? fasFlyIsi() : pmFlyIsi();
+  const ng = NAV_GRUP.find(x => x.id === el.dataset.sub);
+  f.innerHTML = ng ? grupFlyIsi(ng) : pmFlyIsi();
   const r = el.getBoundingClientRect(), side = el.closest('.side')?.getBoundingClientRect();
   f.style.left = Math.round((side ? side.right : r.right) + 6) + 'px';
   f.classList.add('open');
@@ -6611,14 +6619,15 @@ function parse() {
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
 function navHtml(cur, counts, laci) {
-  let last = undefined, h = '', fasDone = false;
+  let last = undefined, h = '', grupDone = {};
   navOf().forEach(([k, l, i, g]) => {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
     const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length : 0;
     if (k === 'pm') { h += pmNavItem(cur, laci); return; }
-    if (NAV_FAS.includes(k)) { if (!fasDone) { fasDone = true; h += fasNavItem(cur, laci); } return; }
+    const ng = navGrupOf(k);
+    if (ng) { if (grupDone[ng.id]) return; const gh = grupNavItem(ng, cur, laci); if (gh !== null) { grupDone[ng.id] = true; h += gh; return; } }
     h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${k === 'ta-reminder' && remTodo().length ? `<span class="cnt">${remTodo().length}</span>` : ''}</a>`;
   });
   return h;
