@@ -1174,6 +1174,37 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .pmf input,.pmf select,.fbar input,.fbar select,.pmrf input,.pmrf select,.fbar .search input{border-color:transparent}
 .pmf input:hover,.pmf select:hover,.fbar input:hover,.fbar select:hover,.pmrf select:hover{border-color:var(--brand-line)}
 
+/* ===== Warna Sage tua + efek kilap (kaca halus + kilauan saat kursor diarahkan) ===== */
+:root{--bg:#C3D8CE;--soft-col:rgba(255,255,255,.42);--glass:rgba(255,255,255,.86);--gloss:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,0) 42%);--gloss-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 18px rgba(23,58,47,.12);--sheen:rgba(255,255,255,.65)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F1A16;--soft-col:rgba(255,255,255,.03);--glass:rgba(30,40,36,.88);--gloss:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 42%);--gloss-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.4);--sheen:rgba(255,255,255,.12)}}
+:root[data-theme="dark"]{--bg:#0F1A16;--soft-col:rgba(255,255,255,.03);--glass:rgba(30,40,36,.88);--gloss:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 42%);--gloss-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.4);--sheen:rgba(255,255,255,.12)}
+.card,.tile,.npanel,.modcard,.cand-in,.rcard,.task,.pmk,.chip,.tabs a.on,.nav a.on,.nav a.nsub.hov{background:var(--gloss),var(--glass);box-shadow:var(--gloss-shadow);-webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2)}
+.pmf input,.pmf select,.fbar input,.fbar select,.pmrf input,.pmrf select{background-color:var(--glass);box-shadow:var(--gloss-shadow)}
+.btn:not(.primary):not(.danger-solid):not(.ghost){background:var(--gloss),var(--glass);box-shadow:var(--gloss-shadow);border-color:transparent}
+.btn.primary{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--brand);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(31,125,105,.28)}
+.btn.primary:hover{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--brand-hover)}
+.tile,.modcard,.btn.primary{position:relative;overflow:hidden}
+.tile::after,.modcard::after,.btn.primary::after{content:"";position:absolute;top:0;bottom:0;left:-70%;width:45%;background:linear-gradient(100deg,transparent,var(--sheen),transparent);transform:skewX(-18deg);transition:left .75s ease;pointer-events:none}
+.tile:hover::after,.modcard:hover::after,.btn.primary:hover::after{left:135%}
+.pmk:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 22px rgba(23,58,47,.16)}
+.pmghost.up{background:var(--surface)}
+@media (prefers-reduced-motion:reduce){.tile::after,.modcard::after,.btn.primary::after{display:none}}
+@media print{.card,.tile{background:#fff!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* poin angka lebih hidup */
+.tile{padding-right:52px}
+.tic{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.tic svg{width:17px;height:17px}
+.tic.teal{background:var(--teal-bg);color:var(--teal)}.tic.blue{background:var(--blue-bg);color:var(--blue)}.tic.amber{background:var(--amber-bg);color:var(--amber)}.tic.berry{background:var(--berry-soft);color:var(--berry)}
+.tile:hover .tic{transform:scale(1.08) rotate(-4deg)}
+.tic{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.tile{transition:transform .2s,box-shadow .2s}
+.tile:hover{transform:translateY(-2px)}
+@keyframes muncul{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.muncul{animation:muncul .45s cubic-bezier(.2,.8,.2,1) both}
+@media (prefers-reduced-motion:reduce){.muncul{animation:none}.tile:hover{transform:none}}
+@media print{.tic{display:none}.muncul{animation:none}}
+@media (max-width:640px){.tile{padding-right:38px}.tic{width:24px;height:24px;border-radius:8px;top:10px;right:10px}.tic svg{width:14px;height:14px}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -6795,6 +6826,7 @@ function render() {
   initMaps();
   setupFilter();
   if (p0 === 'pm') { pmFilter(); pmSorot(); }
+  hidupkan(parts.join('/') + '|' + S.persona);
 }
 function go(h) { if (IS_ARTIFACT) { ROUTE = h; render(); window.scrollTo(0, 0); return; } if (location.hash === h) render(); else location.hash = h; }
 function rerender() { save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
