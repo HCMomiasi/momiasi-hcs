@@ -1245,6 +1245,12 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 @media (max-width:700px){.aved{grid-template-columns:1fr}.avst{position:static}.avbig{width:160px;height:160px}}
 @media (prefers-reduced-motion:reduce){.av.avx .avlid{animation:none}.av.avx:hover{transform:none}}
 
+/* ===== Sidebar putih tulang: dibedakan dari area kanan (mint) ===== */
+.side{background:var(--surface);border-right:1px solid var(--line);box-shadow:1px 0 12px rgba(40,64,56,.04)}
+.side .nav a:hover{background:var(--surface-2)}
+.side .nav a.on,.side .nav a.nsub.hov{background:var(--brand-soft);color:var(--brand-ink);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.side .nav a.on svg{color:var(--brand)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
