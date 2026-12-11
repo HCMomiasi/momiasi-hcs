@@ -801,10 +801,6 @@ document.addEventListener('scroll', () => TIP.classList.remove('on'), true);
 // refresh time-dependent states (check-in, now line) every minute
 setInterval(() => { const p = parse().parts[0]; if (!$('#modal').classList.contains('open') && !document.querySelector('#view form') && ['beranda', 'ruang', undefined].includes(p)) rerender(); }, 60000);
 
-$('#persona').innerHTML = Object.keys(PERSONA).map(k => `<option value="${k}">${PLABEL[k]} · ${user(PERSONA[k]).nama}</option>`).join('');
-document.querySelectorAll('.lw-slot').forEach(el => { el.innerHTML = LOGO(); });
-render();
-
 /* ---------- tampilan lebih hidup: ikon berwarna di poin angka, angka menghitung naik, kartu muncul bergantian ---------- */
 var HIDUP_TERAKHIR = '';
 function hidupkan(kunci) {
@@ -837,3 +833,6 @@ function hitungNaik(el) {
     tn.textContent = k < 1 ? depan + fmt(nilai * e) + belakang : asli; if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+$('#persona').innerHTML = Object.keys(PERSONA).map(k => `<option value="${k}">${PLABEL[k]} · ${user(PERSONA[k]).nama}</option>`).join('');
+document.querySelectorAll('.lw-slot').forEach(el => { el.innerHTML = LOGO(); });
+render();

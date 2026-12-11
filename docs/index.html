@@ -7507,6 +7507,38 @@ document.addEventListener('scroll', () => TIP.classList.remove('on'), true);
 // refresh time-dependent states (check-in, now line) every minute
 setInterval(() => { const p = parse().parts[0]; if (!$('#modal').classList.contains('open') && !document.querySelector('#view form') && ['beranda', 'ruang', undefined].includes(p)) rerender(); }, 60000);
 
+/* ---------- tampilan lebih hidup: ikon berwarna di poin angka, angka menghitung naik, kartu muncul bergantian ---------- */
+var HIDUP_TERAKHIR = '';
+function hidupkan(kunci) {
+  const HIDUP_IKON = [[/dinas|perjalanan/i, 'bag'], [/\bca\b|biaya|budget|anggaran|rp/i, 'chart'], [/ruang|rapat|meeting/i, 'door'], [/mobil|driver|armada/i, 'car'],
+  [/konsumsi|katering/i, 'cup'], [/aset/i, 'box'], [/posisi|kandidat|hire|rekrut|karyawan|peserta|pic/i, 'users'], [/training|pelatihan|kepuasan|onboarding|orientasi/i, 'grad'],
+  [/kontrak|probation|percobaan/i, 'flag'], [/terlambat|tenggat/i, 'bell'], [/selesai|tepat|disetujui/i, 'check'], [/360|penilaian|asesmen|skor|nilai/i, 'target'], [/kartu|tugas/i, 'kanban']];
+  const HIDUP_WARNA = ['teal', 'blue', 'amber', 'berry'];
+  const baru = kunci !== HIDUP_TERAKHIR; HIDUP_TERAKHIR = kunci;
+  const gerak = baru && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('#view .tile').forEach((t, i) => {
+    if (!t.querySelector('.tic')) {
+      const lbl = t.querySelector('.tl')?.textContent || '', m = HIDUP_IKON.find(([r]) => r.test(lbl));
+      t.insertAdjacentHTML('afterbegin', `<span class="tic ${HIDUP_WARNA[i % 4]}" aria-hidden="true">${ic(m ? m[1] : 'chart')}</span>`);
+    }
+    if (gerak) { const v = t.querySelector('.tv'); if (v) hitungNaik(v); }
+  });
+  if (gerak) [...document.querySelectorAll('#view .tile, #view .card, #view .pmcol, #view .modcard')].slice(0, 14).forEach((el, i) => {
+    el.classList.remove('muncul'); void el.offsetWidth; el.style.animationDelay = `${i * 45}ms`; el.classList.add('muncul');
+  });
+}
+function hitungNaik(el) {
+  const tn = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)) || (el.childNodes.length === 1 && el.firstChild.nodeType === 3 ? el.firstChild : null);
+  if (!tn) return;
+  const asli = tn.textContent, m = asli.match(/(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?/); if (!m) return;
+  const bulat = +m[1].replace(/\./g, ''), des = m[2] ? m[2].slice(1).length : 0, nilai = bulat + (des ? +('0.' + m[2].slice(1)) : 0);
+  if (!nilai) return;
+  const fmt = x => x.toLocaleString('id-ID', { minimumFractionDigits: des, maximumFractionDigits: des, useGrouping: m[1].includes('.') });
+  const t0 = performance.now(), dur = 750, depan = asli.slice(0, m.index), belakang = asli.slice(m.index + m[0].length);
+  const step = now => { if (!tn.isConnected) return; const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    tn.textContent = k < 1 ? depan + fmt(nilai * e) + belakang : asli; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 
 /* ===== cloud: Supabase sebagai sumber data =====
    Pola: aplikasi tetap bekerja di objek S (sama seperti prototype). save() menghitung selisih
