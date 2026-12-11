@@ -23,7 +23,7 @@ function renderShell(cur, title) {
   $('#prefs').innerHTML = prefControls();
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
-  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya"><span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
+  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya">${avHtml(u)}<span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
   const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && !['karyawan', 'asm360'].includes(x[0]));
@@ -39,7 +39,7 @@ function renderShell(cur, title) {
   const un = S.notifs.filter(n => n.userId === u.id && !n.read).length;
   $('#bellDot').innerHTML = un ? `<span class="dot">${un}</span>` : '';
   $('#persona').value = S.persona;
-  $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
+  $('#meTop').innerHTML = avHtml(u);
 }
 
 const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian Aset', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
@@ -210,7 +210,7 @@ let gantiEmail = async (email, pw) => {
 const ACT = {
   'akun-saya': () => {
     const u = me();
-    modal('Akun saya', `<div class="akn"><span class="av">${initials(u.nama)}</span><div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
+    modal('Akun saya', `<div class="akn">${u.avatar ? `<button type="button" class="aknav" data-act="av-buka" data-avhidup="${u.id}" title="Ubah avatar">${avSvg(u.avatar, true)}</button>` : `<span class="av">${initials(u.nama)}</span>`}<div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span><button type="button" class="aknlink" data-act="av-buka">${u.avatar ? 'Ubah avatar' : 'Buat avatar kartun'}</button></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
       <div class="f"><label>Email login sekarang</label><div class="akn-now num" data-noi18n>${esc(u.email)}</div></div>
       <fieldset class="akn-ganti"><legend>Ganti email login</legend>
         <div class="f"><label for="aknMail">Email baru</label><input type="email" id="aknMail" name="email" autocomplete="email" placeholder="nama@gmail.com"></div>
@@ -224,6 +224,7 @@ const ACT = {
       gantiEmail(email, fd.get('pw') || '').then(() => { closeModal(); rerender(); toast(`Email login diganti ke ${email}`); }, e => { btn.disabled = false; err(e.message); });
       return false;
     });
+    setTimeout(() => avPasang(document.getElementById('modal')), 0);
   },
   'pw-lihat': (d, b) => { const i = b.previousElementSibling, lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; const t = lihat ? 'Sembunyikan password' : 'Lihat password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', lihat); b.setAttribute('aria-label', t); b.title = t; i.focus(); const n = i.value.length; i.setSelectionRange(n, n); },
   mclose: closeModal,
@@ -684,7 +685,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];

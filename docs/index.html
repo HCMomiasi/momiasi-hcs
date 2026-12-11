@@ -1216,6 +1216,35 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
   --gloss-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 14px rgba(40,64,56,.07); --sheen:rgba(255,255,255,.55); --soft-col:rgba(255,255,255,.45);
 }
 
+/* ===== Avatar kartun ===== */
+.av.avx{background:none;padding:0;overflow:hidden}
+.av.avx .avsvg{width:100%;height:100%;display:block}
+.av.avx .avlid{transform-box:fill-box;transform-origin:center;animation:avkedip 5.5s infinite}
+.av.avx:nth-child(2n) .avlid{animation-delay:-2.3s}.av.avx:nth-child(3n) .avlid{animation-delay:-4.1s}
+@keyframes avkedip{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+.av.avx{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.av.avx:hover{transform:translateY(-2px) scale(1.08)}
+.ucl{display:inline-flex;align-items:center;gap:10px;min-width:0}.ucl .av{width:30px;height:30px;font-size:11px}.ucn{min-width:0}
+.akn .aknav{width:64px;height:64px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;flex:none;overflow:hidden}
+.akn .aknav svg{width:100%;height:100%;display:block}
+.aknlink{display:block;border:0;background:none;padding:2px 0 0;color:var(--brand);font-weight:600;font-size:12.5px;cursor:pointer}
+.aknlink:hover{text-decoration:underline}
+.mbox:has(.aved){width:760px}
+.aved{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+.avst{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--bg);border-radius:18px;padding:16px 12px}
+.avbig{width:200px;height:200px;cursor:pointer}.avbig svg{width:100%;height:100%;display:block}
+.avacts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.avrow{margin:0 0 12px}.avlb{display:block;font-size:12px;color:var(--muted);font-weight:550;margin:0 0 6px}
+.avsw{display:flex;flex-wrap:wrap;gap:6px}
+.avop{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.avop:hover{border-color:var(--brand-line)}
+.avop.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-ink);font-weight:600}
+.avop.c{width:28px;height:28px;padding:0;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.avop.c.on{box-shadow:0 0 0 2px var(--brand)}
+.avhapus{margin-top:8px}
+@media (max-width:700px){.aved{grid-template-columns:1fr}.avst{position:static}.avbig{width:160px;height:160px}}
+@media (prefers-reduced-motion:reduce){.av.avx .avlid{animation:none}.av.avx:hover{transform:none}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1298,7 +1327,7 @@ function pmTenggat(t, done) {
   const l = n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : n === -1 ? 'Kemarin' : `${dt(t).getDate()} ${BLN[dt(t).getMonth()]}`;
   return `<span class="pmd ${cls}" title="Tenggat ${fd(t)}${!done && n < 0 ? ' · terlambat' : ''}">${ic('cal')}${l}</span>`;
 }
-const pmAv = ids => `<span class="pmav">${ids.slice(0, 3).map(id => `<span class="av" title="${esc(user(id).nama)}">${initials(user(id).nama)}</span>`).join('')}${ids.length > 3 ? `<span class="av">+${ids.length - 3}</span>` : ''}</span>`;
+const pmAv = ids => `<span class="pmav">${ids.slice(0, 3).map(id => avHtml(user(id), 1)).join('')}${ids.length > 3 ? `<span class="av">+${ids.length - 3}</span>` : ''}</span>`;
 const pmLbl = (b, id) => b.labels.find(l => l.id === id);
 
 function pmSeed(now, D) {
@@ -1397,7 +1426,7 @@ function pmPanel(b, k) {
     <div class="pmpb">
       <textarea class="pmjudul" data-pmf="judul" data-id="${k.id}" rows="2" aria-label="Judul kartu">${esc(k.judul)}</textarea>
       <div class="pmgrid">
-        <span class="pmk-l">PIC</span><div class="pmchips">${k.pic.map(id => `<span class="pmchip"><span class="av">${initials(user(id).nama)}</span>${esc(user(id).nama.split(' ')[0])}<button data-act="pm-pic-x" data-id="${k.id}" data-u="${id}" aria-label="Lepas ${esc(user(id).nama)}">${ic('x')}</button></span>`).join('')}${bebas.length ? `<select class="pmplus" data-pmf="pic" data-id="${k.id}" aria-label="Tambah PIC"><option value="">+ PIC</option>${opts(bebas.map(u => [u.id, u.nama]))}</select>` : ''}</div>
+        <span class="pmk-l">PIC</span><div class="pmchips">${k.pic.map(id => `<span class="pmchip">${avHtml(user(id))}${esc(user(id).nama.split(' ')[0])}<button data-act="pm-pic-x" data-id="${k.id}" data-u="${id}" aria-label="Lepas ${esc(user(id).nama)}">${ic('x')}</button></span>`).join('')}${bebas.length ? `<select class="pmplus" data-pmf="pic" data-id="${k.id}" aria-label="Tambah PIC"><option value="">+ PIC</option>${opts(bebas.map(u => [u.id, u.nama]))}</select>` : ''}</div>
         <span class="pmk-l">Tenggat</span><div><input type="date" data-pmf="tenggat" data-id="${k.id}" value="${k.tenggat || ''}" aria-label="Tenggat"> ${k.tenggat && !pmSelesai(b, k) && k.tenggat < TODAY ? '<span class="pill red">Terlambat</span>' : ''}</div>
         <span class="pmk-l">Prioritas</span><div class="pmseg">${Object.entries(PM_PRIO).map(([v, [l, c]]) => `<button class="${k.prio === v ? 'on ' + c : ''}" data-act="pm-prio" data-id="${k.id}" data-v="${v}">${l}</button>`).join('')}</div>
         <span class="pmk-l">Label</span><div class="pmchips">${b.labels.map(l => `<button class="pml ${l.warna}${k.labels.includes(l.id) ? ' on' : ' off'}" data-act="pm-lbl" data-id="${k.id}" data-l="${l.id}" aria-pressed="${k.labels.includes(l.id)}">${esc(l.nama)}</button>`).join('') || '<span class="muted">Belum ada label · atur di Atur board</span>'}</div>
@@ -1413,7 +1442,7 @@ function pmPanel(b, k) {
       ${k.link.map(l => `<div class="pmlink">${ic('file')}<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.nama)}</a><button class="pmx" data-act="pm-link-x" data-id="${k.id}" data-l="${l.id}" aria-label="Hapus lampiran">${ic('x')}</button></div>`).join('')}
       <form class="pmrow" data-form="pm-link" data-id="${k.id}"><input name="url" type="url" placeholder="Tempel link Drive / dokumen" required><input type="text" name="nama" placeholder="Nama (opsional)" style="max-width:150px"><button class="btn sm">Tambah</button></form>
       <h4>Komentar</h4>
-      <div class="pmkom">${k.komen.map(c => `<div class="pmkc"><span class="av">${initials(user(c.by).nama)}</span><div><b>${esc(user(c.by).nama)}</b> <span class="muted">${fdt(c.at)}</span><p>${esc(c.t).replace(/\n/g, '<br>')}</p></div></div>`).join('') || '<p class="muted" style="margin:0">Belum ada komentar.</p>'}</div>
+      <div class="pmkom">${k.komen.map(c => `<div class="pmkc">${avHtml(user(c.by))}<div><b>${esc(user(c.by).nama)}</b> <span class="muted">${fdt(c.at)}</span><p>${esc(c.t).replace(/\n/g, '<br>')}</p></div></div>`).join('') || '<p class="muted" style="margin:0">Belum ada komentar.</p>'}</div>
       <form data-form="pm-komen" data-id="${k.id}" class="pmkf"><textarea name="t" rows="2" placeholder="Tulis komentar" required></textarea><button class="btn sm primary">Kirim</button></form>
       <p class="muted pmfoot">Dibuat ${esc(by.nama)} · ${fdt(k.dibuat?.at || Date.now())}${k.selesaiAt ? ` · selesai ${fdt(k.selesaiAt)}` : ''}</p>
     </div>
@@ -1666,7 +1695,7 @@ function vPmAtur(b) {
     <div class="f"><label>Warna</label><div class="pmpick">${PM_WARNA.map(([w, l]) => `<button type="button" class="pmw ${w}${(d.warna || 'teal') === w ? ' on' : ''}" data-act="pm-d-set" data-k="warna" data-v="${w}" title="${l}" aria-label="Warna ${l}" aria-pressed="${(d.warna || 'teal') === w}"></button>`).join('')}</div></div>
   </div>`)}
   ${card('Anggota board', `<div class="card-b"><p class="muted" style="margin:0 0 10px">Anggota bisa dipilih sebagai PIC kartu. Semua tim HC tetap bisa melihat board ini. Bila tidak ada yang dicentang, semua tim HC dianggap anggota.</p>
-    <div class="pmmem">${pmTim().map(u => `<label class="chk pmmc"><input type="checkbox" data-pda="${u.id}" ${d.anggota.includes(u.id) ? 'checked' : ''}><span class="av">${initials(u.nama)}</span><span><b>${esc(u.nama)}</b><span class="muted">${esc(u.jabatan || '')}</span></span></label>`).join('')}</div></div>`)}
+    <div class="pmmem">${pmTim().map(u => `<label class="chk pmmc"><input type="checkbox" data-pda="${u.id}" ${d.anggota.includes(u.id) ? 'checked' : ''}>${avHtml(u)}<span><b>${esc(u.nama)}</b><span class="muted">${esc(u.jabatan || '')}</span></span></label>`).join('')}</div></div>`)}
   ${card('Kolom', `<div class="card-b">${kol}<button type="button" class="btn sm" data-act="pm-d-tambah" data-j="kolom">${ic('plus')} Tambah kolom</button><p class="hint" style="margin:8px 0 0">Urutan kiri ke kanan. Kolom paling bawah dianggap selesai. Kartu di kolom yang dihapus pindah ke kolom pertama.</p></div>`)}
   ${card('Label', `<div class="card-b">${lbl}<button type="button" class="btn sm" data-act="pm-d-tambah" data-j="labels">${ic('plus')} Tambah label</button></div>`)}
   ${card('Isian kartu', `<div class="card-b"><p class="muted" style="margin:0 0 10px">Kolom isian tambahan di setiap kartu board ini. Centang "Tampil di kartu" agar nilainya terlihat langsung di board.</p>${isi}<button type="button" class="btn sm" data-act="pm-d-tambah" data-j="isian">${ic('plus')} Tambah isian</button></div>`)}
@@ -1756,7 +1785,7 @@ function vPmReport(q) {
       return `<div class="pmtw" data-tip="Minggu ${d0.getDate()} ${BLN[d0.getMonth()]}: ${x.dibuat} dibuat · ${x.selesai} selesai" tabindex="0"><div class="pmtb"><i class="a" style="height:${x.dibuat / mxW * 100}%"></i><i class="b" style="height:${x.selesai / mxW * 100}%"></i></div><span>${d0.getDate()} ${BLN[d0.getMonth()]}</span></div>`; }).join('')}</div>
     <div class="pmleg"><span><i class="a"></i>Dibuat</span><span><i class="b"></i>Selesai</span></div>` : empty('Tidak ada data di periode ini.');
   const mxP = Math.max(1, ...D.pic.map(p => p.aktif));
-  const picT = D.pic.length ? `<div class="tw"><table class="t pmrt"><thead><tr><th>PIC</th><th>Aktif</th><th class="r">Selesai</th><th class="r">Terlambat</th><th class="r">Tepat waktu</th><th class="r">Rata-rata lama</th></tr></thead><tbody>${D.pic.map(p => `<tr><td><span class="pmrp"><span class="av">${initials(p.nama)}</span>${esc(p.nama)}</span></td><td><span class="pmra">${bar(p.aktif, mxP)}<b class="num">${p.aktif}</b></span></td><td class="r num">${p.selesai}</td><td class="r num">${p.telat ? `<span style="color:var(--red);font-weight:600">${p.telat}</span>` : 0}</td><td class="r num">${persen(p.tepat)}</td><td class="r num">${hari(p.lama)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada kartu dengan PIC.');
+  const picT = D.pic.length ? `<div class="tw"><table class="t pmrt"><thead><tr><th>PIC</th><th>Aktif</th><th class="r">Selesai</th><th class="r">Terlambat</th><th class="r">Tepat waktu</th><th class="r">Rata-rata lama</th></tr></thead><tbody>${D.pic.map(p => `<tr><td><span class="pmrp">${avHtml(user(p.id))}${esc(p.nama)}</span></td><td><span class="pmra">${bar(p.aktif, mxP)}<b class="num">${p.aktif}</b></span></td><td class="r num">${p.selesai}</td><td class="r num">${p.telat ? `<span style="color:var(--red);font-weight:600">${p.telat}</span>` : 0}</td><td class="r num">${persen(p.tepat)}</td><td class="r num">${hari(p.lama)}</td></tr>`).join('')}</tbody></table></div>` : empty('Belum ada kartu dengan PIC.');
   const dekatT = D.dekat.length ? `<div class="tw"><table class="t"><thead><tr><th>Kartu</th>${satu ? '' : '<th>Board</th>'}<th>Kolom</th><th>PIC</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>${D.dekat.map(x => { const n = daysBetween(TODAY, x.k.tenggat);
       return `<tr class="pmrlink" data-href="${pmUrl(x.b, x.k.id)}" tabindex="0"><td><b style="font-weight:550">${esc(x.k.judul)}</b></td>${satu ? '' : `<td>${esc(x.b.nama)}</td>`}<td>${esc(x.kol)}</td><td>${x.k.pic.map(id => esc(user(id).nama.split(' ')[0])).join(', ') || '–'}</td><td class="num">${fd(x.k.tenggat)}</td><td>${n < 0 ? `<span class="pill red">Terlambat ${-n} hari</span>` : n === 0 ? '<span class="pill amber">Hari ini</span>' : `<span class="pill amber">${n} hari lagi</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada kartu terlambat atau jatuh tempo dalam 7 hari.');
   const judulBoard = satu ? bs[0].nama : 'Semua board';
@@ -1812,6 +1841,166 @@ Object.assign(PM_ACT, {
     } catch (e) { toast(e.message); }
   },
 });
+
+/* ---------- Avatar kartun: dirakit sendiri di Akun saya, tampil di seluruh aplikasi ----------
+   Konfigurasi disimpan di profil (u.avatar). Ukuran kecil: berkedip sesekali. Ukuran besar (perakit & Akun saya):
+   bernapas, mata mengikuti kursor, rambut/hijab bergoyang menyusul, lompat lentur, melambai, kaget. */
+const AV_OPSI = {
+  skin: ['#FBE0CC', '#F3C9A8', '#E0A77E', '#B97A52', '#85543A'],
+  hair: [['jumbai', 'Jumbai'], ['bob', 'Bob'], ['keriting', 'Keriting'], ['cepol', 'Cepol'], ['hijab', 'Hijab'], ['botak', 'Botak']],
+  hc: ['#3A2621', '#6E4230', '#A8683E', '#E2B77A', '#2F6B5C', '#B85C86', '#5D7DB0'],
+  pose: [['salam', 'Salam dua jari'], ['lipat', 'Tangan dilipat'], ['pinggang', 'Tangan di pinggang']],
+  baju: [['polos', 'Kaos'], ['garis', 'Kaos garis'], ['jaket', 'Jaket']],
+  shirt: ['#8CC7D9', '#F08C6A', '#9DBCE6', '#F4D9A6', '#8FCBB4', '#E7A8C3'],
+  ex: [['senyum', 'Senyum'], ['ceria', 'Ceria'], ['kalem', 'Kalem']],
+  acc: [['tidak', 'Tanpa aksesori'], ['kacamata', 'Kacamata'], ['topi', 'Topi']],
+  bg: ['#E4F0EA', '#E9EEF5', '#F5E9F0', '#F4ECDF', '#EDF1EF'],
+};
+const AV_LABEL = { skin: 'Warna kulit', hair: 'Rambut / hijab', hc: 'Warna rambut / hijab', pose: 'Pose', baju: 'Baju', shirt: 'Warna baju', ex: 'Ekspresi', acc: 'Aksesori', bg: 'Latar' };
+const AV_DEF = { skin: '#F3C9A8', hair: 'jumbai', hc: '#6E4230', pose: 'salam', baju: 'polos', shirt: '#8FCBB4', ex: 'senyum', acc: 'tidak', bg: '#E4F0EA' };
+let AV_N = 0;
+function avDk(c, f) { const n = parseInt(c.slice(1), 16), m = v => Math.min(255, Math.round(v * f)); return '#' + ((1 << 24) + (m(n >> 16) << 16) + (m(n >> 8 & 255) << 8) + m(n & 255)).toString(16).slice(1); }
+/* data-r menandai bagian yang digerakkan mesin animasi */
+function avArt(cfg) {
+  const a = { ...AV_DEF, ...cfg }, n = ++AV_N, s = a.skin, h = a.hc, sd = avDk(s, .9), sh = a.shirt, shd = avDk(sh, .86);
+  let back = '', front = '';
+  if (a.hair === 'jumbai') front = `<path d="M34 47 Q30 26 50 20 Q56 12 66 17 Q74 13 80 20 L77 23 Q90 28 87 46 Q84 36 76 34 L80 29 Q70 33 62 30 L64 25 Q54 32 44 33 Q37 39 34 47Z" fill="${h}"/>`;
+  if (a.hair === 'bob') { back = `<path d="M31 52 Q28 19 60 17 Q92 19 89 52 L90 72 Q85 77 80 70 L40 70 Q35 77 30 72Z" fill="${h}"/>`; front = `<path d="M34 46 Q35 21 60 20 Q85 21 86 46 Q80 35 72 37 Q65 29 58 35 Q50 29 44 37 Q38 37 34 46Z" fill="${h}"/>`; }
+  if (a.hair === 'keriting') front = [[40, 31], [50, 23], [62, 21], [74, 24], [82, 33], [36, 41], [85, 42], [46, 27], [69, 20], [57, 19]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${h}"/>`).join('');
+  if (a.hair === 'cepol') { back = `<circle cx="60" cy="15" r="10" fill="${h}"/>`; front = `<path d="M34 46 Q35 21 60 20 Q85 21 86 46 Q78 31 60 30 Q42 31 34 46Z" fill="${h}"/>`; }
+  if (a.hair === 'hijab') { back = `<path d="M28 56 Q26 15 60 13 Q94 15 92 56 Q97 84 82 96 L38 96 Q23 84 28 56Z" fill="${h}"/>`; front = `<path d="M35 44 Q37 22 60 21 Q83 22 85 44 Q73 30 60 30 Q47 30 35 44Z" fill="${avDk(h, .86)}"/>`; }
+  const ears = a.hair === 'hijab' ? '' : `<g data-r="ears"><ellipse cx="32" cy="53" rx="5.2" ry="6.4" fill="${s}"/><ellipse cx="32.4" cy="53.4" rx="2.5" ry="3.3" fill="#EFA59A" opacity=".6"/><ellipse cx="88" cy="53" rx="5.2" ry="6.4" fill="${s}"/><ellipse cx="87.6" cy="53.4" rx="2.5" ry="3.3" fill="#EFA59A" opacity=".6"/></g>`;
+  const eye = x => `<g transform="translate(${x} 51)"><g class="avlid"><g class="avpup"><ellipse rx="4.2" ry="5" fill="#2A1E1A"/><circle cx="1.5" cy="-1.8" r="1.6" fill="#fff"/><circle cx="-1.4" cy="1.6" r=".8" fill="#fff"/></g></g></g>`;
+  const tp = 'M28 124 L31 98 Q33 80 60 79 Q87 80 89 98 L92 124Z';
+  let deco = '';
+  if (a.baju === 'garis') deco = `<g clip-path="url(#avt${n})">${[90, 98, 106, 114].map(y => `<rect x="20" y="${y}" width="80" height="3.4" fill="#fff" opacity=".55"/>`).join('')}</g><path d="M50 80 Q60 88 70 80" stroke="${shd}" stroke-width="2.4" fill="none"/>`;
+  if (a.baju === 'polos') deco = `<path d="M50 80 Q60 88 70 80" stroke="${shd}" stroke-width="2.4" fill="none"/><rect x="66" y="96" width="9" height="7" rx="1.5" fill="${shd}" opacity=".6"/>`;
+  if (a.baju === 'jaket') deco = `<path d="M52 81 L68 81 L66 124 L54 124Z" fill="#F6F3EE"/>${[88, 94, 100, 106, 112, 118].map(y => `<rect x="53" y="${y}" width="14" height="2.6" fill="#7FA7CF" opacity=".7"/>`).join('')}<path d="M50 80 L56 96 L52 124 M70 80 L64 96 L68 124" stroke="${shd}" stroke-width="3" fill="none"/><path d="M48 80 Q60 76 72 80" stroke="${shd}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const sl = d => `<path d="${d}" stroke="${sh}" stroke-width="11" fill="none" stroke-linecap="round"/>`, fo = (d, c) => `<path d="${d}" stroke="${c || s}" stroke-width="8.5" fill="none" stroke-linecap="round"/>`;
+  let arms = '';
+  if (a.pose === 'pinggang') arms = sl('M36 88 Q25 92 23 101') + fo('M23 101 Q22 111 35 112') + `<circle cx="36" cy="112" r="5" fill="${s}"/>` + sl('M84 88 Q95 92 97 101') + fo('M97 101 Q98 111 85 112') + `<circle cx="84" cy="112" r="5" fill="${s}"/>`;
+  if (a.pose === 'lipat') arms = sl('M36 88 Q30 94 33 100') + sl('M84 88 Q90 94 87 100') + fo('M33 101 Q46 112 76 104', sd) + fo('M87 101 Q74 112 44 104') + `<circle cx="45" cy="104" r="4.6" fill="${s}"/><circle cx="76" cy="104" r="4.6" fill="${sd}"/>`;
+  if (a.pose === 'salam') arms = sl('M36 88 Q29 100 31 114') + fo('M31 114 L31 122');
+  const up = a.pose === 'salam';
+  const raised = `<g data-r="armUp" transform="translate(84 88) rotate(${up ? 0 : 70})" style="opacity:${up ? 1 : 0}">${sl('M0 0 Q9 -6 11 -16')}${fo('M11 -16 Q13 -26 11 -33')}<g transform="translate(11 -37)"><circle r="5.4" fill="${s}"/><path d="M-2 -3 L-4 -11 M2 -3 L4 -11" stroke="${s}" stroke-width="3.2" stroke-linecap="round"/></g></g>`;
+  let acc = '';
+  if (a.acc === 'kacamata') acc = `<g fill="rgba(255,255,255,.2)" stroke="#3A2621" stroke-width="1.6"><circle cx="49" cy="51" r="7.6"/><circle cx="71" cy="51" r="7.6"/></g><path d="M56.6 51h6.8" stroke="#3A2621" stroke-width="1.6"/>`;
+  if (a.acc === 'topi') acc = `<path d="M33 36 Q35 13 60 12 Q85 13 87 36 Z" fill="${avDk(sh, .92)}"/><path d="M30 36 Q60 30 92 38" stroke="${avDk(sh, .75)}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const bc = a.hair === 'hijab' || a.hair === 'botak' ? avDk(s, .62) : avDk(h, .9);
+  return `<defs><clipPath id="avc${n}"><circle cx="60" cy="60" r="58"/></clipPath><clipPath id="avt${n}"><path d="${tp}"/></clipPath></defs>
+<g clip-path="url(#avc${n})"><circle cx="60" cy="60" r="60" fill="${a.bg}"/><g data-r="all"><g data-r="hb">${back}</g>
+<g data-r="body"><path d="${tp}" fill="${sh}"/>${deco}<path d="M53 72 h14 v9 q-7 5 -14 0Z" fill="${sd}"/>${arms}</g>${raised}
+<g data-r="head">${ears}<ellipse cx="60" cy="49" rx="27" ry="26" fill="${s}"/><g data-r="hf">${front}</g>
+<ellipse cx="42" cy="61" rx="6" ry="4.6" fill="#F2A39A" opacity=".55"/><ellipse cx="78" cy="61" rx="6" ry="4.6" fill="#F2A39A" opacity=".55"/>
+<path data-r="bl" d="M45 41 q4 -2 8 0" stroke="${bc}" stroke-width="1.8" fill="none" stroke-linecap="round"/><path data-r="br" d="M67 41 q4 -2 8 0" stroke="${bc}" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+${eye(49)}${eye(71)}<path d="M59 57 q1.5 1.6 3 0" stroke="${avDk(s, .8)}" stroke-width="1.5" fill="none" stroke-linecap="round"/><g data-r="mouth">${avMulut(a, 0)}</g>${acc}</g></g></g>`;
+}
+function avMulut(a, o) {
+  const k = a.ex === 'kalem' ? 4.5 : 7;
+  if (a.ex === 'ceria' && o < .2) o = .7;
+  if (o < .2) return `<path d="M${60 - k} 64 Q60 ${a.ex === 'kalem' ? 66.5 : 70} ${60 + k} 64" stroke="#7A3A30" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const d = 63 + o * 9;
+  return `<path d="M${59 - k} 63 Q60 ${d + 3} ${61 + k} 63 Q60 64.5 ${59 - k} 63Z" fill="#8A3A33"/><ellipse cx="60" cy="${d - 1}" rx="${k * .55}" ry="${2 + o * 1.6}" fill="#EF8C86"/>`;
+}
+/* ukuran kecil memakai potongan wajah supaya tetap jelas di 24–32px */
+const avSvg = (cfg, besar) => `<svg viewBox="${besar ? '0 0 120 120' : '16 10 88 88'}" class="avsvg" aria-hidden="true">${avArt(cfg)}</svg>`;
+/* pengganti <span class="av">inisial</span> di seluruh aplikasi */
+function avHtml(u, title) {
+  u = u || {}; const t = title ? ` title="${esc(u.nama || '')}"` : '';
+  return u.avatar ? `<span class="av avx"${t}>${avSvg(u.avatar)}</span>` : `<span class="av"${t}>${initials(u.nama || '?')}</span>`;
+}
+
+/* ---------- mesin animasi untuk avatar besar ---------- */
+const AV_MESIN = new Set();
+function avHidupkan(svg, cfg) {
+  const q = k => svg.querySelector(`[data-r="${k}"]`), R = { all: q('all'), hb: q('hb'), body: q('body'), armUp: q('armUp'), head: q('head'), hf: q('hf'), bl: q('bl'), br: q('br'), mouth: q('mouth'), ears: q('ears') };
+  const eyes = [...svg.querySelectorAll('.avlid')], pups = [...svg.querySelectorAll('.avpup')], a = { ...AV_DEF, ...cfg };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sp = (o, t, k, d) => { o.v += (t - o.x) * k; o.v *= d; o.x += o.v; };
+  const S = { look: { x: 0, y: 0 } }; ['lx', 'ly', 'tilt', 'hair', 'hairF', 'jy', 'brow', 'open', 'arm', 'armShow'].forEach(k => S[k] = { x: 0, v: 0 }); S.sq = { x: 1, v: 0 };
+  let ptr = null, idleT = 0, blinkT = 1.5, blink = 0, mode = null, mt = 0, browT = 0, lastHead = 0, lastM = '', last = performance.now(), T = 0, hidup = true;
+  const onMove = e => { const r = svg.getBoundingClientRect(); if (!r.width) return; const x = (e.clientX - (r.left + r.width / 2)) / (r.width * 1.5), y = (e.clientY - (r.top + r.height * .42)) / (r.height * 1.5); ptr = Math.abs(x) < 2.5 && Math.abs(y) < 2.5 ? { x, y } : null; };
+  document.addEventListener('pointermove', onMove);
+  const api = { act: m => { mode = m; mt = 0; }, stop: () => { hidup = false; document.removeEventListener('pointermove', onMove); AV_MESIN.delete(api); } };
+  AV_MESIN.add(api);
+  svg.addEventListener('click', () => api.act('hop'));
+  function frame(now) {
+    if (!hidup) return; if (!svg.isConnected) return api.stop();
+    const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+    if (ptr) { S.look.x = Math.max(-1, Math.min(1, ptr.x)); S.look.y = Math.max(-1, Math.min(1, ptr.y)); }
+    else { idleT -= dt; if (idleT <= 0) { idleT = 1.6 + Math.random() * 2.6; S.look.x = Math.random() < .35 ? 0 : (Math.random() * 2 - 1) * .9; S.look.y = (Math.random() * 2 - 1) * .5; if (Math.random() < .3) browT = .6; } }
+    sp(S.lx, S.look.x, .12, .72); sp(S.ly, S.look.y, .12, .72);
+    let tTilt = S.lx.x * 6 + Math.sin(T * .9) * 2.2, sqT = 1, browTg = 0, openTg = 0, armTg = a.pose === 'salam' ? Math.sin(T * 2.2) * .06 : 0, showTg = a.pose === 'salam' ? 1 : 0;
+    if (mode) { mt += dt;
+      if (mode === 'hop') { if (mt < .14) sqT = .86; else if (mt < .2) { sqT = 1.12; S.jy.v -= 3.2; } else if (mt < .9) { openTg = 1; browTg = 1; } else mode = null; }
+      if (mode === 'wave') { showTg = 1; armTg = Math.sin(mt * 13) * .45; openTg = .8; browTg = .6; tTilt += Math.sin(mt * 6) * 4; if (mt > 1.7) mode = null; }
+      if (mode === 'wow') { browTg = 1.6; openTg = 1.3; sqT = mt < .12 ? 1.1 : 1; tTilt -= 6; if (mt > 1.2) mode = null; } }
+    if (browT > 0) { browT -= dt; browTg = Math.max(browTg, .8); }
+    S.jy.v += 9.8 * dt * 6; S.jy.x += S.jy.v; if (S.jy.x > 0) { if (S.jy.v > 2) S.sq.v -= S.jy.v * .03; S.jy.x = 0; S.jy.v = 0; }
+    sp(S.sq, sqT, .25, .62); sp(S.tilt, tTilt, .08, .8); sp(S.brow, browTg, .2, .7); sp(S.open, openTg, .2, .7); sp(S.arm, armTg, .25, .7); sp(S.armShow, showTg, .2, .7);
+    const hv = S.tilt.x - lastHead; lastHead = S.tilt.x; sp(S.hair, -hv * 18 - S.jy.v * 1.2, .09, .86); sp(S.hairF, -hv * 8, .12, .8);
+    blinkT -= dt; if (blinkT <= 0) { blink = 1; blinkT = 2.2 + Math.random() * 3.2; if (Math.random() < .2) blinkT = .25; }
+    const lid = blink > 0 ? Math.max(.08, 1 - Math.sin(Math.min(1, blink) * Math.PI)) : 1; if (blink > 0) { blink -= dt * 7; if (blink <= 0) blink = 0; }
+    const br = reduce ? 0 : Math.sin(T * 1.7), sq = reduce ? 1 : S.sq.x, sx = 1 + (1 - sq) * .9;
+    R.all.setAttribute('transform', `translate(60 118) scale(${sx} ${sq}) translate(-60 -118) translate(0 ${reduce ? 0 : S.jy.x})`);
+    R.body.setAttribute('transform', `translate(60 120) scale(${1 + br * .006} ${1 + br * .012}) translate(-60 -120)`);
+    R.head.setAttribute('transform', `translate(${S.lx.x * 2} ${-br * .9 + S.ly.x * 1.2}) rotate(${reduce ? 0 : S.tilt.x} 60 76)`);
+    if (R.ears) R.ears.setAttribute('transform', `translate(${-S.lx.x * .5} ${S.brow.x * -.6})`);
+    R.hb.setAttribute('transform', `translate(${S.lx.x * 1.2} ${-br * .6}) rotate(${reduce ? 0 : S.tilt.x * .8 + S.hair.x} 60 26)`);
+    R.hf.setAttribute('transform', `rotate(${reduce ? 0 : S.hairF.x} 60 26)`);
+    const by = -S.brow.x * 3; R.bl.setAttribute('transform', `translate(0 ${by}) rotate(${-S.brow.x * 7} 49 41)`); R.br.setAttribute('transform', `translate(0 ${by}) rotate(${S.brow.x * 7} 71 41)`);
+    eyes.forEach(e => e.setAttribute('transform', `scale(${1 + S.brow.x * .07} ${lid * (1 + S.brow.x * .1)})`)); pups.forEach(p => p.setAttribute('transform', `translate(${S.lx.x * 1.8} ${S.ly.x * 1.6})`));
+    const m = avMulut(a, Math.max(0, S.open.x) > .2 ? Math.min(1.3, S.open.x) : 0); if (m !== lastM) { R.mouth.innerHTML = m; lastM = m; }
+    R.armUp.setAttribute('transform', `translate(84 88) rotate(${(1 - S.armShow.x) * 70 + S.arm.x * 40})`); R.armUp.style.opacity = Math.max(0, Math.min(1, S.armShow.x * 1.6));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return api;
+}
+/* hidupkan semua avatar besar yang ada di halaman/modal (data-avhidup) */
+function avPasang(root) {
+  (root || document).querySelectorAll('[data-avhidup]:not([data-avon])').forEach(el => {
+    el.dataset.avon = 1; const u = user(el.dataset.avhidup); if (!u?.avatar) return;
+    el._av = avHidupkan(el.querySelector('svg'), u.avatar);
+  });
+}
+
+/* ---------- perakit avatar ---------- */
+let AV_DRAFT = null, AV_ANIM = null;
+function avPerakitIsi() {
+  const a = AV_DRAFT, opsi = k => AV_OPSI[k].map(x => { const v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : '', on = a[k] === v;
+    return Array.isArray(x) ? `<button type="button" class="avop${on ? ' on' : ''}" data-act="av-set" data-k="${k}" data-v="${v}" aria-pressed="${on}">${l}</button>`
+      : `<button type="button" class="avop c${on ? ' on' : ''}" data-act="av-set" data-k="${k}" data-v="${v}" style="background:${v}" aria-label="${AV_LABEL[k]} ${v}" aria-pressed="${on}"></button>`; }).join('');
+  return `<div class="aved"><div class="avst"><div class="avbig" id="avBig">${avSvg(a, true)}</div>
+      <div class="avacts"><button type="button" class="btn sm" data-act="av-gerak" data-m="hop">Lompat</button><button type="button" class="btn sm" data-act="av-gerak" data-m="wave">Melambai</button><button type="button" class="btn sm" data-act="av-gerak" data-m="wow">Kaget</button></div>
+      <button type="button" class="btn sm ghost" data-act="av-acak">${ic('auto')} Acak</button></div>
+    <div class="avopsi">${Object.keys(AV_OPSI).map(k => `<div class="avrow"><span class="avlb">${AV_LABEL[k]}</span><div class="avsw">${opsi(k)}</div></div>`).join('')}</div></div>`;
+}
+function avPerakitGambar() {
+  AV_ANIM && AV_ANIM.stop(); const box = document.getElementById('avBig'); if (!box) return;
+  box.innerHTML = avSvg(AV_DRAFT, true); AV_ANIM = avHidupkan(box.querySelector('svg'), AV_DRAFT);
+  document.querySelectorAll('.avop').forEach(b => { const on = AV_DRAFT[b.dataset.k] === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+function avBukaPerakit() {
+  const u = me(); AV_DRAFT = { ...AV_DEF, ...(u.avatar || {}) };
+  modal('Avatar saya', avPerakitIsi() + (u.avatar ? `<button type="button" class="btn sm ghost danger avhapus" data-act="av-hapus">Pakai inisial saja</button>` : ''), 'Simpan avatar', () => {
+    u.avatar = { ...AV_DRAFT }; AV_ANIM && AV_ANIM.stop(); closeModal(); rerender(); toast('Avatar disimpan'); return false;
+  });
+  setTimeout(avPerakitGambar, 0);
+}
+const AV_ACT = {
+  'av-buka': () => avBukaPerakit(),
+  'av-set': d => { AV_DRAFT[d.k] = d.v; avPerakitGambar(); AV_ANIM && AV_ANIM.act('hop'); },
+  'av-gerak': d => AV_ANIM && AV_ANIM.act(d.m),
+  'av-acak': () => { Object.keys(AV_OPSI).forEach(k => { const l = AV_OPSI[k], x = l[Math.floor(Math.random() * l.length)]; AV_DRAFT[k] = Array.isArray(x) ? x[0] : x; }); avPerakitGambar(); AV_ANIM && AV_ANIM.act('hop'); },
+  'av-hapus': () => { const u = me(); delete u.avatar; AV_ANIM && AV_ANIM.stop(); closeModal(); rerender(); toast('Avatar dihapus, kembali ke inisial'); },
+};
+/* contoh avatar untuk data demo */
+function avSeedDemo(users) {
+  const c = { u3: { skin: '#F3C9A8', hair: 'hijab', hc: '#2F6B5C', pose: 'salam', baju: 'polos', shirt: '#E7A8C3', ex: 'senyum', acc: 'tidak', bg: '#E4F0EA' },
+    u15: { skin: '#E0A77E', hair: 'hijab', hc: '#B85C86', pose: 'lipat', baju: 'garis', shirt: '#9DBCE6', ex: 'ceria', acc: 'kacamata', bg: '#F5E9F0' } };
+  users.forEach(u => { if (c[u.id] && !u.avatar) u.avatar = c[u.id]; });
+}
 
 /* ===== utils ===== */
 const IS_ARTIFACT = !!window.__HCS_ARTIFACT__;
@@ -2059,7 +2248,8 @@ let S;
 S = null;
 if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
 if (S && !S.a360) Object.assign(S, a360Seed(Date.now(), 864e5));   // data contoh lama tanpa modul 360°
-if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));   // data contoh lama tanpa kanban
+if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));
+if (S && !window.__HCS_CLOUD__ && !S.avSeed) { avSeedDemo(S.users); S.avSeed = 1; }   // contoh avatar di data demo   // data contoh lama tanpa kanban
 if (S && !S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
@@ -2405,7 +2595,7 @@ const row = ({ href, tag, title, sub, right }) => `<div class="row" data-href="$
 const kv = (k, v, cls) => `<div class="kv ${cls || ''}"><span>${k}</span><span class="num">${v}</span></div>`;
 const opts = (arr, sel) => arr.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const timeOpts = (sel, from = 7 * 60, to = 21 * 60) => { let h = ''; for (let m = from; m <= to; m += 15) { const t = fromMin(m); h += `<option value="${t}" ${t === sel ? 'selected' : ''}>${jam(t)}</option>`; } return h; };
-const userCell = id => { const u = user(id); return `${esc(u.nama)}<span class="s">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</span>`; };
+const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(u)}<span class="ucn">${esc(u.nama)}<span class="s">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</span></span></span>`; };
 
 function pending() {
   const m = me().id;
@@ -6729,7 +6919,7 @@ function renderShell(cur, title) {
   $('#prefs').innerHTML = prefControls();
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
-  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya"><span class="av">${initials(u.nama)}</span><span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
+  $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya">${avHtml(u)}<span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
   const g = (NAV_ALL[cur] && NAV_ALL[cur][2]) || (['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan'].includes(cur) ? 'lnd' : ['fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf'].includes(cur) ? 'ta' : null);
   $('#ttl').innerHTML = g && g !== 'sys' && !SOON.includes(cur) ? `<span class="muted" style="font-weight:500">${GROUPS[g]}</span> <span class="faint">/</span> ${esc(title)}` : esc(title);
   const items = navOf().filter(x => !SOON.includes(x[0]) && !DASH.includes(x[0]) && !['karyawan', 'asm360'].includes(x[0]));
@@ -6745,7 +6935,7 @@ function renderShell(cur, title) {
   const un = S.notifs.filter(n => n.userId === u.id && !n.read).length;
   $('#bellDot').innerHTML = un ? `<span class="dot">${un}</span>` : '';
   $('#persona').value = S.persona;
-  $('#meTop').innerHTML = `<span class="av">${initials(u.nama)}</span>`;
+  $('#meTop').innerHTML = avHtml(u);
 }
 
 const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian Aset', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
@@ -6916,7 +7106,7 @@ let gantiEmail = async (email, pw) => {
 const ACT = {
   'akun-saya': () => {
     const u = me();
-    modal('Akun saya', `<div class="akn"><span class="av">${initials(u.nama)}</span><div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
+    modal('Akun saya', `<div class="akn">${u.avatar ? `<button type="button" class="aknav" data-act="av-buka" data-avhidup="${u.id}" title="Ubah avatar">${avSvg(u.avatar, true)}</button>` : `<span class="av">${initials(u.nama)}</span>`}<div style="min-width:0"><b>${esc(u.nama)}</b><span class="muted">${esc([u.jabatan, u.dept].filter(x => x && x !== '-').join(' · '))}</span><button type="button" class="aknlink" data-act="av-buka">${u.avatar ? 'Ubah avatar' : 'Buat avatar kartun'}</button></div><button type="button" class="btn sm ghost" data-act="logout">${ic('logout')} Keluar</button></div>
       <div class="f"><label>Email login sekarang</label><div class="akn-now num" data-noi18n>${esc(u.email)}</div></div>
       <fieldset class="akn-ganti"><legend>Ganti email login</legend>
         <div class="f"><label for="aknMail">Email baru</label><input type="email" id="aknMail" name="email" autocomplete="email" placeholder="nama@gmail.com"></div>
@@ -6930,6 +7120,7 @@ const ACT = {
       gantiEmail(email, fd.get('pw') || '').then(() => { closeModal(); rerender(); toast(`Email login diganti ke ${email}`); }, e => { btn.disabled = false; err(e.message); });
       return false;
     });
+    setTimeout(() => avPasang(document.getElementById('modal')), 0);
   },
   'pw-lihat': (d, b) => { const i = b.previousElementSibling, lihat = i.type === 'password'; i.type = lihat ? 'text' : 'password'; const t = lihat ? 'Sembunyikan password' : 'Lihat password'; b.innerHTML = ic(lihat ? 'eyeoff' : 'eye'); b.setAttribute('aria-pressed', lihat); b.setAttribute('aria-label', t); b.title = t; i.focus(); const n = i.value.length; i.setSelectionRange(n, n); },
   mclose: closeModal,
@@ -7390,7 +7581,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];

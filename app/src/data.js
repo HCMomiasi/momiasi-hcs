@@ -245,7 +245,8 @@ try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = nul
 if (!S || S.v !== 12) S = seed();
 if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
 if (S && !S.a360) Object.assign(S, a360Seed(Date.now(), 864e5));   // data contoh lama tanpa modul 360°
-if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));   // data contoh lama tanpa kanban
+if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));
+if (S && !window.__HCS_CLOUD__ && !S.avSeed) { avSeedDemo(S.users); S.avSeed = 1; }   // contoh avatar di data demo   // data contoh lama tanpa kanban
 if (S && !S.kons) { const now = Date.now(); S.kons = konsSeed(n => addDays(TODAY, n), now, (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' }), TODAY.slice(0, 7).replace('-', '/')); S.seq.KS = S.seq.KS || 7; }   // data contoh lama
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 

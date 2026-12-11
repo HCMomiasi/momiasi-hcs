@@ -85,7 +85,7 @@ const row = ({ href, tag, title, sub, right }) => `<div class="row" data-href="$
 const kv = (k, v, cls) => `<div class="kv ${cls || ''}"><span>${k}</span><span class="num">${v}</span></div>`;
 const opts = (arr, sel) => arr.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 const timeOpts = (sel, from = 7 * 60, to = 21 * 60) => { let h = ''; for (let m = from; m <= to; m += 15) { const t = fromMin(m); h += `<option value="${t}" ${t === sel ? 'selected' : ''}>${jam(t)}</option>`; } return h; };
-const userCell = id => { const u = user(id); return `${esc(u.nama)}<span class="s">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</span>`; };
+const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(u)}<span class="ucn">${esc(u.nama)}<span class="s">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</span></span></span>`; };
 
 function pending() {
   const m = me().id;
