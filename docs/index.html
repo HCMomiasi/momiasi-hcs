@@ -1135,6 +1135,45 @@ body.pmdragging .pmk:hover{border-color:var(--line)}
 .nav a.nsub .cnt+svg{margin-left:6px}
 .pmfly a .cnt{margin-left:auto}
 
+/* ===== Tema "Kartu lembut": latar mint, kartu putih tanpa garis, sudut membulat, tombol kapsul ===== */
+:root{--bg:#E4F1EC;--r:16px;--soft-col:rgba(255,255,255,.55)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0E1513;--soft-col:rgba(255,255,255,.03)}}
+:root[data-theme="dark"]{--bg:#0E1513;--soft-col:rgba(255,255,255,.03)}
+.side{background:var(--bg);border-right:0}
+.nav a{border-radius:12px}
+.nav a:hover{background:var(--soft-col)}
+.nav a.on,.nav a.nsub.hov{background:var(--surface);color:var(--brand-ink)}
+.top{background:var(--bg);border-bottom:0}
+.ibtn{border-radius:999px}
+.ibtn:hover{background:var(--surface)}
+.ibtn .dot{border-color:var(--bg)}
+.btn{border-radius:999px}
+.btn:not(.primary):not(.danger-solid):not(.ghost){border-color:var(--line)}
+.card,.tile,.npanel,.modcard,.cand-in,.rcard,.task,.upick-pop{border-color:transparent}
+.card{border-radius:var(--r);overflow:hidden}
+.card-h{padding:16px 20px}
+.tile{border-radius:var(--r);padding:16px 18px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=email],input[type=password],input[type=url],input[type=search],select,textarea{border-radius:12px}
+.tabs{border-bottom:0;gap:6px;padding-bottom:2px}
+.tabs a{border:0;border-radius:999px;margin:0;padding:7px 14px}
+.tabs a:hover{background:var(--soft-col)}
+.tabs a.on{background:var(--surface);color:var(--brand-ink)}
+.tabs a.on .c{background:var(--brand-soft);color:var(--brand-ink)}
+.mbox{border-radius:20px}
+.drawer .dbox{border-radius:22px 22px 0 0}
+.bnav{border-top:0;box-shadow:0 -1px 0 var(--line)}
+.pmcol{background:var(--soft-col);border-color:transparent;border-radius:18px}
+.pmcol.over{background:var(--surface)}
+.pmk{border-color:transparent;border-radius:12px}
+.pmk:hover{border-color:var(--brand-line)}
+.pmpan{border-left:0;border-radius:20px 0 0 20px}
+.pmfly{border-radius:16px}
+.pmfly a{border-radius:10px}
+.chip{border-color:transparent}
+.chip:hover{border-color:var(--brand-line)}
+.pmf input,.pmf select,.fbar input,.fbar select,.pmrf input,.pmrf select,.fbar .search input{border-color:transparent}
+.pmf input:hover,.pmf select:hover,.fbar input:hover,.fbar select:hover,.pmrf select:hover{border-color:var(--brand-line)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
