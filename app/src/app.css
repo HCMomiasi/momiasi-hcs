@@ -1337,3 +1337,5 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
   .kagd{grid-template-columns:1fr;gap:2px;padding:10px 12px}.kagt{padding:0}.kagj{width:74px;font-size:11.5px}
 }
 .korg{display:inline-flex;align-items:center;gap:10px}.korg>span{display:flex;flex-direction:column;line-height:1.3}.korg b{font-weight:600}.korg .muted{font-size:12px}
+.kopsi{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.kopsi .fgrid{margin-top:10px}

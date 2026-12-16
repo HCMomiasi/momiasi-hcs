@@ -6,6 +6,7 @@ const KS_IDX = { menunggu_hcga: 1, dipesan: 2, selesai: 4 };
 const KS_DONE = ['selesai', 'ditolak', 'dibatalkan'];
 const ksItems = k => (k.items || []).map(x => x.j === 'lain' && k.lainKet ? `${esc(k.lainKet)}${x.porsi > 1 ? ' × ' + x.porsi : ''}` : `${KS_JENIS[x.j]} · ${x.porsi} porsi`);
 const ksPorsi = k => (k.items || []).reduce((a, x) => a + (+x.porsi || 0), 0);
+const ksKal = k => ({ jenis: 'kons', id: k.id, no: k.no, tgl: k.tanggal, jam: k.jam, srcTgl: k.tanggal, srcJam: k.jam, judul: `Siapkan konsumsi · ${user(k.userId).nama.split(' ')[0]}${LOKASI[k.lok] ? ' (' + LOKASI[k.lok] + ')' : ''}`, catatan: `${(k.items || []).map(x => x.j === 'lain' && k.lainKet ? k.lainKet : `${KS_JENIS[x.j]} · ${x.porsi} porsi`).join(' + ')}${k.alasan ? ' · ' + k.alasan : ''}` });
 const ksWaktu = k => `${relDay(k.tanggal)} · ${jam(k.jam)}`;
 
 function konsSeed(d, now, L, mo) {
@@ -103,8 +104,8 @@ function vKonsDetail(id) {
 }
 
 const KS_ACT = {
-  'ks-ok': d => { const k = S.kons.find(x => x.id === d.id); modal('Setujui & pesan konsumsi?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p><div class="f"><label>Dipesan dari <span class="faint">(opsional)</span></label><input type="text" name="vendor" placeholder="mis. GrabFood · Warung Padang"></div>${noteField('Catatan untuk pemohon')}`, 'Setujui', fd => {
-    k.status = 'dipesan'; k.pesan = { vendor: (fd.get('vendor') || '').trim(), at: Date.now() };
+  'ks-ok': d => { const k = S.kons.find(x => x.id === d.id); modal('Setujui & pesan konsumsi?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p><div class="f"><label>Dipesan dari <span class="faint">(opsional)</span></label><input type="text" name="vendor" placeholder="mis. GrabFood · Warung Padang"></div>${noteField('Catatan untuk pemohon')}${kalOpsiHtml(ksKal(k))}`, 'Setujui', fd => {
+    kalDariApproval(fd, ksKal(k)); k.status = 'dipesan'; k.pesan = { vendor: (fd.get('vendor') || '').trim(), at: Date.now() };
     addLog(k, 'Menyetujui & memesan', [k.pesan.vendor, (fd.get('note') || '').trim()].filter(Boolean).join(' · '));
     notify(k.userId, `Konsumsi ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} disetujui HCGA dan sedang dipesan`, `#/konsumsi/${k.id}`); rerender(); toast('Disetujui · tandai "Sudah diantar" setelah konsumsi sampai'); }); },
   'ks-tolak': d => { const k = S.kons.find(x => x.id === d.id); modal('Tolak pengajuan konsumsi?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; } k.status = 'ditolak'; addLog(k, 'Menolak', fd.get('note')); notify(k.userId, `Pengajuan konsumsi ditolak: ${fd.get('note')}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan ditolak'); }, true); },

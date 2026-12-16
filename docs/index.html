@@ -1352,6 +1352,8 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
   .kagd{grid-template-columns:1fr;gap:2px;padding:10px 12px}.kagt{padding:0}.kagj{width:74px;font-size:11.5px}
 }
 .korg{display:inline-flex;align-items:center;gap:10px}.korg>span{display:flex;flex-direction:column;line-height:1.3}.korg b{font-weight:600}.korg .muted{font-size:12px}
+.kopsi{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)}
+.kopsi .fgrid{margin-top:10px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -2101,6 +2103,7 @@ function kalDetail(e, tgl) {
     <dt>Kalender</dt><dd><span data-noi18n>${esc(c.nama)}</span>${kat ? ` · <span class="pml ${c.warna}" data-noi18n>${esc(kat.nama)}</span>` : ''}</dd>
     ${e.pic ? `<dt>PIC</dt><dd>${kalOrg(e.pic)}</dd>` : ''}
     ${orang.length ? `<dt>Peserta</dt><dd><div class="kpes">${orang.map(kalOrg).join('')}</div></dd>` : ''}
+    ${e.sumber && KAL_SUMBER[e.sumber.jenis] ? `<dt>Pengajuan</dt><dd><a class="link" href="${KAL_SUMBER[e.sumber.jenis][1]}${e.sumber.id}" data-act="kal-src" data-href2="${KAL_SUMBER[e.sumber.jenis][1]}${e.sumber.id}">${KAL_SUMBER[e.sumber.jenis][0]}${e.sumber.no ? ' · ' + esc(e.sumber.no) : ''}</a><br><span class="muted" style="font-size:12px">Ikut terhapus bila pengajuan dibatalkan.</span></dd>` : ''}
     ${e.catatan ? `<dt>Catatan</dt><dd style="white-space:pre-line" data-noi18n>${esc(e.catatan)}</dd>` : ''}
     <dt>Pengingat</dt><dd>${e.ingat ? 'H-1 ke PIC & peserta' : 'Tidak ada'}</dd>
     </dl><p class="muted" style="margin:10px 0 0;font-size:12px">Dibuat ${esc(user(e.dibuat?.by)?.nama || '')} · ${fdt(e.dibuat?.at || Date.now())}${e.ulang ? '. Perubahan berlaku untuk semua pengulangan.' : ''} · <a href="#" class="link" style="color:var(--red)" data-act="kal-del" data-id="${e.id}">Hapus acara</a></p>`,
@@ -2109,6 +2112,7 @@ function kalDetail(e, tgl) {
 
 const KAL_ACT = {
   'kal-new': (d, el, ev) => { if (!S.calCals?.length) return; const off = kalOff(), c = S.calCals.find(x => !off.includes(x.id)) || S.calCals[0]; kalForm({ calId: c.id, mulai: d.tgl || TODAY, selesai: d.tgl || TODAY, peserta: [] }); },
+  'kal-src': d => { closeModal(); go(d.href2); },
   'kal-goto': d => go(kalUrl('minggu', d.tgl)),
   'kal-ev': d => { const e = KE(d.id); if (e) kalDetail(e, d.tgl || e.mulai); },
   'kal-tog': d => { const a = kalOff(), i = a.indexOf(d.id); i < 0 ? a.push(d.id) : a.splice(i, 1); kalOffSet(a); rerender(); },
@@ -2134,7 +2138,7 @@ document.addEventListener('change', ev => {
 // Pengingat H-1: dijalankan saat anggota tim HC membuka aplikasi; tiap kemunculan hanya dikirim sekali.
 function kalIngat() {
   if (!S.calEvents?.length || !['admin', 'superadmin'].includes(me()?.role)) return;
-  const besok = addDays(TODAY, 1); let ubah = false;
+  const besok = addDays(TODAY, 1); let ubah = kalSinkron();
   S.calEvents.forEach(e => {
     if (!e.ingat || (e.ingatLog || {})[besok] || !KC(e.calId)) return;
     if (!kalKejadian(e, besok, besok).some(o => o.tgl === besok)) return;
@@ -2168,6 +2172,47 @@ function kalSeed(now, D) {
   ];
   return { calCals: cals, calEvents: evs };
 }
+
+/* ===== Dari persetujuan GA ke Kalender Tim =====
+   Saat HCGA menyetujui perjalanan dinas / pengajuan konsumsi, bisa langsung dibuatkan acara (judul bisa diubah).
+   Acara mengikuti pengajuannya: ikut terhapus bila pengajuan dibatalkan/dihapus, dan ikut pindah bila jadwal konsumsi berubah. */
+function kalOpsiHtml(o) {
+  if (!S.calCals?.length) return '';
+  const off = kalOff(), c0 = S.calCals.find(x => !off.includes(x.id)) || S.calCals[0];
+  return `<div class="kopsi"><label class="check"><input type="checkbox" name="kalAdd" checked> Tambahkan ke Kalender Tim</label>
+    <div class="fgrid" data-kaladd>
+      <div class="f full"><label>Judul acara</label><input type="text" name="kalJudul" value="${esc(o.judul)}"></div>
+      <div class="f"><label>Kalender</label><select name="kalCal">${opts(S.calCals.map(x => [x.id, x.nama]), c0.id)}</select></div>
+      <div class="f"><label>Tanggal</label><input type="date" name="kalTgl" value="${o.tgl}"></div>
+      ${o.jam ? `<div class="f"><label>Jam mulai</label><input type="time" name="kalJam" value="${o.jam}" step="900"></div><div class="f"><label>Jam selesai</label><input type="time" name="kalJamS" value="${o.jamS || fromMin(Math.min(toMin(o.jam) + 30, 23 * 60 + 45))}" step="900"></div>` : ''}
+    </div></div>`;
+}
+function kalDariApproval(fd, o) {
+  if (!fd.get('kalAdd') || !S.calCals?.length) return;
+  const judul = (fd.get('kalJudul') || '').trim() || o.judul, tgl = fd.get('kalTgl') || o.tgl, jm = fd.get('kalJam') || '', js = fd.get('kalJamS') || '';
+  const seharian = !jm || !js || js <= jm;
+  const e = { id: 'ke' + uid(), calId: KC(fd.get('kalCal')) ? fd.get('kalCal') : S.calCals[0].id, judul, kat: '', seharian, mulai: tgl, selesai: tgl, jamMulai: seharian ? '' : jm, jamSelesai: seharian ? '' : js,
+    ulang: '', ulangSampai: '', pic: me().id, peserta: [], ingat: true, catatan: o.catatan || '', sumber: { jenis: o.jenis, id: o.id, no: o.no, tgl: o.srcTgl || '', jam: o.srcJam || '' }, dibuat: { by: me().id, at: Date.now() } };
+  S.calEvents.push(e);
+}
+const KAL_SUMBER = { trips: ['Perjalanan dinas', '#/dinas/'], kons: ['Pengajuan konsumsi', '#/konsumsi/'] };
+function kalSinkron() {
+  if (!S.calEvents?.length) return false;
+  let ubah = false;
+  S.calEvents = S.calEvents.filter(e => {
+    if (!e.sumber || !S[e.sumber.jenis]) return true;
+    const src = S[e.sumber.jenis].find(x => x.id === e.sumber.id);
+    if (!src || ['dibatalkan', 'ditolak'].includes(src.status)) { ubah = true; return false; }
+    if (e.sumber.jenis === 'kons' && e.sumber.tgl && (src.tanggal !== e.sumber.tgl || src.jam !== e.sumber.jam)) {
+      e.mulai = e.selesai = src.tanggal;
+      if (!e.seharian && src.jam) { const dur = toMin(e.jamSelesai) - toMin(e.jamMulai); e.jamMulai = src.jam; e.jamSelesai = fromMin(Math.min(toMin(src.jam) + Math.max(15, dur), 23 * 60 + 45)); }
+      e.sumber.tgl = src.tanggal; e.sumber.jam = src.jam; delete e.ingatLog; ubah = true;
+    }
+    return true;
+  });
+  return ubah;
+}
+document.addEventListener('change', ev => { const t = ev.target; if (t.name === 'kalAdd' && t.closest('#modal')) { const b = t.closest('.kopsi').querySelector('[data-kaladd]'); if (b) b.hidden = !t.checked; } });
 
 /* ---------- Avatar kartun: dirakit sendiri di Akun saya, tampil di seluruh aplikasi ----------
    Konfigurasi disimpan di profil (u.avatar). Ukuran kecil: berkedip sesekali. Ukuran besar (perakit & Akun saya):
@@ -4413,6 +4458,7 @@ Object.assign(EN, {"Ruang Kerja · Papan Kanban": "Workspace · Kanban board", "
 Object.assign(EN, {"Kendaraan pulang": "Return transport", "Sama dengan berangkat": "Same as departure", "Beda kendaraan": "Different transport", "mis. berangkat kereta, pulang travel": "e.g. train out, shuttle van back", "Moda pulang": "Return transport", "Moda berangkat": "Departure transport", "Sebutkan transportasi pulang": "Specify return transport", "Tiket pulang": "Return ticket", "Tiket berangkat": "Departure ticket", "Kode booking pulang": "Return booking code", "Kode booking berangkat": "Departure booking code", "diatur sendiri": "self-arranged", "Isi detail tiket pulang terlebih dahulu": "Fill in the return ticket first"});
 Object.assign(EN, {"Permintaan Pembelian": "Purchase Requests", "Permintaan pembelian": "Purchase requests", "Ajukan Permintaan Pembelian": "New Purchase Request", "Ajukan permintaan": "New request", "Permintaan pembelian per kategori": "Purchase requests by category", "Permintaan pembelian menunggu Anda": "Purchase requests awaiting you", "Permintaan pembelian menunggu persetujuan": "Purchase requests awaiting approval", "Setujui permintaan pembelian?": "Approve purchase request?", "Tolak permintaan pembelian?": "Reject purchase request?", "Semua permintaan pembelian aset & perlengkapan.": "All asset & supply purchase requests.", "Menyetujui permintaan pembelian sebelum HC": "Approves purchase requests before HC"});
 Object.assign(EN, {"Kalender Tim": "Team Calendar", "Ruang Kerja · Kalender Tim": "Workspace · Team Calendar", "Kalender baru": "New calendar", "Acara baru": "New event", "Ubah acara": "Edit event", "Simpan acara": "Save event", "Sepanjang hari": "All day", "Berulang sampai": "Repeat until", "Tidak berulang": "Does not repeat", "Setiap hari": "Every day", "Setiap minggu": "Every week", "Setiap bulan": "Every month", "Kirim pengingat H-1 ke PIC & peserta": "Send a reminder 1 day before to PIC & attendees", "H-1 ke PIC & peserta": "1 day before to PIC & attendees", "Kalender HCGA": "HCGA Calendar", "Agenda bersama tim HC. Setiap fungsi bisa punya kalender sendiri.": "Shared agenda for the HC team. Each function can have its own calendar.", "Nama kalender": "Calendar name", "Kategori acara": "Event categories", "Pisahkan dengan koma.": "Separate with commas.", "Kosongkan bila untuk semua tim HC.": "Leave empty for the whole HC team.", "Hapus kalender ini": "Delete this calendar", "Buat kalender": "Create calendar", "Belum ada kalender": "No calendars yet", "Tanpa kategori": "No category", "Tanggal mulai": "Start date", "Tanggal selesai": "End date", "Jam mulai": "Start time", "Jam selesai": "End time", "Kosongkan bila tanpa batas.": "Leave empty for no end.", "Hapus acara": "Delete event", "Hapus acara?": "Delete event?", "Acara ditambahkan": "Event added", "Acara disimpan": "Event saved", "Acara dihapus": "Event deleted", "Kalender disimpan": "Calendar saved", "Kalender dihapus": "Calendar deleted", "Tidak ada acara dalam 45 hari ke depan.": "No events in the next 45 days.", "Isi judul acara": "Enter the event title", "Atur kalender": "Calendar settings", "Setujui & tandai dibayar": "Approve & mark paid", "Setujui & tandai dibayar?": "Approve & mark paid?", "Lampirkan bukti struk untuk": "Attach receipt proof for"});
+Object.assign(EN, {"Tambahkan ke Kalender Tim": "Add to Team Calendar", "Judul acara": "Event title", "Ikut terhapus bila pengajuan dibatalkan.": "Removed automatically if the request is cancelled.", "Tanggal": "Date"});
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const EN_LONG = Object.keys(EN).filter(k => k.length >= 3 && EN[k] !== k && !/^[a-z][a-z-]*$/.test(k) && !['Desember', 'November', 'Oktober', 'September', 'Agustus', 'Juli', 'Juni', 'Mei', 'April', 'Maret', 'Februari', 'Januari', 'Konten', 'Head', 'Staff'].includes(k)).sort((a, b) => b.length - a.length);
 const EN_RE = new RegExp('(^|[^A-Za-z0-9À-ÿ])(' + EN_LONG.map(reEsc).join('|') + ')(?=$|[^A-Za-z0-9À-ÿ])', 'g');
@@ -4623,6 +4669,7 @@ const KS_IDX = { menunggu_hcga: 1, dipesan: 2, selesai: 4 };
 const KS_DONE = ['selesai', 'ditolak', 'dibatalkan'];
 const ksItems = k => (k.items || []).map(x => x.j === 'lain' && k.lainKet ? `${esc(k.lainKet)}${x.porsi > 1 ? ' × ' + x.porsi : ''}` : `${KS_JENIS[x.j]} · ${x.porsi} porsi`);
 const ksPorsi = k => (k.items || []).reduce((a, x) => a + (+x.porsi || 0), 0);
+const ksKal = k => ({ jenis: 'kons', id: k.id, no: k.no, tgl: k.tanggal, jam: k.jam, srcTgl: k.tanggal, srcJam: k.jam, judul: `Siapkan konsumsi · ${user(k.userId).nama.split(' ')[0]}${LOKASI[k.lok] ? ' (' + LOKASI[k.lok] + ')' : ''}`, catatan: `${(k.items || []).map(x => x.j === 'lain' && k.lainKet ? k.lainKet : `${KS_JENIS[x.j]} · ${x.porsi} porsi`).join(' + ')}${k.alasan ? ' · ' + k.alasan : ''}` });
 const ksWaktu = k => `${relDay(k.tanggal)} · ${jam(k.jam)}`;
 
 function konsSeed(d, now, L, mo) {
@@ -4720,8 +4767,8 @@ function vKonsDetail(id) {
 }
 
 const KS_ACT = {
-  'ks-ok': d => { const k = S.kons.find(x => x.id === d.id); modal('Setujui & pesan konsumsi?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p><div class="f"><label>Dipesan dari <span class="faint">(opsional)</span></label><input type="text" name="vendor" placeholder="mis. GrabFood · Warung Padang"></div>${noteField('Catatan untuk pemohon')}`, 'Setujui', fd => {
-    k.status = 'dipesan'; k.pesan = { vendor: (fd.get('vendor') || '').trim(), at: Date.now() };
+  'ks-ok': d => { const k = S.kons.find(x => x.id === d.id); modal('Setujui & pesan konsumsi?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p><div class="f"><label>Dipesan dari <span class="faint">(opsional)</span></label><input type="text" name="vendor" placeholder="mis. GrabFood · Warung Padang"></div>${noteField('Catatan untuk pemohon')}${kalOpsiHtml(ksKal(k))}`, 'Setujui', fd => {
+    kalDariApproval(fd, ksKal(k)); k.status = 'dipesan'; k.pesan = { vendor: (fd.get('vendor') || '').trim(), at: Date.now() };
     addLog(k, 'Menyetujui & memesan', [k.pesan.vendor, (fd.get('note') || '').trim()].filter(Boolean).join(' · '));
     notify(k.userId, `Konsumsi ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} disetujui HCGA dan sedang dipesan`, `#/konsumsi/${k.id}`); rerender(); toast('Disetujui · tandai "Sudah diantar" setelah konsumsi sampai'); }); },
   'ks-tolak': d => { const k = S.kons.find(x => x.id === d.id); modal('Tolak pengajuan konsumsi?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; } k.status = 'ditolak'; addLog(k, 'Menolak', fd.get('note')); notify(k.userId, `Pengajuan konsumsi ditolak: ${fd.get('note')}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan ditolak'); }, true); },
@@ -7581,15 +7628,17 @@ const ACT = {
 
   'trip-approve': d => {
     const t = T(d.id);
-    const bayarB = t.kategori === 'B' && t.status === 'menunggu_hcga';
-    modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
+    const bayarB = t.kategori === 'B' && t.status === 'menunggu_hcga', kalA = t.kategori === 'A' && t.status === 'menunggu_hcga';
+    const pesan = [t.hotel && 'hotel', (perluTiket(t.moda) || perluTiket(t.modaPulang)) && 'tiket'].filter(Boolean).join(' & ');
+    const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
+    modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
         t.settlement = { at: Date.now(), verifiedAt: Date.now(), dibayar: rb.aju, langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
         t.status = 'selesai'; addLog(t, `Membayar reimburse ${rp(rb.aju)}`);
         notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Reimburse ${rp(rb.aju)} sudah ditransfer.`, `#/dinas/${t.id}`); }
-      else { t.status = 'pemesanan'; notify(t.userId, `Dinas ke ${t.tujuan} disetujui HCGA. Tiket & CA sedang diproses.`, `#/dinas/${t.id}`); }
+      else { t.status = 'pemesanan'; if (kalO) kalDariApproval(fd, kalO); notify(t.userId, `Dinas ke ${t.tujuan} disetujui HCGA. Tiket & CA sedang diproses.`, `#/dinas/${t.id}`); }
       (t.peserta || []).forEach(x => { if (t.status !== 'menunggu_hcga') notify(x, `Perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)}) disetujui HCGA`, `#/dinas/${t.id}`); });
       rerender(); toast('Pengajuan disetujui');
     });

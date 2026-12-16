@@ -149,6 +149,7 @@ function kalDetail(e, tgl) {
     <dt>Kalender</dt><dd><span data-noi18n>${esc(c.nama)}</span>${kat ? ` · <span class="pml ${c.warna}" data-noi18n>${esc(kat.nama)}</span>` : ''}</dd>
     ${e.pic ? `<dt>PIC</dt><dd>${kalOrg(e.pic)}</dd>` : ''}
     ${orang.length ? `<dt>Peserta</dt><dd><div class="kpes">${orang.map(kalOrg).join('')}</div></dd>` : ''}
+    ${e.sumber && KAL_SUMBER[e.sumber.jenis] ? `<dt>Pengajuan</dt><dd><a class="link" href="${KAL_SUMBER[e.sumber.jenis][1]}${e.sumber.id}" data-act="kal-src" data-href2="${KAL_SUMBER[e.sumber.jenis][1]}${e.sumber.id}">${KAL_SUMBER[e.sumber.jenis][0]}${e.sumber.no ? ' · ' + esc(e.sumber.no) : ''}</a><br><span class="muted" style="font-size:12px">Ikut terhapus bila pengajuan dibatalkan.</span></dd>` : ''}
     ${e.catatan ? `<dt>Catatan</dt><dd style="white-space:pre-line" data-noi18n>${esc(e.catatan)}</dd>` : ''}
     <dt>Pengingat</dt><dd>${e.ingat ? 'H-1 ke PIC & peserta' : 'Tidak ada'}</dd>
     </dl><p class="muted" style="margin:10px 0 0;font-size:12px">Dibuat ${esc(user(e.dibuat?.by)?.nama || '')} · ${fdt(e.dibuat?.at || Date.now())}${e.ulang ? '. Perubahan berlaku untuk semua pengulangan.' : ''} · <a href="#" class="link" style="color:var(--red)" data-act="kal-del" data-id="${e.id}">Hapus acara</a></p>`,
@@ -157,6 +158,7 @@ function kalDetail(e, tgl) {
 
 const KAL_ACT = {
   'kal-new': (d, el, ev) => { if (!S.calCals?.length) return; const off = kalOff(), c = S.calCals.find(x => !off.includes(x.id)) || S.calCals[0]; kalForm({ calId: c.id, mulai: d.tgl || TODAY, selesai: d.tgl || TODAY, peserta: [] }); },
+  'kal-src': d => { closeModal(); go(d.href2); },
   'kal-goto': d => go(kalUrl('minggu', d.tgl)),
   'kal-ev': d => { const e = KE(d.id); if (e) kalDetail(e, d.tgl || e.mulai); },
   'kal-tog': d => { const a = kalOff(), i = a.indexOf(d.id); i < 0 ? a.push(d.id) : a.splice(i, 1); kalOffSet(a); rerender(); },
@@ -182,7 +184,7 @@ document.addEventListener('change', ev => {
 // Pengingat H-1: dijalankan saat anggota tim HC membuka aplikasi; tiap kemunculan hanya dikirim sekali.
 function kalIngat() {
   if (!S.calEvents?.length || !['admin', 'superadmin'].includes(me()?.role)) return;
-  const besok = addDays(TODAY, 1); let ubah = false;
+  const besok = addDays(TODAY, 1); let ubah = kalSinkron();
   S.calEvents.forEach(e => {
     if (!e.ingat || (e.ingatLog || {})[besok] || !KC(e.calId)) return;
     if (!kalKejadian(e, besok, besok).some(o => o.tgl === besok)) return;
@@ -216,3 +218,44 @@ function kalSeed(now, D) {
   ];
   return { calCals: cals, calEvents: evs };
 }
+
+/* ===== Dari persetujuan GA ke Kalender Tim =====
+   Saat HCGA menyetujui perjalanan dinas / pengajuan konsumsi, bisa langsung dibuatkan acara (judul bisa diubah).
+   Acara mengikuti pengajuannya: ikut terhapus bila pengajuan dibatalkan/dihapus, dan ikut pindah bila jadwal konsumsi berubah. */
+function kalOpsiHtml(o) {
+  if (!S.calCals?.length) return '';
+  const off = kalOff(), c0 = S.calCals.find(x => !off.includes(x.id)) || S.calCals[0];
+  return `<div class="kopsi"><label class="check"><input type="checkbox" name="kalAdd" checked> Tambahkan ke Kalender Tim</label>
+    <div class="fgrid" data-kaladd>
+      <div class="f full"><label>Judul acara</label><input type="text" name="kalJudul" value="${esc(o.judul)}"></div>
+      <div class="f"><label>Kalender</label><select name="kalCal">${opts(S.calCals.map(x => [x.id, x.nama]), c0.id)}</select></div>
+      <div class="f"><label>Tanggal</label><input type="date" name="kalTgl" value="${o.tgl}"></div>
+      ${o.jam ? `<div class="f"><label>Jam mulai</label><input type="time" name="kalJam" value="${o.jam}" step="900"></div><div class="f"><label>Jam selesai</label><input type="time" name="kalJamS" value="${o.jamS || fromMin(Math.min(toMin(o.jam) + 30, 23 * 60 + 45))}" step="900"></div>` : ''}
+    </div></div>`;
+}
+function kalDariApproval(fd, o) {
+  if (!fd.get('kalAdd') || !S.calCals?.length) return;
+  const judul = (fd.get('kalJudul') || '').trim() || o.judul, tgl = fd.get('kalTgl') || o.tgl, jm = fd.get('kalJam') || '', js = fd.get('kalJamS') || '';
+  const seharian = !jm || !js || js <= jm;
+  const e = { id: 'ke' + uid(), calId: KC(fd.get('kalCal')) ? fd.get('kalCal') : S.calCals[0].id, judul, kat: '', seharian, mulai: tgl, selesai: tgl, jamMulai: seharian ? '' : jm, jamSelesai: seharian ? '' : js,
+    ulang: '', ulangSampai: '', pic: me().id, peserta: [], ingat: true, catatan: o.catatan || '', sumber: { jenis: o.jenis, id: o.id, no: o.no, tgl: o.srcTgl || '', jam: o.srcJam || '' }, dibuat: { by: me().id, at: Date.now() } };
+  S.calEvents.push(e);
+}
+const KAL_SUMBER = { trips: ['Perjalanan dinas', '#/dinas/'], kons: ['Pengajuan konsumsi', '#/konsumsi/'] };
+function kalSinkron() {
+  if (!S.calEvents?.length) return false;
+  let ubah = false;
+  S.calEvents = S.calEvents.filter(e => {
+    if (!e.sumber || !S[e.sumber.jenis]) return true;
+    const src = S[e.sumber.jenis].find(x => x.id === e.sumber.id);
+    if (!src || ['dibatalkan', 'ditolak'].includes(src.status)) { ubah = true; return false; }
+    if (e.sumber.jenis === 'kons' && e.sumber.tgl && (src.tanggal !== e.sumber.tgl || src.jam !== e.sumber.jam)) {
+      e.mulai = e.selesai = src.tanggal;
+      if (!e.seharian && src.jam) { const dur = toMin(e.jamSelesai) - toMin(e.jamMulai); e.jamMulai = src.jam; e.jamSelesai = fromMin(Math.min(toMin(src.jam) + Math.max(15, dur), 23 * 60 + 45)); }
+      e.sumber.tgl = src.tanggal; e.sumber.jam = src.jam; delete e.ingatLog; ubah = true;
+    }
+    return true;
+  });
+  return ubah;
+}
+document.addEventListener('change', ev => { const t = ev.target; if (t.name === 'kalAdd' && t.closest('#modal')) { const b = t.closest('.kopsi').querySelector('[data-kaladd]'); if (b) b.hidden = !t.checked; } });
