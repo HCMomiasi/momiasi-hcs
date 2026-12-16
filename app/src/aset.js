@@ -45,7 +45,7 @@ function vAsetList(q) {
   const all = (isHCGA() ? S.aset : S.aset.filter(a => a.userId === me().id)).slice().sort((a, b) => b.no.localeCompare(a.no));
   const f = q.f || 'aktif';
   const g = { aktif: all.filter(a => !['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), selesai: all.filter(a => ['selesai', 'ditolak', 'dibatalkan'].includes(a.status)), semua: all };
-  return `<div class="page-head"><div><h1>Pembelian Aset</h1><p class="muted">${isHCGA() ? 'Semua pengajuan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan pembelian</a></div>
+  return `<div class="page-head"><div><h1>Permintaan Pembelian</h1><p class="muted">${isHCGA() ? 'Semua permintaan pembelian aset & perlengkapan.' : 'Ajukan kebutuhan barang kerja. Setelah disetujui, dibelikan oleh HCGA.'}</p></div><a class="btn primary" href="#/aset/baru">${ic('plus')} Ajukan permintaan</a></div>
   <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/aset?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('aset', { dept: isHCGA() })}
   <section class="card">${asetTable(g[f], isHCGA())}</section>`;
@@ -53,8 +53,8 @@ function vAsetList(q) {
 
 function vAsetForm() {
   const alur = alurUntuk(pengaju(), 'aset');
-  return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
-  <div class="page-head"><div><h1>Ajukan Pembelian Aset</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
+  return `<a class="back" href="#/aset">${ic('left')} Permintaan pembelian</a>
+  <div class="page-head"><div><h1>Ajukan Permintaan Pembelian</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
   ${untukBar()}
   <form class="cols-main" data-form="aset" data-live="aset" novalidate>
     <div class="card"><div class="card-b form"><div class="fgrid">
@@ -107,7 +107,7 @@ function vAsetDetail(id) {
   if (!a) return notFound();
   if (!(isHCGA() || a.userId === me().id || apprTerlibat(a, me().id))) return noAccess();
   const u = user(a.userId);
-  return `<a class="back" href="#/aset">${ic('left')} Pembelian aset</a>
+  return `<a class="back" href="#/aset">${ic('left')} Permintaan pembelian</a>
   <div class="page-head"><div><div class="eyebrow num">${a.no}</div><h1>${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}</h1><p class="muted">${esc(u.nama)} · ${esc(a.kategori)} · dibutuhkan ${fd(a.tanggal)}</p></div>${apprPill(a)}</div>
   ${asetStepper(a)}${asetAction(a)}
   <div class="cols-main"><div>
@@ -119,7 +119,7 @@ function vAsetDetail(id) {
 
 const ASET_ACT = {
   'aset-approve': d => { const a = S.aset.find(x => x.id === d.id); modal('Setujui pembelian?', `<p style="margin:0">${esc(a.nama)} × ${a.qty} · perkiraan ${rp(a.harga * a.qty)}</p>${noteField('Catatan untuk pemohon / tim pembelian')}`, 'Setujui', fd => { a.status = 'proses_beli'; addLog(a, 'Menyetujui', fd.get('note')); notify(a.userId, `Pengajuan ${a.nama} disetujui HCGA, sedang diproses pembelian`, `#/aset/${a.id}`); rerender(); toast('Disetujui, lanjut proses beli'); }); },
-  'aset-reject': d => { const a = S.aset.find(x => x.id === d.id); modal('Tolak pengajuan aset?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; } a.status = 'ditolak'; addLog(a, 'Menolak', fd.get('note')); notify(a.userId, `Pengajuan ${a.nama} ditolak: ${fd.get('note')}`, `#/aset/${a.id}`); rerender(); toast('Pengajuan ditolak'); }, true); },
+  'aset-reject': d => { const a = S.aset.find(x => x.id === d.id); modal('Tolak permintaan pembelian?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; } a.status = 'ditolak'; addLog(a, 'Menolak', fd.get('note')); notify(a.userId, `Pengajuan ${a.nama} ditolak: ${fd.get('note')}`, `#/aset/${a.id}`); rerender(); toast('Pengajuan ditolak'); }, true); },
   'aset-cancel': d => { const a = S.aset.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses.</p>', 'Batalkan', () => { a.status = 'dibatalkan'; addLog(a, 'Membatalkan'); rerender(); toast('Pengajuan dibatalkan'); }, true); },
   'aset-terima': d => { const a = S.aset.find(x => x.id === d.id); S.seq.AST = (S.seq.AST || 31) + 1; const kode = `AST-${TODAY.slice(2, 4)}${TODAY.slice(5, 7)}-${String(S.seq.AST).padStart(3, '0')}`;
     modal('Barang diterima GA', `<div class="f"><label>Kode aset</label><input type="text" name="kode" value="${kode}"><span class="hint">Tempel stiker kode ini di barang.</span></div><div class="f"><label>Kondisi</label><select name="kondisi">${opts(['Baik', 'Rusak ringan', 'Tidak sesuai pesanan'])}</select></div>`, 'Simpan', fd => { a.terima = { kode: fd.get('kode').trim() || kode, kondisi: fd.get('kondisi'), at: Date.now() }; a.status = 'diterima'; addLog(a, 'Menerima barang di GA', `Kode aset ${a.terima.kode} · ${a.terima.kondisi}`); notify(a.userId, `${a.nama} sudah tiba di GA, segera diserahkan`, `#/aset/${a.id}`); rerender(); toast('Barang dicatat sebagai aset'); }); },

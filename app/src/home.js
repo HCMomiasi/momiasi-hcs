@@ -63,7 +63,7 @@ function vHome() {
     ${w('CA perjalanan dinas', '6 bulan', caTrend)}
     ${w('Kepadatan ruang meeting', '4 minggu', heatCard(4))}
     ${w('Status perjalanan dinas', `${tripAktif.length} berjalan`, tripSeg)}
-    ${w('Pembelian aset per kategori', `${BULAN[+m0.slice(5) - 1]} · ${rpc(asetNilai)}`, hbar(asetByKat(m0), rpc))}
+    ${w('Permintaan pembelian per kategori', `${BULAN[+m0.slice(5) - 1]} · ${rpc(asetNilai)}`, hbar(asetByKat(m0), rpc))}
     ${w('Jarak tempuh mobil kantor', BULAN[+m0.slice(5) - 1], hbar(km, v => v + ' km'))}
     ${w('Ruang meeting saat ini', '', `<div class="list mini">${roomNow()}</div>`)}
   </div>`)}

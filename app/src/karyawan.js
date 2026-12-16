@@ -76,7 +76,7 @@ function vKaryawanDetail(id) {
   const rem = krReminders(k, true);
   const hist = !u ? card('Riwayat di HCS', empty('Belum ada riwayat karena karyawan ini belum punya akun HCS. Riwayat muncul setelah akunnya aktif dengan email yang sama.'))
     : sec('Perjalanan dinas', own(S.trips), o => `#/dinas/${o.id}`, o => esc(o.tujuan), o => `${esc(o.no)} · ${range(o.berangkat, o.pulang)}`)
-    + sec('Pembelian aset', own(S.aset), o => `#/aset/${o.id}`, o => esc(o.nama), o => `${esc(o.no)} · ${o.qty} unit`)
+    + sec('Permintaan pembelian', own(S.aset), o => `#/aset/${o.id}`, o => esc(o.nama), o => `${esc(o.no)} · ${o.qty} unit`)
     + sec('Booking mobil', own(S.cars), o => `#/mobil/${o.id}`, o => esc(o.tujuan), o => `${esc(o.no)} · ${fdy(o.tanggal)}`)
     + sec('Training', tr, o => `#/training/${o.id}`, o => esc(o.judul), o => `${esc(o.no)} · ${fdy(o.tanggal)}`)
     + sec('Onboarding', onb, o => `#/onb/${o.id}`, o => `Bergabung ${fdy(o.join)}`, o => o.status === 'berjalan' ? 'Sedang berjalan' : 'Selesai')

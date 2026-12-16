@@ -4,7 +4,7 @@ function parse() {
   const [path, qs] = h.split('?');
   return { parts: path.split('/').filter(Boolean), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
-const BNAV_PENDEK = { dinas: 'Dinas', mobil: 'Mobil', ruang: 'Rapat', konsumsi: 'Konsumsi', aset: 'Aset', 'lnd-tugas': 'Tugas', jadwal: 'Jadwal', training: 'Pelatihan', pm: 'Kanban' };
+const BNAV_PENDEK = { dinas: 'Dinas', mobil: 'Mobil', ruang: 'Rapat', konsumsi: 'Konsumsi', aset: 'Pembelian', kal: 'Kalender', 'lnd-tugas': 'Tugas', jadwal: 'Jadwal', training: 'Pelatihan', pm: 'Kanban' };
 function navHtml(cur, counts, laci) {
   let last = undefined, h = '', grupDone = {};
   navOf().forEach(([k, l, i, g]) => {
@@ -42,7 +42,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = avHtml(u);
 }
 
-const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Pembelian Aset', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
+const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -120,6 +120,7 @@ function render() {
   else if (p0 === 'reaction') html = vReaction(p1);
   else if (p0 === 'aset') html = p1 === 'baru' ? vAsetForm() : p1 ? vAsetDetail(p1) : vAsetList(q);
   else if (p0 === 'pm') html = vPm(q, p1);
+  else if (p0 === 'kal') html = vKal(q);
   else if (p0 === 'konsumsi') html = p1 === 'baru' ? vKonsForm() : p1 ? vKonsDetail(p1) : vKonsList(q);
   else html = notFound();
   renderShell(p0, TITLES[p0] || '');
@@ -132,6 +133,7 @@ function render() {
   setupFilter();
   if (p0 === 'pm') { pmFilter(); pmSorot(); }
   hidupkan(parts.join('/') + '|' + S.persona);
+  kalIngat();
 }
 function go(h) { if (IS_ARTIFACT) { ROUTE = h; render(); window.scrollTo(0, 0); return; } if (location.hash === h) render(); else location.hash = h; }
 function rerender() { save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -241,10 +243,14 @@ const ACT = {
 
   'trip-approve': d => {
     const t = T(d.id);
-    modal('Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${noteField('Catatan')}`, 'Setujui', fd => {
+    const bayarB = t.kategori === 'B' && t.status === 'menunggu_hcga';
+    modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
-      else if (t.kategori === 'B') { t.status = 'siap'; notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Setelah kunjungan, ajukan reimburse dengan struk.`, `#/dinas/${t.id}`); }
+      else if (t.kategori === 'B') { const rb = rombongan(t);
+        t.settlement = { at: Date.now(), verifiedAt: Date.now(), dibayar: rb.aju, langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
+        t.status = 'selesai'; addLog(t, `Membayar reimburse ${rp(rb.aju)}`);
+        notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Reimburse ${rp(rb.aju)} sudah ditransfer.`, `#/dinas/${t.id}`); }
       else { t.status = 'pemesanan'; notify(t.userId, `Dinas ke ${t.tujuan} disetujui HCGA. Tiket & CA sedang diproses.`, `#/dinas/${t.id}`); }
       (t.peserta || []).forEach(x => { if (t.status !== 'menunggu_hcga') notify(x, `Perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)}) disetujui HCGA`, `#/dinas/${t.id}`); });
       rerender(); toast('Pengajuan disetujui');
@@ -496,7 +502,7 @@ function regReject(u) { S.users = S.users.filter(x => x !== u); rerender(); toas
 
 /* ===== admin: edit & hapus data di semua modul (hanya HC) ===== */
 const ADM_ROUTE = { dinas: 'trips', mobil: 'cars', ruang: 'roomb', aset: 'aset', konsumsi: 'kons', training: 'trainings', onb: 'onb', fpk: 'fpk', kandidat: 'cands', l360: 'evals' };
-const ADM_NAMA = { trips: 'perjalanan dinas', cars: 'booking mobil', roomb: 'booking ruang', aset: 'pengajuan aset', kons: 'pengajuan konsumsi', trainings: 'training', onb: 'onboarding', fpk: 'FPK', cands: 'kandidat', evals: 'penilaian 360°', vehicles: 'kendaraan', reviews: 'review kontrak' };
+const ADM_NAMA = { trips: 'perjalanan dinas', cars: 'booking mobil', roomb: 'booking ruang', aset: 'permintaan pembelian', kons: 'pengajuan konsumsi', trainings: 'training', onb: 'onboarding', fpk: 'FPK', cands: 'kandidat', evals: 'penilaian 360°', vehicles: 'kendaraan', reviews: 'review kontrak' };
 const ADM_BACK = { trips: '#/dinas', cars: '#/mobil', roomb: '#/ruang', aset: '#/aset', kons: '#/konsumsi', trainings: '#/lnd-training', onb: '#/lnd-onb', fpk: '#/ta-fpk', cands: '#/ta-kandidat', evals: '#/lnd-360', vehicles: '#/mobil?v=status' };
 function adminBar(p0, p1) {
   const k = ADM_ROUTE[p0];
@@ -564,7 +570,10 @@ const FORMS = {
     if (!t.berangkat || !t.pulang || t.pulang < t.berangkat) err.push('Periksa tanggal berangkat dan kembali.');
     else if (t.kategori === 'B') rombongan(t).rows.forEach(r => { const n = t.nom?.[r.id] || {};
       if (n.bensin > r.bensin) err.push(`Bensin ${esc(r.nama)} melebihi batas ${rp(r.bensin)}.`);
-      if (n.makan > r.makan) err.push(`Makan ${esc(r.nama)} melebihi batas ${rp(r.makan)}.`); });
+      if (n.makan > r.makan) err.push(`Makan ${esc(r.nama)} melebihi batas ${rp(r.makan)}.`);
+      const kosong = ['bensin', 'makan'].filter(j => r[j] && (n[j] == null || n[j] === ''));
+      if (kosong.length) err.push(`Isi nominal ${kosong.join(' & ')} ${esc(r.nama)} sesuai struk.`);
+      else if (r.aju > 0 && !r.bukti.length) err.push(`Lampirkan bukti struk untuk ${esc(r.nama)}.`); });
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     if (t.kategori === 'B') { t.moda = 'Tidak perlu tiket'; t.zona = ''; t.hotel = false; t.caItems = []; t.ca = 0; t.caPic = pengaju().id; }
     else { delete t.klaim; }
@@ -688,7 +697,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];

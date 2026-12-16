@@ -64,7 +64,7 @@ function apprCard(a) {
 }
 
 /* ---------- pengaturan: alur per level pengaju ---------- */
-const ALUR_JENIS = { aset: 'Pembelian aset' };
+const ALUR_JENIS = { aset: 'Permintaan pembelian' };
 function alurSelect(jenis, lv, i, val) {
   const org = S.users.filter(u => alurAktif(u) && u.posisi !== 'Driver').sort((a, b) => a.nama.localeCompare(b.nama)).map(u => ['u:' + u.id, `${u.nama} · ${u.jabatan || u.level}`]);
   if (val && val.startsWith('u:') && !org.some(o => o[0] === val)) org.push([val, `${user(val.slice(2))?.nama || 'Tidak dikenal'} (tidak aktif)`]);
@@ -84,7 +84,7 @@ function vAlur(q) {
 
 const APPR_ACT = {
   'appr-ok': d => { const a = S.aset.find(x => x.id === d.id);
-    modal('Setujui pengajuan aset?', `<p style="margin:0">${esc(user(a.userId).nama)} · ${esc(a.nama)} × ${a.qty} · perkiraan ${rp(a.harga * a.qty)}</p>${noteField('Catatan')}`, 'Setujui', fd => {
+    modal('Setujui permintaan pembelian?', `<p style="margin:0">${esc(user(a.userId).nama)} · ${esc(a.nama)} × ${a.qty} · perkiraan ${rp(a.harga * a.qty)}</p>${noteField('Catatan')}`, 'Setujui', fd => {
       if (!apprBoleh(a, me().id)) { toast('Pengajuan ini sudah diproses'); return; }
       const x = apprNow(a), note = fd.get('note').trim();
       Object.assign(x, { at: Date.now(), by: me().id }, note ? { note } : {});
@@ -96,7 +96,7 @@ const APPR_ACT = {
       rerender(); toast(`Disetujui, diteruskan ke ${n ? user(n.uid).nama : 'HCGA'}`);
     }); },
   'appr-tolak': d => { const a = S.aset.find(x => x.id === d.id);
-    modal('Tolak pengajuan aset?', noteField('Alasan', true), 'Tolak', fd => {
+    modal('Tolak permintaan pembelian?', noteField('Alasan', true), 'Tolak', fd => {
       const note = fd.get('note').trim(); if (!note) { toast('Alasan wajib diisi'); return false; }
       if (!apprBoleh(a, me().id)) { toast('Pengajuan ini sudah diproses'); return; }
       Object.assign(apprNow(a), { at: Date.now(), by: me().id, tolak: true, note });
