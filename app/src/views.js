@@ -320,6 +320,9 @@ function vDinasForm() {
           <div class="f"><label for="moda">Moda transportasi</label><select id="moda" name="moda">${opts(MODA, 'Kereta')}</select></div>
           <div class="f" data-show="zona"><label for="zona">Zona perjalanan</label><select id="zona" name="zona">${opts(Object.entries(ZONA), 'z1')}</select><span class="hint" id="kelasHint"></span></div>
           <div class="f" data-show="modaLain"><label for="modaLain">Sebutkan transportasi</label><input type="text" id="modaLain" name="modaLain" placeholder="mis. Shuttle bandara, sewa mobil lokal"></div>
+          <div class="f full" data-show="pulangPilih"><label>Kendaraan pulang</label><div class="choice row2"><label><input type="radio" name="pulangSama" value="1" checked><span><b>Sama dengan berangkat</b></span></label><label><input type="radio" name="pulangSama" value="0"><span><b>Beda kendaraan</b><span>mis. berangkat kereta, pulang travel</span></span></label></div></div>
+          <div class="f" data-show="modaPulang"><label for="modaPulang">Moda pulang</label><select id="modaPulang" name="modaPulang">${opts(MODA.filter(m => m !== 'Tidak perlu tiket'), 'Travel')}</select></div>
+          <div class="f" data-show="modaPulangLain"><label for="modaPulangLain">Sebutkan transportasi pulang</label><input type="text" id="modaPulangLain" name="modaPulangLain" placeholder="mis. Travel Cititrans, nebeng rekan"></div>
           <div class="f full"><label class="check"><input type="checkbox" name="hotel" checked> Perlu hotel</label></div>
           <div class="f" data-show="hotel"><label for="checkin">Check-in</label><input type="date" id="checkin" name="checkin"></div>
           <div class="f" data-show="hotel"><label for="malam">Jumlah malam</label><input type="number" id="malam" name="malam" min="1" max="30"><span class="hint" id="checkoutHint"></span></div>
@@ -356,6 +359,7 @@ function tripFromForm(f) {
     userId: pengaju().id, kategori: kat, kegiatan: g('kegiatan') === 'Lainnya' ? g('kegLain').trim() : g('kegiatan'), kegPilih: g('kegiatan'),
     tujuan: g('tujuan').trim(), negara: g('negara').trim(), wilayah: g('wilayah'), rateB: g('rateB'), berangkat: g('berangkat'), pulang: g('pulang'), keperluan: g('keperluan').trim(),
     moda: g('moda') === 'Lainnya' ? (g('modaLain').trim() || 'Lainnya') : g('moda'), modaPilih: g('moda'), zona: g('zona'),
+    ...(() => { const beda = g('moda') !== 'Tidak perlu tiket' && (f.querySelector('[name=pulangSama]:checked') || {}).value === '0'; return { modaPulangPilih: beda ? g('modaPulang') : '', modaPulang: !beda ? '' : g('modaPulang') === 'Lainnya' ? (g('modaPulangLain').trim() || 'Lainnya') : g('modaPulang') }; })(),
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
     lokasi: { alamat: g('alamat').trim(), lat: isNaN(lat) ? null : lat, lng: isNaN(lng) ? null : lng },
     caPic: g('caPic'), caItems, ca: caItems.reduce((a, x) => a + x.nominal, 0),
@@ -417,7 +421,7 @@ function liveDinas(f, e) {
   const isA = t.kategori === 'A';
   f.querySelectorAll('[data-show]').forEach(el => {
     const k = el.dataset.show;
-    el.hidden = k === 'A' ? !isA : k === 'B' ? isA : k === 'intl' ? !(isA && t.wilayah === 'intl') : k === 'zona' ? !['Pesawat', 'Kereta'].includes(t.modaPilih) : k === 'kegLain' ? t.kegPilih !== 'Lainnya' : k === 'modaLain' ? t.modaPilih !== 'Lainnya' : k === 'hotel' ? !t.hotel : false;
+    el.hidden = k === 'A' ? !isA : k === 'B' ? isA : k === 'intl' ? !(isA && t.wilayah === 'intl') : k === 'zona' ? !(perluTiket(t.modaPilih) || perluTiket(t.modaPulangPilih)) : k === 'kegLain' ? t.kegPilih !== 'Lainnya' : k === 'modaLain' ? t.modaPilih !== 'Lainnya' : k === 'pulangPilih' ? t.modaPilih === 'Tidak perlu tiket' : k === 'modaPulang' ? !t.modaPulangPilih : k === 'modaPulangLain' ? t.modaPulangPilih !== 'Lainnya' : k === 'hotel' ? !t.hotel : false;
   });
   // auto allowance row
   const auto = f.querySelector('#caRows tr[data-auto]');
@@ -430,7 +434,9 @@ function liveDinas(f, e) {
   t = tripFromForm(f);
   if (!isA) { t.hotel = false; }
   const kl = isA ? kelas(t) : null;
-  $('#kelasHint').textContent = kl ? `Kelas sesuai kebijakan: ${t.modaPilih} ${kl}` : '';
+  const klp = isA && t.modaPulangPilih ? kelasM(t.modaPulangPilih, t.zona) : null;
+  $('#kelasHint').textContent = [kl && `${t.modaPulangPilih ? 'Berangkat' : 'Kelas sesuai kebijakan'}: ${t.modaPilih} ${kl}`, klp && `Pulang: ${t.modaPulangPilih} ${klp}`].filter(Boolean).join(' · ');
+  const lm = f.querySelector('label[for=moda]'); if (lm) lm.textContent = t.modaPulangPilih ? 'Moda berangkat' : 'Moda transportasi';
   const co = t.hotelInfo.checkin && t.hotelInfo.malam ? addDays(t.hotelInfo.checkin, t.hotelInfo.malam) : '';
   $('#checkoutHint').textContent = co ? `Check-out ${fd(co)}` : '';
   $('#caTotal').textContent = rp(t.ca);
@@ -453,7 +459,7 @@ function liveDinas(f, e) {
     }
     s += `<div style="height:14px"></div>`;
     if (isA) {
-      s += kv('Transportasi', t.modaPilih === 'Tidak perlu tiket' ? 'Tidak perlu' : esc(t.moda) + (kl ? ' · ' + kl : ''));
+      s += kv('Transportasi', t.modaPilih === 'Tidak perlu tiket' ? 'Tidak perlu' : modaTeks(t));
       s += kv('Hotel', t.hotel ? `${t.hotelInfo.malam} malam` : 'Tidak perlu');
       s += kv('Lokasi acara', t.lokasi.lat != null ? 'Titik sudah dipilih' : '<span style="color:var(--amber)">Belum ada titik</span>');
       s += `<p class="muted" style="font-size:12px;margin:6px 0 0">Tiket & hotel dibayar langsung perusahaan melalui GA, tidak masuk CA.</p>`;
@@ -528,11 +534,15 @@ function tripAction(t) {
   }
   if (isHCGA() && t.status === 'pemesanan') {
     const k = kelas(t), a = allowance(t);
-    const needT = ['Pesawat', 'Kereta'].includes(t.moda);
+    const beda = modaBeda(t), needT = perluTiket(t.moda), needP = beda && perluTiket(t.modaPulang), kp = kelasPulang(t);
+    const contoh = m => m === 'Pesawat' ? 'Garuda GA 832 · ' : 'KA Argo Bromo · ';
     return `<form class="act block" data-form="booking" data-id="${t.id}"><b>Pemesanan tiket, hotel & pencairan CA</b><p>Isi detail pemesanan. Karyawan akan langsung melihat e-ticket & voucher di halaman ini.${t.peserta?.length ? ` <b>Pesan untuk ${t.peserta.length + 1} orang:</b> ${tripOrang(t).map(x => esc(user(x).nama)).join(', ')}.` : ''}</p>
       <div class="fgrid" style="margin-top:14px">
-        ${needT ? `<div class="f"><label>Tiket ${esc(t.moda.toLowerCase())}</label><input type="text" name="transport" placeholder="mis. ${t.moda === 'Pesawat' ? 'Garuda GA 832 · ' : 'KA Argo Bromo · '}${k || 'Ekonomi'}" required><span class="hint">Kelas sesuai kebijakan: ${k || '-'}</span></div>
-        <div class="f"><label>Kode booking</label><input type="text" name="kode" placeholder="mis. ABC123"></div>` : ''}
+        ${needT ? `<div class="f"><label>${beda ? 'Tiket berangkat · ' : 'Tiket '}${esc(t.moda.toLowerCase())}</label><input type="text" name="transport" placeholder="mis. ${contoh(t.moda)}${k || 'Ekonomi'}" required><span class="hint">Kelas sesuai kebijakan: ${k || '-'}${beda ? ` · ${fds(t.berangkat)}` : ''}</span></div>
+        <div class="f"><label>Kode booking${beda ? ' berangkat' : ''}</label><input type="text" name="kode" placeholder="mis. ABC123"></div>` : ''}
+        ${needP ? `<div class="f"><label>Tiket pulang · ${esc(t.modaPulang.toLowerCase())}</label><input type="text" name="transportPulang" placeholder="mis. ${contoh(t.modaPulang)}${kp || 'Ekonomi'}" required><span class="hint">Kelas sesuai kebijakan: ${kp || '-'} · ${fds(t.pulang)}</span></div>
+        <div class="f"><label>Kode booking pulang</label><input type="text" name="kodePulang" placeholder="mis. XYZ789"></div>` : ''}
+        ${beda && (needT !== needP) ? `<p class="hint full" style="margin:0">${needT ? `Pulang pakai ${esc(t.modaPulang.toLowerCase())}, tidak perlu tiket dari GA.` : `Berangkat pakai ${esc(t.moda.toLowerCase())}, tidak perlu tiket dari GA.`}</p>` : ''}
         ${t.hotel ? `<div class="f"><label>Hotel</label><input type="text" name="hotel" placeholder="Nama hotel · ${nights(t)} malam"><span class="hint">Check-in ${fds(hotelIn(t))}, ${nights(t)} malam${t.lokasi?.lat != null ? ` · <a href="${hotelNearUrl(t.lokasi.lat, t.lokasi.lng)}" target="_blank" rel="noopener">cari hotel dekat lokasi acara</a>` : ''}${t.hotelInfo?.note ? ' · ' + esc(t.hotelInfo.note) : ''}</span></div>` : ''}
         <div class="f"><label>Lampiran (e-ticket, voucher)</label><input type="file" name="files" multiple></div>
         <div class="f full"><label class="check"><input type="checkbox" name="cair" checked> CA sebesar <b class="num">${rp(t.ca)}</b> sudah ditransfer ke ${esc(user(t.caPic || t.userId).nama)}</label></div>
@@ -642,7 +652,7 @@ function vDinasDetail(id) {
     <dt>Kategori</dt><dd>${t.kategori === 'A' ? 'A · Dinas luar kota' : 'B · Operational visit (reimburse)'} · ${esc(t.kegiatan)}</dd>
     <dt>Tujuan</dt><dd>${esc(t.tujuan)}${t.negara ? ', ' + esc(t.negara) : ''}${t.kategori === 'A' ? ` <span class="muted">(${WIL[t.wilayah]})</span>` : ''}</dd>
     <dt>Tanggal</dt><dd>${fd(t.berangkat)} – ${fd(t.pulang)} · ${a.days} hari</dd>
-    ${t.kategori === 'A' ? `<dt>Transportasi</dt><dd>${esc(t.moda)}${k ? ` · ${k} <span class="muted">(${ZONA[t.zona]})</span>` : ''}</dd><dt>Hotel</dt><dd>${t.hotel ? `${nights(t)} malam · check-in ${fds(hotelIn(t))}, check-out ${fds(addDays(hotelIn(t), nights(t)))}${t.hotelInfo?.note ? `<br><span class="muted">${esc(t.hotelInfo.note)}</span>` : ''}` : 'Tidak perlu'}</dd>` : `<dt>Kendaraan</dt><dd>${esc(a.b.kendaraan)}</dd>${t.peserta?.length ? '' : `<dt>Reimburse</dt><dd>${REIMB[klaimOf(t, t.userId)]}</dd>`}`}
+    ${t.kategori === 'A' ? `<dt>Transportasi</dt><dd>${modaBeda(t) ? modaTeks(t) + (t.zona && (k || kelasPulang(t)) ? ` <span class="muted">(${ZONA[t.zona]})</span>` : '') : `${esc(t.moda)}${k ? ` · ${k} <span class="muted">(${ZONA[t.zona]})</span>` : ''}`}</dd><dt>Hotel</dt><dd>${t.hotel ? `${nights(t)} malam · check-in ${fds(hotelIn(t))}, check-out ${fds(addDays(hotelIn(t), nights(t)))}${t.hotelInfo?.note ? `<br><span class="muted">${esc(t.hotelInfo.note)}</span>` : ''}` : 'Tidak perlu'}</dd>` : `<dt>Kendaraan</dt><dd>${esc(a.b.kendaraan)}</dd>${t.peserta?.length ? '' : `<dt>Reimburse</dt><dd>${REIMB[klaimOf(t, t.userId)]}</dd>`}`}
     <dt>Maksud</dt><dd>${esc(t.keperluan)}</dd></dl></div>`);
   if (t.kategori === 'B') { const rb = rombongan(t), nol = v => v ? rp(v) : '<span class="faint">–</span>';
     const dua = (v, cap) => cap ? `${rp(v)}${v < cap ? `<span class="s">maks. ${rp(cap)}</span>` : ''}` : '<span class="faint">–</span>';
@@ -650,7 +660,7 @@ function vDinasDetail(id) {
   else if (t.peserta?.length) { const rb = rombongan(t);
     h += card(`Peserta · ${rb.n} orang`, `<div class="tw"><table class="t"><thead><tr><th>Nama</th><th>Level</th>${t.kategori === 'A' ? '<th class="r">Uang saku</th>' : ''}</tr></thead><tbody>${rb.rows.map(r => `<tr><td>${esc(r.nama)}${r.id === t.userId ? ' <span class="pill gray">PIC</span>' : ''}</td><td>${esc(r.posisi)}</td>${t.kategori === 'A' ? `<td class="r num">${rp(r.per)} × ${rb.days} = ${rp(r.total)}</td>` : ''}</tr>`).join('')}</tbody>${t.kategori === 'A' ? `<tfoot><tr><td colspan="2">Total uang saku</td><td class="r num">${rp(rb.total)}</td></tr></tfoot>` : ''}</table></div>`); }
   h += lokasiCard(t);
-  if (t.booking) h += card('Tiket & akomodasi', `<div class="card-b"><dl class="d">${t.booking.transport ? `<dt>Tiket</dt><dd>${esc(t.booking.transport)}</dd>` : ''}${t.booking.kode ? `<dt>Kode booking</dt><dd class="num"><b>${esc(t.booking.kode)}</b></dd>` : ''}${t.booking.hotel ? `<dt>Hotel</dt><dd>${esc(t.booking.hotel)}</dd>` : ''}${t.booking.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${t.booking.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`);
+  if (t.booking) h += card('Tiket & akomodasi', `<div class="card-b"><dl class="d">${(() => { const pp = modaBeda(t); return `${t.booking.transport ? `<dt>Tiket${pp ? ' berangkat' : ''}</dt><dd>${esc(t.booking.transport)}</dd>` : ''}${t.booking.kode ? `<dt>Kode booking${pp ? ' berangkat' : ''}</dt><dd class="num"><b>${esc(t.booking.kode)}</b></dd>` : ''}${t.booking.transportPulang ? `<dt>Tiket pulang</dt><dd>${esc(t.booking.transportPulang)}</dd>` : pp && !perluTiket(t.modaPulang) ? `<dt>Pulang</dt><dd>${esc(t.modaPulang)} <span class="muted">· diatur sendiri</span></dd>` : ''}${t.booking.kodePulang ? `<dt>Kode booking pulang</dt><dd class="num"><b>${esc(t.booking.kodePulang)}</b></dd>` : ''}`; })()}${t.booking.hotel ? `<dt>Hotel</dt><dd>${esc(t.booking.hotel)}</dd>` : ''}${t.booking.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${t.booking.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`);
   if (t.settlement && t.status !== 'siap' && t.kategori === 'B') {
     const r = reimbHitung(t);
     h += card('Reimburse', `<div class="tw"><table class="t"><thead><tr><th>Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th class="hide-sm">Struk</th></tr></thead><tbody>${t.settlement.items.map(x => `<tr><td>${x.j === 'makan' ? 'Makan' : 'Bensin'}</td><td>${esc(x.ket)}</td><td class="r num">${rp(x.nominal)}</td><td class="hide-sm">${x.bukti ? `<span class="file">${ic('file')}${esc(x.bukti)}</span>` : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody></table></div>
@@ -685,7 +695,7 @@ function vSPPD(id) {
     ['Nama pegawai', u.nama], ['Jabatan / level', `${u.jabatan} · ${lvOf(u)}`], ['Departemen', u.dept],
     ['Maksud perjalanan dinas', t.keperluan], ['Jenis kegiatan', `Kategori ${t.kategori} · ${t.kegiatan}`],
     ['Tempat tujuan', t.tujuan + (t.negara ? ', ' + t.negara : '')], ['Tanggal berangkat', fdl(t.berangkat)], ['Tanggal kembali', fdl(t.pulang)], ['Lama perjalanan', `${a.days} hari`],
-    ['Alat angkutan', t.kategori === 'A' ? `${t.moda}${k ? ' · kelas ' + k : ''}${t.booking?.transport ? ' (' + t.booking.transport + ')' : ''}` : a.b.kendaraan],
+    ['Alat angkutan', t.kategori === 'A' ? (modaBeda(t) ? `Berangkat: ${t.moda}${k ? ' · kelas ' + k : ''}${t.booking?.transport ? ' (' + t.booking.transport + ')' : ''} / Pulang: ${t.modaPulang}${kelasPulang(t) ? ' · kelas ' + kelasPulang(t) : ''}${t.booking?.transportPulang ? ' (' + t.booking.transportPulang + ')' : ''}` : `${t.moda}${k ? ' · kelas ' + k : ''}${t.booking?.transport ? ' (' + t.booking.transport + ')' : ''}`) : a.b.kendaraan],
     ['Lokasi acara', t.lokasi?.alamat || '–'],
     ['Penginapan', t.hotel ? `${t.booking?.hotel || 'Hotel'} · ${nights(t)} malam (${fds(hotelIn(t))} – ${fds(addDays(hotelIn(t), nights(t)))})` : '–'],
     ...(t.peserta?.length ? [['Pengikut / peserta lain', t.peserta.map(x => `${user(x).nama} (${lvOf(user(x))})`).join(', ')]] : []),

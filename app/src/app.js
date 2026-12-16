@@ -507,10 +507,10 @@ function adminBar(p0, p1) {
 }
 // field yang diatur lewat alurnya sendiri (status, approval, log, lampiran) tidak ikut diedit langsung
 const ADM_SKIP = /^(infoTolak|rangkuman|berkas|dok|odo|servis|pajak|kir|items|pesan|antar|lok|id|userId|no|status|log|tok|prog|tasks|penilai|invites|offer|settlement|booking|assign|caItems|hotelInfo|konsumsi|beli|pre|post|uif|hr|ecr|self|pfb|perf|reminders|agenda|files|file|lat|lng|fpkId|dept|gcal|trip|declined|terima|caPaidAt|rejectedAt|appr|tes|stage|trainingId|qs|at|by|picTA|tglMulai|.*At)$/;
-const ADM_LABEL = { jam: 'Jam dibutuhkan', alasan: 'Alasan', catatan: 'Catatan', lainKet: 'Konsumsi lainnya', tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
+const ADM_LABEL = { jam: 'Jam dibutuhkan', alasan: 'Alasan', catatan: 'Catatan', lainKet: 'Konsumsi lainnya', tujuan: 'Tujuan', keperluan: 'Keperluan', kegiatan: 'Kegiatan', berangkat: 'Tanggal berangkat', pulang: 'Tanggal pulang', ca: 'Cash advance (Rp)', tanggal: 'Tanggal', mulai: 'Jam mulai', selesai: 'Jam selesai', judul: 'Judul', peserta: 'Jumlah peserta', nama: 'Nama', harga: 'Harga (Rp)', qty: 'Jumlah', kategori: 'Kategori', jabatan: 'Jabatan', jumlah: 'Jumlah dibutuhkan', gajiMin: 'Gaji minimum', gajiMax: 'Gaji maksimum', email: 'Email', hp: 'No. WhatsApp', sumber: 'Sumber', vendor: 'Vendor', penyelenggara: 'Penyelenggara', mode: 'Mode', lokasi: 'Lokasi', alamat: 'Alamat', negara: 'Negara', wilayah: 'Wilayah', zona: 'Zona', moda: 'Moda transport', modaPulang: 'Moda pulang', roomId: 'Ruangan', tamu: 'Tamu', link: 'Link', penumpang: 'Penumpang', pakaiDriver: 'Pakai driver', plat: 'Plat nomor', kursi: 'Kursi', odo: 'Odometer (km)', servis: 'Servis berikut', pajak: 'Pajak STNK', kir: 'Uji KIR', level: 'Level', company: 'Company', statusPeg: 'Status kepegawaian', alasan: 'Alasan', tglMinta: 'Tanggal permintaan', join: 'Tanggal bergabung', trainingNama: 'Nama training', cv: 'CV', tglLamar: 'Tanggal melamar', hotel: 'Perlu hotel', caPic: 'PIC cash advance' };
 const admLabel = k => ADM_LABEL[k] || k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
 function admInput(k, v) {
-  const sel = { roomId: S.rooms.map(r => [r.id, r.nama]), wilayah: Object.entries(WIL), zona: Object.entries(ZONA), moda: MODA, level: LEVELS, company: COMPANIES, statusPeg: ['PKWT', 'PKWTT', 'Magang'], kategori: typeof v === 'string' && /^[AB]$/.test(v) ? [['A', 'Kategori A'], ['B', 'Kategori B']] : null, rateB: S.rateB.map(b => [b.id, `${b.kategori} · ${b.kendaraan}`]), caPic: S.users.filter(u => u.akun === 'aktif').map(u => [u.id, u.nama]) }[k];
+  const sel = { roomId: S.rooms.map(r => [r.id, r.nama]), wilayah: Object.entries(WIL), zona: Object.entries(ZONA), moda: MODA, modaPulang: [['', 'Sama dengan berangkat'], ...MODA.filter(m => m !== 'Tidak perlu tiket')], level: LEVELS, company: COMPANIES, statusPeg: ['PKWT', 'PKWTT', 'Magang'], kategori: typeof v === 'string' && /^[AB]$/.test(v) ? [['A', 'Kategori A'], ['B', 'Kategori B']] : null, rateB: S.rateB.map(b => [b.id, `${b.kategori} · ${b.kendaraan}`]), caPic: S.users.filter(u => u.akun === 'aktif').map(u => [u.id, u.nama]) }[k];
   if (sel) return `<select name="${k}">${opts(sel, v)}</select>`;
   if (typeof v === 'boolean') return `<label class="check"><input type="checkbox" name="${k}" ${v ? 'checked' : ''}> Ya</label>`;
   if (typeof v === 'number') return `<input type="number" name="${k}" value="${v}">`;
@@ -574,9 +574,10 @@ const FORMS = {
       t.nom = pick(t.nom); t.bukti = pick(t.bukti); }
     else { delete t.nom; delete t.bukti; }
     t.peserta = t.peserta.filter(x => x !== t.userId);
-    if (!['Pesawat', 'Kereta'].includes(t.moda)) t.zona = '';
+    if (t.kategori === 'B' || !t.modaPulang || t.modaPulang === t.moda) delete t.modaPulang;
+    if (!perluTiket(t.moda) && !perluTiket(t.modaPulang)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
-    delete t.kegPilih; delete t.modaPilih;
+    delete t.kegPilih; delete t.modaPilih; delete t.modaPulangPilih;
     const u = pengaju();
     Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [] });
     addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
@@ -589,12 +590,14 @@ const FORMS = {
   },
   booking: (fd, f) => {
     const t = T(f.dataset.id);
-    if (f.elements.transport && !fd.get('transport').trim()) { toast('Isi detail tiket terlebih dahulu'); f.elements.transport.focus(); return; }
+    for (const n of ['transport', 'transportPulang']) if (f.elements[n] && !fd.get(n).trim()) { toast(n === 'transportPulang' ? 'Isi detail tiket pulang terlebih dahulu' : 'Isi detail tiket terlebih dahulu'); f.elements[n].focus(); return; }
+    const adaTiket = !!(f.elements.transport || f.elements.transportPulang);
     if (!fd.get('cair')) { toast('Tandai CA sudah ditransfer untuk melanjutkan'); return; }
     const files = [...(f.elements.files.files || [])].map(x => x.name);
-    t.booking = { transport: (fd.get('transport') || '').trim(), kode: (fd.get('kode') || '').trim(), hotel: (fd.get('hotel') || '').trim(), files: files.length ? files : (f.elements.transport ? ['e-ticket.pdf'] : []) };
+    t.booking = { transport: (fd.get('transport') || '').trim(), kode: (fd.get('kode') || '').trim(), hotel: (fd.get('hotel') || '').trim(), files: files.length ? files : (adaTiket ? ['e-ticket.pdf'] : []) };
+    if (f.elements.transportPulang) Object.assign(t.booking, { transportPulang: fd.get('transportPulang').trim(), kodePulang: (fd.get('kodePulang') || '').trim() });
     t.caPaidAt = Date.now(); t.status = 'siap';
-    addLog(t, f.elements.transport ? 'Memesan tiket & hotel, mencairkan CA' : 'Mencairkan CA');
+    addLog(t, adaTiket ? 'Memesan tiket & hotel, mencairkan CA' : 'Mencairkan CA');
     notify(t.userId, `Tiket & CA untuk dinas ke ${t.tujuan} sudah siap`, `#/dinas/${t.id}`);
     rerender(); toast('Disimpan, karyawan sudah dinotifikasi');
   },
