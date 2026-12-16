@@ -92,7 +92,7 @@ function seed() {
   users.forEach((u, i) => { u.level = LV[u.id] || 'Staff'; u.company = ['u13', 'u14'].includes(u.id) ? 'Little Mommies' : 'Momiasi Indonesia'; u.hp = '0812' + String(30000000 + i * 1234567).slice(0, 8);
     const k = KT[u.id]; if (k) { u.statusKontrak = k[0]; u.join = d(k[1]); u.kontrakMulai = d(k[1]); u.probAkhir = k[2] != null ? d(k[2]) : null; u.kontrakAkhir = d(k[3]); } else { u.statusKontrak = 'PKWTT'; u.join = d(-700 + i * 20); u.kontrakMulai = u.join; } });
   const trips = [
-    { id: 't1', no: `PD/${mo}/021`, userId: 'u1', kategori: 'A', kegiatan: 'Shooting di luar kota', tujuan: 'Bandung', negara: '', wilayah: 'prov', rateB: 'b1', berangkat: d(-2), pulang: d(0), keperluan: 'Shooting konten "Weekend bareng si kecil" di tiga lokasi wisata keluarga.', moda: 'Kereta', modaPulang: 'Travel', zona: 'z1', hotel: true, ca: 600000, status: 'siap', lokasi: { alamat: 'Kawasan wisata Lembang, Bandung Barat', lat: -6.8117, lng: 107.6177 }, hotelInfo: { checkin: d(-2), malam: 2 }, caPic: 'u1', caItems: [{ jenis: 'Uang saku (daily allowance)', ket: '3 hari', nominal: 510000 }, { jenis: 'Transport lokal', ket: 'Taksi stasiun ke 3 lokasi shooting', nominal: 90000 }],
+    { id: 't1', no: `PD/${mo}/021`, userId: 'u1', kategori: 'A', kegiatan: 'Shooting di luar kota', tujuan: 'Bandung', negara: '', wilayah: 'prov', rateB: 'b1', berangkat: d(-2), pulang: d(0), keperluan: 'Shooting konten "Weekend bareng si kecil" di tiga lokasi wisata keluarga.', moda: 'Kereta', modaKet: 'KA Argo Parahyangan', modaPulang: 'Travel', modaPulangKet: 'Travel Bhinneka', zona: 'z1', hotel: true, ca: 600000, status: 'siap', lokasi: { alamat: 'Kawasan wisata Lembang, Bandung Barat', lat: -6.8117, lng: 107.6177 }, hotelInfo: { checkin: d(-2), malam: 2 }, caPic: 'u1', caItems: [{ jenis: 'Uang saku (daily allowance)', ket: '3 hari', nominal: 510000 }, { jenis: 'Transport lokal', ket: 'Taksi stasiun ke 3 lokasi shooting', nominal: 90000 }],
       log: [L('u1', 'Mengajukan', 9 * D), L('u2', 'Menyetujui', 8.8 * D, 'Oke, koordinasi jadwal dengan tim video ya.'), L('u3', 'Menyetujui', 8.5 * D), L('u3', 'Memesan tiket & hotel, mencairkan CA', 7 * D)],
       booking: { transport: 'KA Argo Parahyangan · Ekonomi', kode: 'KAI-7H2K1P', hotel: 'Hotel area Jl. Braga · 2 malam', files: ['e-ticket-kai.pdf', 'voucher-hotel.pdf'] }, caPaidAt: now - 7 * D },
     { id: 't2', no: `PD/${mo}/026`, userId: 'u1', kategori: 'A', kegiatan: 'Event', tujuan: 'Surabaya', negara: '', wilayah: 'prov', rateB: 'b1', berangkat: d(12), pulang: d(14), keperluan: 'Liputan dan booth Momiasi di Mom & Baby Expo Surabaya.', moda: 'Kereta', modaPulang: 'Pesawat', zona: 'z3', hotel: true, ca: 510000, status: 'menunggu_atasan',
@@ -346,14 +346,14 @@ function kelasM(m, zona) {
   return z ? z[zona] : null;
 }
 function kelas(t) { return kelasM(t.moda, t.zona); }
-function modaBeda(t) { return !!t.modaPulang && t.modaPulang !== t.moda; }
+function modaBeda(t) { return !!t.modaPulang && (t.modaPulang !== t.moda || (t.modaPulangKet || '') !== (t.modaKet || '')); }
 function kelasPulang(t) { return kelasM(modaBeda(t) ? t.modaPulang : t.moda, t.zona); }
 // Teks moda: satu baris bila PP sama, dua bagian (Berangkat / Pulang) bila beda
+function modaContoh(m) { return { Kereta: 'KA Papandayan', Travel: 'Travel Bhinneka', Pesawat: 'Garuda Indonesia', Bus: 'Bus Primajasa', 'Kapal laut': 'KM Kelud', 'Mobil kantor': 'Innova B 1234 ABC' }[m] || ''; }
+function modaSatu(m, ket, k) { return esc(m) + (ket ? ` (${esc(ket)})` : '') + (k ? ' · ' + k : ''); }
 function modaTeks(t, sep) {
-  const k = kelas(t);
-  if (!modaBeda(t)) return esc(t.moda) + (k ? ' · ' + k : '');
-  const kp = kelasPulang(t);
-  return `Berangkat: ${esc(t.moda)}${k ? ' · ' + k : ''}${sep || '<br>'}Pulang: ${esc(t.modaPulang)}${kp ? ' · ' + kp : ''}`;
+  if (!modaBeda(t)) return modaSatu(t.moda, t.modaKet, kelas(t));
+  return `Berangkat: ${modaSatu(t.moda, t.modaKet, kelas(t))}${sep || '<br>'}Pulang: ${modaSatu(t.modaPulang, t.modaPulangKet, kelasPulang(t))}`;
 }
 function tstat(t) {
   if (t.status !== 'siap') return t.status;
