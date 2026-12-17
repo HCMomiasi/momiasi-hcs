@@ -259,20 +259,51 @@ const TARIF_INTERN = { jabo: 75000, prov: 75000, pulau: 75000, intl: 75000 };
 function rateAPerLevel(r) { return Object.fromEntries(LEVELS.map(lv => [lv, { ...(r[lv] || r[TARIF_LAMA[lv]] || (lv === 'Supervisor' && r['Lead/Koor']) || (lv === 'Intern' && TARIF_INTERN) || r.Staff || {}) }])); }
 /* template pesan akun (diatur Super Admin di Pengaturan → Template pesan akun); teks bawaan dipakai bila belum diubah */
 const AKUN_TPL = {
-  undangan: { judul: 'Undangan akun baru', ket: 'Dikirim HCGA lewat tombol Undangan untuk akun yang dibuat HCGA. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
+  undangan: { grup: 'akun', judul: 'Undangan akun baru', ket: 'Dikirim HCGA lewat tombol Undangan untuk akun yang dibuat HCGA. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
     subjek: 'Akun Momiasi HCS Anda',
     wa: 'Halo {nama},\n\nHCGA sudah membuatkan akun Momiasi HCS (Human Capital System) untuk Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
-  disetujui: { judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
+  disetujui: { grup: 'akun', judul: 'Akun disetujui', ket: 'Dikirim setelah HC menyetujui karyawan yang mendaftar sendiri dari halaman login.', vars: ['nama', 'email', 'situs'],
     subjek: 'Akun Momiasi HCS Anda sudah aktif',
     wa: 'Halo {nama},\n\nPendaftaran akun Momiasi HCS Anda sudah disetujui HC. Silakan masuk di {situs} memakai email {email} dan password yang Anda buat saat mendaftar.\n\nTim HCGA Momiasi' },
-  a360_kirim: { judul: 'Assessment 360° · kirim ke penilai', ket: 'Muncul setelah Admin mengirim assessment 360°, satu pesan per penilai. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+  a360_kirim: { grup: 'a360', judul: 'Assessment 360° · kirim ke penilai', ket: 'Muncul setelah Admin mengirim assessment 360°, satu pesan per penilai. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
     subjek: 'Assessment 360° untuk {dinilai}',
     wa: 'Halo {nama},\n\nKamu diminta mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' },
-  a360_ingat: { judul: 'Assessment 360° · pengingat', ket: 'Dari tombol Ingatkan di laporan 360°, hanya untuk penilai yang belum mengisi. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
+  a360_ingat: { grup: 'a360', judul: 'Assessment 360° · pengingat', ket: 'Dari tombol Ingatkan di laporan 360°, hanya untuk penilai yang belum mengisi. Wajib memuat {link}.', vars: ['nama', 'dinilai', 'posisi', 'peran', 'jumlah', 'batas', 'link'],
     subjek: 'Pengingat: Assessment 360° untuk {dinilai}',
-    wa: 'Halo {nama},\n\nPengingat: kamu belum mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' }
+    wa: 'Halo {nama},\n\nPengingat: kamu belum mengisi *Assessment 360°* untuk *{dinilai}* ({posisi}) sebagai {peran}. Ada {jumlah} pernyataan skala 1–10 dan 2 pertanyaan singkat, sekitar 10 menit.\n\nJawabanmu *anonim*: nama tidak ditampilkan di laporan.\n\nMohon diisi sebelum *{batas}* lewat HCS:\n{link}\n\nTerima kasih!\nHCGA Momiasi' },
+  reset: { grup: 'akun', judul: 'Link reset password', ket: 'Dari tombol Undangan / reset password untuk akun yang sudah aktif. Wajib memuat {link}.', vars: ['nama', 'email', 'link', 'situs'],
+    subjek: 'Reset password Momiasi HCS',
+    wa: 'Halo {nama},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n{link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat {situs} dengan email {email}.\n\nTim HCGA Momiasi' },
+  prob_karyawan: { grup: 'kontrak', judul: 'Probation berakhir · ke karyawan', ket: 'Reminder H-30 ke karyawan yang masa probation-nya akan berakhir. Wajib memuat {link} (form evaluasi).', lama: 'kontrak_karyawan', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan', 'link'],
+    subjek: 'Pengingat masa probation berakhir – {nama}',
+    wa: 'Halo {nama},\n\nKami informasikan bahwa masa probation Anda sebagai {posisi} akan berakhir pada {akhir}.\n\nMohon lengkapi form evaluasi melalui link berikut paling lambat {batas}:\n{link}\n\nSelanjutnya HC akan menjadwalkan presentasi final masa probation bersama atasan Anda.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  prob_atasan: { grup: 'kontrak', judul: 'Probation berakhir · ke atasan', ket: 'Reminder H-30 ke atasan untuk menjadwalkan agenda final masa probation. Wajib memuat {link}.', lama: 'kontrak_atasan', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan', 'link'],
+    subjek: 'Agenda final masa probation – {nama}',
+    wa: 'Halo {atasan},\n\nKami informasikan masa probation {nama} ({posisi}) akan berakhir pada {akhir}.\n\nMohon jadwalkan agenda final masa probation (presentasi) bersama {nama} di Momiasi HCS, siapkan penilaian, lalu isi form hasil final setelah presentasi di Momiasi HCS:\n{link}\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  pkwt_karyawan: { grup: 'kontrak', judul: 'Kontrak PKWT berakhir · ke karyawan', ket: 'Reminder H-30 ke karyawan yang kontrak PKWT-nya akan berakhir. Wajib memuat {link} (form evaluasi).', lama: 'kontrak_karyawan', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan', 'link'],
+    subjek: 'Pengingat kontrak PKWT berakhir – {nama}',
+    wa: 'Halo {nama},\n\nKami informasikan bahwa kontrak PKWT Anda sebagai {posisi} akan berakhir pada {akhir}.\n\nMohon lengkapi form evaluasi melalui link berikut paling lambat {batas}:\n{link}\n\nSelanjutnya HC akan menjadwalkan presentasi final kontrak PKWT bersama atasan Anda.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  pkwt_atasan: { grup: 'kontrak', judul: 'Kontrak PKWT berakhir · ke atasan', ket: 'Reminder H-30 ke atasan untuk menjadwalkan agenda final kontrak PKWT. Wajib memuat {link}.', lama: 'kontrak_atasan', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan', 'link'],
+    subjek: 'Agenda final kontrak PKWT – {nama}',
+    wa: 'Halo {atasan},\n\nKami informasikan kontrak PKWT {nama} ({posisi}) akan berakhir pada {akhir}.\n\nMohon jadwalkan agenda final kontrak PKWT (presentasi) bersama {nama} di Momiasi HCS, siapkan penilaian, lalu isi form hasil final setelah presentasi di Momiasi HCS:\n{link}\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  prob_karyawan_na: { grup: 'kontrak_na', judul: 'Probation berakhir · ke karyawan', ket: 'Dipakai bila karyawan belum punya akun HCS (juga untuk anak magang), jadi tanpa link form.', lama: 'kontrak_karyawan_na', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan'],
+    subjek: 'Pengingat masa probation berakhir – {nama}',
+    wa: 'Halo {nama},\n\nKami informasikan bahwa masa probation Anda sebagai {posisi} akan berakhir pada {akhir}.\n\nTim HC akan menghubungi Anda untuk proses evaluasi bersama atasan.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  prob_atasan_na: { grup: 'kontrak_na', judul: 'Probation berakhir · ke atasan', ket: 'Dipakai bila karyawan belum punya akun HCS (juga untuk anak magang): atasan cukup mengonfirmasi keputusan ke HC.', lama: 'kontrak_atasan_na', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan'],
+    subjek: 'Konfirmasi masa probation – {nama}',
+    wa: 'Halo {atasan},\n\nKami informasikan masa probation {nama} ({posisi}) akan berakhir pada {akhir}.\n\nMohon infokan ke HC paling lambat {batas} apakah {nama} diperpanjang, diangkat tetap, atau tidak diperpanjang.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  pkwt_karyawan_na: { grup: 'kontrak_na', judul: 'Kontrak PKWT berakhir · ke karyawan', ket: 'Dipakai bila karyawan belum punya akun HCS (juga untuk anak magang), jadi tanpa link form.', lama: 'kontrak_karyawan_na', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan'],
+    subjek: 'Pengingat kontrak PKWT berakhir – {nama}',
+    wa: 'Halo {nama},\n\nKami informasikan bahwa kontrak PKWT Anda sebagai {posisi} akan berakhir pada {akhir}.\n\nTim HC akan menghubungi Anda untuk proses evaluasi bersama atasan.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' },
+  pkwt_atasan_na: { grup: 'kontrak_na', judul: 'Kontrak PKWT berakhir · ke atasan', ket: 'Dipakai bila karyawan belum punya akun HCS (juga untuk anak magang): atasan cukup mengonfirmasi keputusan ke HC.', lama: 'kontrak_atasan_na', vars: ['nama', 'posisi', 'akhir', 'batas', 'atasan'],
+    subjek: 'Konfirmasi kontrak PKWT – {nama}',
+    wa: 'Halo {atasan},\n\nKami informasikan kontrak PKWT {nama} ({posisi}) akan berakhir pada {akhir}.\n\nMohon infokan ke HC paling lambat {batas} apakah {nama} diperpanjang, diangkat tetap, atau tidak diperpanjang.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia' }
 };
-const akunTpl = k => ({ ...AKUN_TPL[k], ...((S.akunTpl || {})[k] || {}) });
+const AKUN_GRUP = { akun: 'Akun HCS', kontrak: 'Probation & kontrak PKWT', kontrak_na: 'Probation & kontrak PKWT · karyawan belum punya akun HCS', a360: 'Asesmen 360°' };
+/* teks yang dulu diatur di Pengaturan Talenta (satu template untuk probation & PKWT, kata diganti {jenis}) tetap dipakai sampai diubah di sini */
+const akunTplLama = k => { const t = AKUN_TPL[k], l = t.lama && (S.taTpl || {})[t.lama], j = /^prob/.test(k) ? 'masa probation' : 'kontrak PKWT';
+  return l && l.wa ? { subjek: (l.subjek || t.subjek).replace(/\{jenis\}/g, j), wa: l.wa.replace(/\{jenis\}/g, j) } : {}; };
+const akunTpl = k => ({ ...AKUN_TPL[k], ...akunTplLama(k), ...((S.akunTpl || {})[k] || {}) });
 const situsHCS = () => typeof BASE !== 'undefined' ? BASE : 'https://hcga.momiasi.com/';
 const akunPesan = (k, u, link) => { const t = akunTpl(k), v = { nama: u.nama.split(' ')[0], email: u.email, link: link || '', situs: situsHCS() }; return { subjek: fillTpl(t.subjek, v), text: fillTpl(t.wa, v) }; };
 const lvOf = u => LEVELS.includes(u.level) ? u.level : 'Staff';

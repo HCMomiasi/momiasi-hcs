@@ -423,7 +423,7 @@ Object.assign(ACT, {
     try {
       const { link } = await fn('link', { id: u.id });
       const baru = u.akun === 'undangan';
-      const p = baru ? akunPesan('undangan', u, link) : { subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat ${BASE} dengan email ${u.email}.\n\nTim HCGA Momiasi` };
+      const p = akunPesan(baru ? 'undangan' : 'reset', u, link);
       sendModal(baru ? `Undangan akun · ${u.nama}` : `Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: p.subjek, text: p.text }]);
     } catch (e) { toast(e.message); }
   },

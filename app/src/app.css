@@ -1371,3 +1371,9 @@ form .hcf-note{display:flex;margin:0 0 8px}
 .pilih-o.dis{color:var(--faint);cursor:default}
 .pilih-g{padding:10px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .pilih-n{padding:14px 10px;color:var(--muted);font-size:13px;text-align:center}
+/* Pengaturan → Templat Pesan */
+.tplnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.tplnav a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2);font-size:13px;font-weight:550;text-decoration:none}
+.tplnav a:hover{border-color:var(--line-strong);background:var(--surface-2)}
+.tplnav .c{color:var(--muted);font-weight:500}
+.tplgrup{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px;scroll-margin-top:72px}

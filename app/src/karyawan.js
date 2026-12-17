@@ -220,7 +220,7 @@ function remindModal(k) {
   if (!e) return toast('Tanggal akhir kontrak belum diisi');
   const v = { nama: x.nama, posisi: x.jabatan, akhir: fdl(e), jenis: remL(k), batas: fdl(e <= TODAY ? TODAY : e <= addDays(TODAY, 7) ? addDays(e, -1) : addDays(TODAY, 7)), atasan: a ? a.nama : '' };
   // review hanya dibuat saat reminder benar-benar dikirim; tautan form karyawan memakai halaman tugas
-  const msg = (key, link) => { const t = T[u && k.statusKontrak !== 'Magang' ? key : key + '_na']; return { text: fillTpl(e < TODAY ? t.wa.replace(/akan berakhir/g, 'sudah berakhir') : t.wa, { ...v, link }), subjek: fillTpl(t.subjek, v) }; };
+  const pre = jenisAkhir(k) === 'probation' ? 'prob' : 'pkwt', msg = (key, link) => { const t = akunTpl(`${pre}_${key.replace('kontrak_', '')}${u && k.statusKontrak !== 'Magang' ? '' : '_na'}`); return { text: fillTpl(e < TODAY ? t.wa.replace(/akan berakhir/g, 'sudah berakhir') : t.wa, { ...v, link }), subjek: fillTpl(t.subjek, v) }; };
   const rows = [];
   if (a) rows.push({ ke: `${a.nama} (user / atasan)`, hp: a.hp || '', email: a.email || '', ref: `k:${k.id}:atasan`, ...msg('kontrak_atasan', u ? fakeLink('review/' + u.id) : '') });
   rows.push({ ke: `${x.nama} (karyawan)`, hp: x.hp, email: x.email, ref: `k:${k.id}:karyawan`, ...msg('kontrak_karyawan', fakeLink('tugas/')) });

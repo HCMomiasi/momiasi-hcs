@@ -1296,17 +1296,19 @@ function vLaporan(q) {
 }
 
 /* ===== PENGATURAN: template pesan akun ===== */
-const AKUN_CONTOH = k => ({ nama: me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: hariTgl(addDays(TODAY, 7)) });
+const AKUN_CONTOH = k => { const kt = AKUN_TPL[k].grup.startsWith('kontrak'); return { nama: kt ? 'Rina Pratiwi' : me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : kt ? situsHCS() + (/atasan/.test(k) ? '#/review/…' : '#/lnd-tugas') : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: fdl(addDays(TODAY, 7)), akhir: fdl(addDays(TODAY, 30)), atasan: me().nama, jenis: /^prob/.test(k) ? 'masa probation' : 'kontrak PKWT' }; };
 function vAkunTpl() {
-  return `<p class="muted" style="margin:0 0 16px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat.</p>
-  <form data-form="akuntpl" data-live="akuntpl" novalidate>${Object.keys(AKUN_TPL).map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k];
+  const grup = Object.keys(AKUN_GRUP).map(g => [g, Object.keys(AKUN_TPL).filter(k => AKUN_TPL[k].grup === g)]);
+  return `<p class="muted" style="margin:0 0 12px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat. Template untuk kandidat ada di <a class="link" href="#/ta-set">Pengaturan Talenta</a>.</p>
+  <nav class="tplnav" aria-label="Kelompok template">${grup.map(([g, ks]) => `<a href="#" data-act="tpl-lompat" data-g="${g}">${AKUN_GRUP[g]} <span class="c">${ks.length}</span></a>`).join('')}</nav>
+  <form data-form="akuntpl" data-live="akuntpl" novalidate>${grup.map(([g, ks]) => `<h2 class="tplgrup" id="tg-${g}">${AKUN_GRUP[g]}</h2>` + ks.map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k] || !!akunTplLama(k).wa;
     return card(esc(t.judul), `<div class="card-b form"><p class="muted" style="margin:0 0 12px;font-size:13px">${esc(t.ket)}</p>
       <div class="f"><label for="at-${k}-s">Subjek email</label><input type="text" id="at-${k}-s" name="${k}_subjek" value="${esc(t.subjek)}"></div>
       <div class="f"><label for="at-${k}-w">Isi pesan</label><textarea id="at-${k}-w" name="${k}_wa" rows="9" style="font-family:inherit" data-tpl="${k}">${esc(t.wa)}</textarea>
         <div class="tvars">${t.vars.map(v => `<button type="button" class="tvar" data-act="tpl-var" data-k="${k}" data-v="${v}">{${v}}</button>`).join('')}</div></div>
       <div class="tprev"><div class="rc-nh">Pratinjau</div><pre class="msg" id="at-${k}-p"></pre></div></div>`,
       ubah ? `<button type="button" class="btn sm" data-act="tpl-reset" data-k="${k}">Kembalikan teks bawaan</button>` : '<span class="muted" style="font-size:12.5px">Teks bawaan</span>');
-  }).join('')}
+  }).join('')).join('')}
   <div id="formErr"></div>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>`;
 }

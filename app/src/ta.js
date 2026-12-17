@@ -749,7 +749,8 @@ function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
   return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengaturan Talenta</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
-  <form data-form="tatpl">${Object.entries(taTpls()).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
+  <p class="muted" style="margin:0 0 14px;font-size:13px">Template pesan ke karyawan (pengingat probation & kontrak, akun, 360°) diatur di <a class="link" href="#/pengaturan?tab=pesan">Pengaturan → Templat Pesan</a>.</p>
+  <form data-form="tatpl">${Object.entries(taTpls()).filter(([k]) => !/^kontrak_/.test(k)).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
   <div class="cols"><div>${card('Aspek penilaian Interview HR', `<div class="card-b"><ol class="olist">${F_HR.map((x, i) => `<li>${esc(x)}${i === HR_OPS ? ' <span class="faint">(opsional)</span>' : ''}</li>`).join('')}</ol><p class="muted" style="font-size:12.5px;margin:8px 0 0">Skala 1–10</p></div>`)}</div><div>${card('Lokasi interview', `<div class="card-b">${kv('Alamat kantor', KANTOR)}<a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(KANTOR)}" target="_blank" rel="noopener">Buka di Google Maps</a></div>`)}
@@ -1062,5 +1063,5 @@ const TA_FORMS = {
   tameet: fd => { const v = (fd.get('meet') || '').trim().replace(/\?.*$/, '');
     if (v && !/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/.test(v)) { toast('Link harus berbentuk https://meet.google.com/abc-defg-hij'); return; }
     S.taMeet = v; save(); rerender(); toast(v ? 'Link Google Meet disimpan' : 'Link tetap dihapus · link dibuat per interview'); },
-  tatpl: fd => { S.taTpl = taTpls(); Object.keys(S.taTpl).forEach(k => { S.taTpl[k].subjek = fd.get(k + '_subjek'); S.taTpl[k].wa = fd.get(k + '_wa'); }); rerender(); toast('Template disimpan'); }
+  tatpl: fd => { S.taTpl = taTpls(); Object.keys(S.taTpl).forEach(k => { if (fd.has(k + '_wa')) { S.taTpl[k].subjek = fd.get(k + '_subjek'); S.taTpl[k].wa = fd.get(k + '_wa'); } }); rerender(); toast('Template disimpan'); }
 };
