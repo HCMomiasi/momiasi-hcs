@@ -7955,6 +7955,12 @@ function applyFilter(keepPage) {
   const prev = FSTATE[bar.dataset.fkey] || {};
   const st = FSTATE[bar.dataset.fkey] = { q: ($('#fq') || {}).value || '', status: ($('#fst') || {}).value || '', dept: ($('#fdept') || {}).value || '', page: keepPage === true ? prev.page || 1 : typeof keepPage === 'number' ? keepPage : 1 };
   const words = st.q.toLowerCase().split(/\s+/).filter(Boolean), rows = filterRows(bar); let n = 0;
+  // saat mencari, baris yang NAMA-nya cocok naik ke atas (urutan lain tetap); tanpa kata cari kembali ke urutan asal
+  rows.forEach((r, i) => { if (r.dataset.urut == null) r.dataset.urut = i; });
+  const namaCocok = r => { const c = r.cells ? r.cells[0] : r, b = c && c.querySelector('b, strong'); const t = (b || c || r).textContent.toLowerCase(); return words.length && words.every(w => t.includes(w)) ? 0 : 1; };
+  const kunci = new Map(rows.map(r => [r, namaCocok(r)]));
+  [...new Set(rows.map(r => r.parentNode))].forEach(par => { const anak = rows.filter(r => r.parentNode === par), urut = [...anak].sort((x, y) => kunci.get(x) - kunci.get(y) || x.dataset.urut - y.dataset.urut); if (urut.some((r, i) => r !== anak[i])) urut.forEach(r => par.appendChild(r)); });
+  rows.sort((x, y) => kunci.get(x) - kunci.get(y) || x.dataset.urut - y.dataset.urut);
   rows.forEach(r => { const raw = barisTeks(r), tx = raw.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || raw.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
   const any = st.q || st.status || st.dept;
   $('#fcount').textContent = any ? `${n} dari ${rows.length} ditampilkan` : `${rows.length} data`;
