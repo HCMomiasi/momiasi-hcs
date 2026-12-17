@@ -103,7 +103,7 @@ hapusData = async (k, id) => {
   await chain;
   const { data, error } = await sb.from(TBL[k]).delete().eq('id', id).select('id');
   if (error) throw error;
-  if (!data?.length) throw new Error('Data tidak bisa dihapus (hanya Admin HC)');
+  if (!data?.length) throw new Error('Data tidak bisa dihapus: sudah diproses atau Anda tidak berhak');
   S[k] = S[k].filter(x => x.id !== id); delete (SNAP[k] || {})[id];
 };
 gantiEmail = async (email, password) => {

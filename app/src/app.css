@@ -1382,3 +1382,16 @@ form .hcf-note{display:flex;margin:0 0 8px}
 .rvsum .rc-nh{margin-bottom:6px}
 .rvsum dl.d{margin:0;font-size:13px}
 .rvsum ul{margin:0}
+/* edit & hapus isian / pengajuan */
+.isibar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:14px;max-width:860px}
+.isibar > span:first-child{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;min-width:0}
+.isibar > span:first-child > .i{color:var(--teal);margin-top:2px;flex:none}
+.isibar .s{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.isibar .btns{display:flex;gap:8px}
+.alert.isibar{display:flex;gap:8px;align-items:center;justify-content:flex-start}
+.isilihat fieldset[disabled]{opacity:1}
+.isilihat .scale input:not(:checked) + span{opacity:.45}
+.isilihat textarea{background:var(--bg)}
+fieldset.form{border:0;margin:0;min-width:0}
+.isirow{display:inline-flex;gap:2px;margin-right:6px;vertical-align:middle}
+.isirow .ibtn{width:30px;height:30px}

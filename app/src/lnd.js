@@ -108,7 +108,7 @@ function myLndTasks() {
   out.onb = S.onb.find(o => o.userId === m && o.status === 'berjalan') || null;
   S.onb.filter(o => o.status === 'berjalan').forEach(o => o.tasks.forEach(k => { if (k.status === 'menunggu' && ((k.verif === 'atasan' && user(o.userId).atasan === m) || (k.verif === 'hc' && hcBoleh('lnd')))) out.onbVerif.push({ o, k }); }));
   S.trainings.filter(t => ['disetujui', 'terlaksana'].includes(t.status) && t.peserta.includes(m)).forEach(t => { const todo = trSteps(t, m).filter(s => !s.done && !s.skip && !s.opt && !s.auto && s.avail); out.train.push({ t, todo }); });
-  S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && !p.s) out.evals.push({ e, p }); }));
+  S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && !p.s && !p.hapus) out.evals.push({ e, p }); }));
   return out;
 }
 function lndTaskCount() {
@@ -131,16 +131,16 @@ function lndPending(semua) {
 /* riwayat tugas yang sudah Anda kerjakan: tetap tampil, dengan status prosesnya (masih diproses / selesai) */
 function myRiwayat() {
   const m = me().id, out = [];
-  const add = (title, sub, href, at, selesai) => out.push({ title, sub, href, at: at || 0, selesai });
+  const add = (title, sub, href, at, selesai, k, o) => out.push({ title, sub, href, at: at || 0, selesai: k ? isiBoleh(k, o) === 'kunci' : selesai, k, o });
   S.a360j.filter(j => j.uid === m && j.s).forEach(j => { const s = AS(j.sesiId);
-    add(`Assessment 360° · ${user(j.target).nama}`, `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · dikirim ${fdt(j.at)}`, `#/isi360/${j.id}`, j.at, s ? a360Hasil(s).selesai : j.batas < TODAY); });
-  S.cands.filter(c => c.uif && c.uif.by === m).forEach(c => add(`User Interview Feedback · ${c.nama}`, `${FP(c.fpkId)?.jabatan || ''} · dikirim ${fdt(c.uif.at)}`, `#/uif/${c.id}`, c.uif.at, ['ditolak', 'mundur', 'bergabung'].includes(c.stage)));
+    add(`Assessment 360° · ${user(j.target).nama}`, `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · dikirim ${fdt(j.at)}`, `#/isi360/${j.id}`, j.at, 0, 'a360', j); });
+  S.cands.filter(c => c.uif && c.uif.by === m).forEach(c => add(`User Interview Feedback · ${c.nama}`, `${FP(c.fpkId)?.jabatan || ''} · dikirim ${fdt(c.uif.at)}`, `#/uif/${c.id}`, c.uif.at, 0, 'uif', c));
   S.reviews.forEach(r => { const u = user(r.userId), sel = r.status !== 'berjalan';
-    if (r.pfb && r.pfb.by === m) add(`Probation feedback · ${u.nama}`, `Dikirim ${fdt(r.pfb.at)}`, `#/pfb/${r.id}`, r.pfb.at, sel);
-    if (r.ecr && r.userId === m) add(ecrNama(r), `Dikirim ${fdt(r.ecr.at)}`, `#/ecr/${r.id}`, r.ecr.at, sel);
-    if (r.perf && r.perf.by === m) add(`Performance review · ${u.nama}`, `Dikirim ${fdt(r.perf.at)}`, `#/perf/${r.id}`, r.perf.at, sel);
+    if (r.pfb && r.pfb.by === m) add(`Probation feedback · ${u.nama}`, `Dikirim ${fdt(r.pfb.at)}`, `#/pfb/${r.id}`, r.pfb.at, sel, 'pfb', r);
+    if (r.ecr && r.userId === m) add(ecrNama(r), `Dikirim ${fdt(r.ecr.at)}`, `#/ecr/${r.id}`, r.ecr.at, sel, 'ecr', r);
+    if (r.perf && r.perf.by === m) add(`Performance review · ${u.nama}`, `Dikirim ${fdt(r.perf.at)}`, `#/perf/${r.id}`, r.perf.at, sel, 'perf', r);
   });
-  S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && p.s) add(`Penilaian pasca-training · ${user(e.userId).nama}`, `${e.trainingNama}${p.at ? ' · dikirim ' + fdt(p.at) : ''}`, `#/n360/${e.id}`, p.at, true); }));
+  S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && p.s) add(`Penilaian pasca-training · ${user(e.userId).nama}`, `${e.trainingNama}${p.at ? ' · dikirim ' + fdt(p.at) : ''}`, `#/n360/${e.id}`, p.at, true, 'n360', e); }));
   S.onb.filter(o => o.userId === m && o.status === 'selesai').forEach(o => add('Onboarding', `Selesai ${o.selesaiAt ? fdt(o.selesaiAt) : ''}`, null, o.selesaiAt, true));
   S.trainings.filter(t => t.status === 'selesai' && t.peserta.includes(m)).forEach(t => add(`Training · ${t.judul}`, `${fd(t.tanggal)} · ${t.mode}`, `#/training/${t.id}`, Date.parse(t.tanggal), true));
   return out.sort((a, b) => b.at - a.at);
@@ -154,7 +154,7 @@ function vLndTugas(q = {}) {
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
     const pill = r => r.selesai ? '<span class="pill teal">Selesai</span>' : '<span class="pill amber">Diproses</span>';
-    return h + card('Riwayat tugas', riw.length ? `<div class="list">${riw.map(r => r.href ? row({ href: r.href, title: esc(r.title), sub: esc(r.sub), right: pill(r) }) : `<div class="row" style="cursor:default"><span class="rm"><span class="rt">${esc(r.title)}</span><span class="rs">${esc(r.sub)}</span></span><span class="rr">${pill(r)}</span></div>`).join('')}</div>` : empty('Belum ada tugas yang dikerjakan.'), '', 'Diproses = sudah Anda kirim, prosesnya masih berjalan');
+    return h + card('Riwayat tugas', riw.length ? `<div class="list">${riw.map(r => r.href ? row({ href: r.href, title: esc(r.title), sub: esc(r.sub), right: (r.k ? `<span class="isirow">${isiRowBtn(r.k, r.o)}</span>` : '') + pill(r) }) : `<div class="row" style="cursor:default"><span class="rm"><span class="rt">${esc(r.title)}</span><span class="rs">${esc(r.sub)}</span></span><span class="rr">${pill(r)}</span></div>`).join('')}</div>` : empty('Belum ada tugas yang dikerjakan.'), '', 'Diproses = sudah Anda kirim, prosesnya masih berjalan');
   }
   const at = a360Tasks();
   if (at.length) { any = true; h += card('Assessment 360°', `<div class="list">${at.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
@@ -275,11 +275,11 @@ function vTrainingList(q) {
   ${fbar('training', { dept: isHCGA() })}
   <section class="card">${trTable(g[f], isHCGA())}</section>`;
 }
-function vTrainingForm() {
-  const u = me();
+function vTrainingForm(q) {
+  const u = me(), ed = ajuEdit('training', q);
   return `<a class="back" href="#/training">${ic('left')} Pengajuan training</a>
-  <div class="page-head"><div><h1>Ajukan Pelatihan</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.</p></div></div>
-  <form class="cols-main" data-form="training" data-live="training" novalidate>
+  <div class="page-head"><div><h1>${ed ? `Ubah Pengajuan Pelatihan <span class="faint num">${ed.no}</span>` : 'Ajukan Pelatihan'}</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
+  <form class="cols-main" data-form="training" data-live="training" novalidate${ed ? ajuFormAttr(ed, { judul: ed.judul, tanggal: ed.tanggal, penyelenggara: ed.penyelenggara, vendor: ed.vendor.replace(/^Trainer internal · /, ''), mode: ed.mode, harga: ed.harga || '' }) : ''}>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label>Judul training</label><input type="text" name="judul" placeholder="mis. Google Analytics 4 untuk Tim Marketing"></div>
       <div class="f"><label>Tanggal pengajuan</label><input type="date" value="${TODAY}" readonly></div>
@@ -293,11 +293,12 @@ function vTrainingForm() {
         <div class="inrow" style="margin-top:8px"><select id="pAdd">${opts([['', 'Tambah peserta…'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver' && x.akun !== 'nonaktif').map(x => [x.id, `${x.nama} · ${x.dept}`])])}</select></div>
         <span class="hint">Peserta tambahan ikut mengerjakan commitment letter, form reaction, dan pretest/posttest.</span></div>
     </div><div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/training">Batal</a><button class="btn primary">Kirim ke ${u.atasan ? esc(user(u.atasan).nama.split(' ')[0]) : 'HC'}</button></div></div></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/training/' + ed.id : '#/training'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Kirim ke ${u.atasan ? esc(user(u.atasan).nama.split(' ')[0]) : 'HC'}`}</button></div></div></div>
     <aside class="card sum"><div class="card-h"><h2>Ringkasan biaya</h2></div><div class="card-b" id="tsum"></div></aside>
   </form>`;
 }
 let TR_PESERTA = [];
+const trPesertaAwal = q => { const o = ajuEdit('training', q); return o ? o.peserta.filter(p => p !== o.userId) : []; };
 function liveTraining(f, e) {
   if (e && e.target.id === 'pAdd' && e.target.value) { if (!TR_PESERTA.includes(e.target.value)) TR_PESERTA.push(e.target.value); e.target.value = ''; }
   $('#pList').innerHTML = `<div class="pchip me">${esc(me().nama)} <span class="faint">(PIC)</span></div>` + TR_PESERTA.map(id => `<div class="pchip">${esc(user(id).nama)}<button type="button" data-act="tr-prm" data-id="${id}" aria-label="Hapus">${ic('x')}</button></div>`).join('');
@@ -333,7 +334,7 @@ function vTrainingDetail(id) {
     return `<tr><td><b>${esc(user(u).nama)}</b>${u === t.userId ? ' <span class="tag">PIC</span>' : ''}<span class="s">${esc(user(u).dept)}</span></td><td>${['disetujui', 'terlaksana', 'selesai'].includes(t.status) ? stepLine(trSteps(t, u)) : '<span class="faint">–</span>'}</td><td class="r num hide-sm">${rs != null ? f1(rs) : '–'}</td><td class="hide-sm">${[p.commit && fileChip(p.commit.file, u, p.commit.drive), p.result && fileChip(p.result.file, u, p.result.drive)].filter(Boolean).join(' ') || '<span class="faint">–</span>'}</td><td class="r">${piagamHC.includes(u) ? `<div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></div>` : p.piagam?.status === 'disetujui' ? `<a class="btn sm" href="#/piagam/${t.id}/${u}">Piagam</a>` : ''}</td></tr>`; }).join('');
   return `<a class="back" href="#/${isHCGA() ? 'lnd-training' : 'training'}">${ic('left')} ${isHCGA() ? 'Progres training' : 'Pengajuan training'}</a>
   <div class="page-head"><div><div class="eyebrow num">${t.no}</div><h1>${esc(t.judul)}</h1><p class="muted">${fd(t.tanggal)} · ${t.mode} · ${t.penyelenggara} · ${esc(t.vendor)}</p></div>${trPill(t)}</div>
-  ${act}
+  ${ajuBar('training', t)}${act}
   <div class="cols-main"><div>
   ${card('Progres peserta', `<div class="tw"><table class="t"><thead><tr><th>Peserta</th><th>Line proses</th><th class="r hide-sm">Reaction</th><th class="hide-sm">Dokumen</th><th></th></tr></thead><tbody>${progRows}</tbody></table></div>`)}
   ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>PIC</dt><dd>${esc(user(t.userId).nama)} · ${esc(user(t.userId).dept)}</dd><dt>Tanggal pengajuan</dt><dd>${fd(t.tglAju)}</dd><dt>Tanggal pelaksanaan</dt><dd>${fd(t.tanggal)}</dd><dt>Penyelenggara</dt><dd>${t.penyelenggara} · ${esc(t.vendor)}</dd><dt>Jenis</dt><dd>${t.mode}</dd><dt>Harga</dt><dd class="num">${t.harga ? `${rp(t.harga)} × ${t.peserta.length} peserta = <b>${rp(trTotal(t))}</b>` : 'Gratis (internal)'}</dd><dt>Pretest/posttest</dt><dd>${t.tes ? esc(qset(t.tes).nama) : 'Tidak ada'}</dd></dl></div>`)}
@@ -422,19 +423,21 @@ function liveL360(f, e) {
   }
   f.querySelector('[data-lain]').hidden = f.elements.trainingId.value !== 'lain';
 }
-function vN360(id) {
+function vN360(id, q) {
   const e = S.evals.find(x => x.id === id), m = me();
   const p = e && e.penilai.find(x => x.uid === m.id);
   if (!p) return noAccess();
+  if (p.hapus) return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a><div class="alert info">Penilaian ini sudah Anda hapus.</div>`;
+  const ed = isiEditMode('n360', e, q), lihat = p.s && !ed;
   const u = user(e.userId);
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
   <div class="page-head"><div><div class="eyebrow">Evaluasi Perilaku Pascapelatihan</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Menilai sejauh mana pembelajaran dari training diterapkan dan terlihat dalam perilaku serta pekerjaan sehari-hari. Berikan penilaian berdasarkan kondisi yang benar-benar terlihat dalam pekerjaan, bukan asumsi.</p></div></div>
-  <form class="card" data-form="n360" data-id="${e.id}" style="max-width:820px"><div class="card-b form">
+  ${p.s ? isiBar('n360', e, p.at) : ''}<form class="card${lihat ? ' isilihat' : ''}" data-form="n360" data-id="${e.id}"${p.s ? isiAttr(ISI.n360.nilai(e)) : ''} style="max-width:820px"><fieldset class="card-b form"${lihat ? ' disabled' : ''}>
     <dl class="d"><dt>Karyawan dievaluasi</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Training yang diikuti</dt><dd>${esc(e.trainingNama)}</dd><dt>Evaluator</dt><dd>${esc(m.nama)}</dd><dt>Hubungan</dt><dd>${p.hub}</dd></dl>
     <div class="scalehint"><span>1 = tidak terlihat sama sekali</span><span>10 = sangat terlihat & konsisten</span></div>
     ${FORM_360_QS.map((q, i) => `<div class="sq"><div class="sqt"><span class="qn">${i + 1}</span>${esc(q)}</div>${scaleInput('s' + i, 10)}</div>`).join('')}
-    ${p.s ? '<div class="alert info">Anda sudah mengisi penilaian ini.</div>' : `<div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-tugas">Batal</a><button class="btn primary">Kirim penilaian</button></div>`}
-  </div></form>`;
+    ${lihat ? '' : isiFoot(ed ? '#/n360/' + e.id : '#/lnd-tugas', 'Kirim penilaian', ed)}
+  </fieldset></form>`;
 }
 function vL360Report(id) {
   const e = S.evals.find(x => x.id === id);
@@ -635,6 +638,9 @@ const LND_FORMS = {
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     if (t.penyelenggara === 'Internal' && !/^Trainer internal/.test(t.vendor)) t.vendor = 'Trainer internal · ' + t.vendor;
     const u = me();
+    if (f.dataset.edit) { const o = TR(f.dataset.edit), ps = [u.id, ...TR_PESERTA.filter(p => p !== u.id)], baru = ps.filter(p => !o.peserta.includes(p));
+      ajuSimpan('training', o.id, { ...t, userId: u.id, peserta: ps, prog: Object.fromEntries(ps.map(p => [p, o.prog?.[p] || {}])) }, u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', null, `training "${t.judul}"`);
+      baru.forEach(p => notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${o.id}`)); TR_PESERTA = []; return; }
     Object.assign(t, { id: 'tr' + uid(), no: nextNo('TR'), userId: u.id, tglAju: TODAY, peserta: [u.id, ...TR_PESERTA], tes: null, status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [], prog: {} });
     t.peserta.forEach(p => t.prog[p] = {});
     addLog(t, 'Mengajukan'); S.trainings.push(t);
@@ -667,9 +673,9 @@ const LND_FORMS = {
     const e = S.evals.find(x => x.id === f.dataset.id), p = e.penilai.find(x => x.uid === me().id), s = FORM_360_QS.map((_, i) => +fd.get('s' + i) || null);
     const miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dinilai: pernyataan ${miss.join(', ')}.</div>`; return; }
-    p.s = s; p.at = Date.now();
-    if (e.penilai.every(x => x.s)) notifyHC('lnd', `Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
-    save(); go('#/lnd-tugas'); toast('Penilaian terkirim');
+    const ub = !!p.s; p.s = s; p.at = Date.now();
+    if (!ub && e.penilai.every(x => x.s || x.hapus)) notifyHC('lnd', `Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
+    save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Penilaian terkirim');
   },
   l360: (fd, f) => {
     const userId = fd.get('userId'), tid = fd.get('trainingId');

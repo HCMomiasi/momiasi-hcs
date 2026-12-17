@@ -234,7 +234,7 @@ function krMarkSent(id, ke, via) {
   (k.reminders = k.reminders || []).push({ at: Date.now(), ke, via, akhir: e, by: me().id, nama: ke === 'atasan' && a ? a.nama : x.nama });
   addLog(k, `Mengirim reminder ke ${ke === 'atasan' ? 'user' : 'karyawan'} via ${via === 'wa' ? 'WhatsApp' : 'email'}`);
   if (u && k.statusKontrak !== 'Magang') {
-    const r = ensureReview(u); r.reminders.push({ at: Date.now(), ke: [ke], kr: 1 }); addLog(r, `Mengirim pengingat ${jl} ke ${ke} via ${via === 'wa' ? 'WhatsApp' : 'email'}`);
+    const r = ensureReview(u); r.reminders.push({ at: Date.now(), ke: [ke], kr: 1 }); if (ke === 'karyawan') delete r.ecrHapus; else delete r.perfHapus; addLog(r, `Mengirim pengingat ${jl} ke ${ke} via ${via === 'wa' ? 'WhatsApp' : 'email'}`);
     if (first && ke === 'karyawan') notify(u.id, `${r.jenis === 'probation' ? 'Masa probation' : 'Kontrak'} Anda berakhir ${fd(r.akhir)}. Isi ${ecrNama(r)}.`, `#/ecr/${r.id}`);
     if (first && ke === 'atasan' && a) notify(a.id, `Pengingat: ${jl} ${u.nama} berakhir ${fd(r.akhir)}`, `#/review/${u.id}`);
   }

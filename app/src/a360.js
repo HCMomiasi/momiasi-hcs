@@ -35,7 +35,7 @@ const A360_URUT = ['lead', 'colleague', 'superior'];
 const A360_SKALA = '1 = sangat tidak setuju · 2–4 = tidak setuju · 5 = netral · 6–8 = setuju · 9–10 = sangat setuju';
 
 const AS = id => S.a360.find(x => x.id === id);
-const a360Jwb = s => S.a360j.filter(j => j.sesiId === s.id);
+const a360Jwb = s => S.a360j.filter(j => j.sesiId === s.id && !j.hapus);
 const a360Of = uid => S.a360.filter(s => s.userId === uid).sort((a, b) => b.at - a.at)[0];
 const bawahan = uid => S.users.filter(u => u.atasan === uid && !sudahKeluar(u) && u.posisi !== 'Driver');
 function a360Hasil(s) { return a360Hitung(a360Jwb(s), s.batas); }
@@ -174,21 +174,23 @@ function vA360Report(id) {
 }
 
 /* ---------- form penilai ---------- */
-function vA360Isi(id) {
+function vA360Isi(id, q) {
   const j = S.a360j.find(x => x.id === id), m = me();
   if (!j || j.uid !== m.id) return noAccess();
+  if (j.hapus) return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a><div class="alert info">Penilaian ini sudah Anda hapus.</div>`;
+  const ed = isiEditMode('a360', j, q), lihat = j.s && !ed;
   const u = user(j.target), K = A360_KAT[j.kat];
   return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a>
   <div class="page-head"><div><div class="eyebrow">${K.judul}</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">${esc(K.desk)}</p></div></div>
-  <form class="card" data-form="a360isi" data-id="${j.id}" style="max-width:820px"><div class="card-b form">
+  ${j.s ? isiBar('a360', j, j.at) : ''}<form class="card${lihat ? ' isilihat' : ''}" data-form="a360isi" data-id="${j.id}"${j.s ? isiAttr(ISI.a360.nilai(j)) : ''} style="max-width:820px"><fieldset class="card-b form"${lihat ? ' disabled' : ''}>
     <div class="alert info">Kuesioner ini <b>anonim</b>. Nama Anda tidak ditampilkan di laporan; HC hanya melihat rata-rata dan komentar tanpa nama. Silakan menilai seobjektif mungkin.</div>
     <dl class="d"><dt>Dinilai</dt><dd>${esc(u.nama)} · ${esc(u.jabatan || '')}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Anda sebagai</dt><dd>${K.l} (${K.dari.toLowerCase()})</dd><dt>Batas pengisian</dt><dd>${fd(j.batas)}${j.batas < TODAY && !j.s ? ' · <span class="pill red">lewat batas, masih bisa diisi</span>' : ''}</dd></dl>
     <div class="scalehint"><span>1 = sangat tidak setuju</span><span>10 = sangat setuju</span></div>
     ${K.qs.map((q, i) => `<div class="sq"><div class="sqt"><span class="qn">${i + 1}</span>${esc(q)}</div>${scaleInput('s' + i, 10)}</div>`).join('')}
     <div class="f"><label>${esc(K.kuat)}</label><textarea name="kuat" rows="3"></textarea></div>
     <div class="f"><label>${esc(K.masukan)}</label><textarea name="masukan" rows="3"></textarea></div>
-    ${j.s ? `<div class="alert info">Anda sudah mengisi penilaian ini pada ${fdt(j.at)}. Terima kasih.</div>` : `<div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-tugas">Nanti</a><button class="btn primary">Kirim penilaian</button></div>`}
-  </div></form>`;
+    ${lihat ? '' : isiFoot(ed ? '#/isi360/' + j.id : '#/lnd-tugas', 'Kirim penilaian', ed).replace('>Batal<', ed ? '>Batal<' : '>Nanti<')}
+  </fieldset></form>`;
 }
 function a360Pesan(j, ingat) {
   const p = user(j.uid), t0 = user(j.target), K = A360_KAT[j.kat];
@@ -210,7 +212,7 @@ function a360Tandai(sid, jid, ch) {
 }
 function a360Tasks() {
   const m = me();
-  return S.a360j.filter(j => j.uid === m.id && !j.s).map(j => ({ title: `Assessment 360° · ${user(j.target).nama}`, sub: `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · batas ${fd(j.batas)}${j.batas < TODAY ? ' (lewat)' : ''}`, href: `#/isi360/${j.id}`, btn: 'Isi penilaian' }));
+  return S.a360j.filter(j => j.uid === m.id && !j.s && !j.hapus).map(j => ({ title: `Assessment 360° · ${user(j.target).nama}`, sub: `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · batas ${fd(j.batas)}${j.batas < TODAY ? ' (lewat)' : ''}`, href: `#/isi360/${j.id}`, btn: 'Isi penilaian' }));
 }
 
 const A360_ACT = {
@@ -250,8 +252,8 @@ const A360_FORMS = {
     const j = S.a360j.find(x => x.id === f.dataset.id), K = A360_KAT[j.kat], s = K.qs.map((_, i) => +fd.get('s' + i) || null);
     const miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dinilai: pernyataan ${miss.join(', ')}.</div>`; return; }
-    Object.assign(j, { s, kuat: fd.get('kuat').trim(), masukan: fd.get('masukan').trim(), at: Date.now() });
-    save(); go('#/lnd-tugas'); toast('Terima kasih, penilaian terkirim');
+    const ub = !!j.s; Object.assign(j, { s, kuat: fd.get('kuat').trim(), masukan: fd.get('masukan').trim(), at: Date.now() });
+    save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Terima kasih, penilaian terkirim');
   }
 };
 function liveA360(f, e) { if (e && e.target.name === 'userId') go(`#/asm360/baru${e.target.value ? '?u=' + e.target.value : ''}`); }

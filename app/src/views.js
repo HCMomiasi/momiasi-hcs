@@ -3,6 +3,8 @@ const IC = {
   right: '<path d="m9 6 6 6-6 6"/>',
   kanban: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  trash: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
   car: '<path d="M3 16v-4l2.2-5.2A1.5 1.5 0 0 1 6.6 6h10.8a1.5 1.5 0 0 1 1.4.8L21 12v4a1 1 0 0 1-1 1h-1M5 17H4a1 1 0 0 1-1-1M3 12h18M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
@@ -272,13 +274,13 @@ function vDinasList(q) {
   <section class="card">${tripTable(groups[f], isHCGA())}</section>`;
 }
 
-function vDinasForm() {
-  const u = pengaju(), at = user(u.atasan);
+function vDinasForm(q) {
+  const u = pengaju(), at = user(u.atasan), ed = ajuEdit('dinas', q);
   const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
-  <div class="page-head"><div><h1>Ajukan Perjalanan Dinas</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.</p></div></div>
-  ${untukBar()}
-  <form class="cols-main" data-form="dinas" data-live="dinas" novalidate>
+  <div class="page-head"><div><h1>${ed ? `Ubah Perjalanan Dinas <span class="faint num">${ed.no}</span>` : 'Ajukan Perjalanan Dinas'}</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
+  ${ed ? '' : untukBar()}
+  <form class="cols-main" data-form="dinas" data-live="dinas" novalidate${ed ? ajuFormAttr(ed, dinasIsi(ed)) : ''}>
     <div class="card"><div class="card-b form">
       <fieldset class="fs"><div class="fs-t">Jenis perjalanan</div>
         <div class="choice">
@@ -313,7 +315,7 @@ function vDinasForm() {
           <div class="inrow"><input type="text" id="alamat" name="alamat" placeholder="mis. Trans Studio Mall Bandung"><button type="button" class="btn" data-act="geo-search">Cari di peta</button></div>
           <div id="geoRes" class="geores"></div>
         </div>
-        <div class="mapbox"><div id="map" class="map" data-edit="1"></div><div class="maphint" id="coord">Klik peta untuk menaruh titik lokasi acara.</div></div>
+        <div class="mapbox"><div id="map" class="map" data-edit="1"${ed && ed.lokasi?.lat != null ? ` data-lat="${ed.lokasi.lat}" data-lng="${ed.lokasi.lng}"` : ''}></div><div class="maphint" id="coord">Klik peta untuk menaruh titik lokasi acara.</div></div>
         <div class="f"><label for="gmaps">Atau tempel link Google Maps</label><input type="text" id="gmaps" name="gmaps" placeholder="https://maps.google.com/..."><span class="hint">Titik ini dipakai GA untuk mencari hotel terdekat dari lokasi acara.</span></div>
         <input type="hidden" name="lat"><input type="hidden" name="lng">
       </fieldset>
@@ -335,12 +337,12 @@ function vDinasForm() {
       </fieldset>
       <fieldset class="fs" data-show="A"><div class="fs-t">Uang muka (cash advance)</div>
         <div class="fgrid"><div class="f"><label for="caPic">Penerima CA (PIC)</label><select id="caPic" name="caPic">${opts(S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.id === u.id ? `${x.nama} (${atasNama() ? 'pengaju' : 'saya'})` : x.nama]), u.id)}</select><span class="hint">Dana ditransfer ke PIC ini, yang nanti juga membuat settlement.</span></div></div>
-        <div class="tw cat"><table class="t"><thead><tr><th style="width:34%">Kebutuhan</th><th>Keterangan</th><th class="r" style="width:150px">Nominal</th><th style="width:40px"></th></tr></thead><tbody id="caRows">${caRowHtml({ jenis: CA_JENIS[0], ket: '', nominal: 0 }, true)}</tbody>
+        <div class="tw cat"><table class="t"><thead><tr><th style="width:34%">Kebutuhan</th><th>Keterangan</th><th class="r" style="width:150px">Nominal</th><th style="width:40px"></th></tr></thead><tbody id="caRows">${ed && ed.caItems?.length ? ed.caItems.map((x, i) => caRowHtml(x, !i)).join('') : caRowHtml({ jenis: CA_JENIS[0], ket: '', nominal: 0 }, true)}</tbody>
           <tfoot><tr><td colspan="2">Total CA diajukan</td><td class="r num" id="caTotal">Rp 0</td><td></td></tr></tfoot></table></div>
         <div><button type="button" class="btn sm" data-act="ca-add">${ic('plus')} Tambah kebutuhan</button></div>
       </fieldset>
       <div id="formErr"></div>
-      <div class="form-foot"><a class="btn" href="#/dinas">Batal</a><button class="btn primary">Ajukan ke ${esc(u.atasan ? at.nama.split(' ')[0] : 'HCGA')}</button></div>
+      <div class="form-foot"><a class="btn" href="${ed ? '#/dinas/' + ed.id : '#/dinas'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Ajukan ke ${esc(u.atasan ? at.nama.split(' ')[0] : 'HCGA')}`}</button></div>
     </div></div>
     <aside class="card sum"><div class="card-h"><h2>Estimasi</h2></div><div class="card-b" id="sum"></div></aside>
   </form>`;
@@ -368,8 +370,8 @@ function tripFromForm(f) {
     hotel: !!(f.elements.hotel && f.elements.hotel.checked), hotelInfo: { checkin: g('checkin'), malam: +g('malam') || 0, note: g('hotelNote').trim() },
     lokasi: { alamat: g('alamat').trim(), lat: isNaN(lat) ? null : lat, lng: isNaN(lng) ? null : lng },
     caPic: g('caPic'), caItems, ca: caItems.reduce((a, x) => a + x.nominal, 0),
-    peserta: g('peserta').split(',').filter(Boolean), klaim: Object.fromEntries([...f.querySelectorAll('#pesTbl select[data-klaim]')].map(s => [s.dataset.klaim, s.value])),
-    nom: [...f.querySelectorAll('#pesTbl input[data-nom]')].reduce((o, i) => { if (i.value !== '') (o[i.dataset.nom] = o[i.dataset.nom] || {})[i.dataset.j] = Math.max(0, +i.value || 0); return o; }, {}),
+    peserta: g('peserta').split(',').filter(Boolean), klaim: f.dataset.klaim0 && !f.querySelector('#pesTbl select[data-klaim]') ? JSON.parse(f.dataset.klaim0) : Object.fromEntries([...f.querySelectorAll('#pesTbl select[data-klaim]')].map(s => [s.dataset.klaim, s.value])),
+    nom: f.dataset.nom0 && !f.querySelector('#pesTbl input[data-nom]') ? JSON.parse(f.dataset.nom0) : [...f.querySelectorAll('#pesTbl input[data-nom]')].reduce((o, i) => { if (i.value !== '') (o[i.dataset.nom] = o[i.dataset.nom] || {})[i.dataset.j] = Math.max(0, +i.value || 0); return o; }, {}),
     bukti: JSON.parse(g('bukti') || '{}')
   };
 }
@@ -653,7 +655,7 @@ function vDinasDetail(id) {
   const printable = ['pemesanan', 'siap', 'settlement', 'selesai'].includes(t.status);
   let h = `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
   <div class="page-head"><div><div class="eyebrow num">${t.no}</div><h1>${esc(t.tujuan)} · ${esc(t.kegiatan)}</h1><p class="muted">${esc(u.nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${fd(t.berangkat)}${t.pulang !== t.berangkat ? ' – ' + fd(t.pulang) : ''}</p></div><div class="btns">${pill(st)}${printable ? `<a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a>` : ''}</div></div>
-  ${stepper(t)}${tripAction(t)}<div id="settleSlot"></div>
+  ${ajuBar('dinas', t)}${stepper(t)}${tripAction(t)}<div id="settleSlot"></div>
   <div class="cols-main"><div>`;
   h += card('Detail perjalanan', `<div class="card-b"><dl class="d">
     <dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan)}</dd>
@@ -802,12 +804,13 @@ function assignText(c) {
   return `Transportasi umum<span class="s">${esc(a.note || 'Reimburse')}</span>`;
 }
 
-function vMobilForm() {
+function vMobilForm(q) {
   armadaSegarkan(true);
+  const ed = ajuEdit('mobil', q);
   return `<a class="back" href="#/mobil">${ic('left')} Booking mobil</a>
-  <div class="page-head"><div><h1>Pesan Mobil</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
-  ${untukBar()}
-  <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate><div class="card-b form">
+  <div class="page-head"><div><h1>${ed ? `Ubah Pemesanan Mobil <span class="faint num">${ed.no}</span>` : 'Pesan Mobil'}</h1><p class="muted">Pilih mobil kantor yang kosong di jam itu, booking langsung terjadwal. Bila semua mobil terpakai, silakan atur transportasi sendiri.</p></div></div>
+  ${ed ? '' : untukBar()}
+  <form class="card" style="max-width:760px" data-form="mobil" data-live="mobil" novalidate${ed ? ajuFormAttr(ed, mobilIsi(ed)) + ` data-veh0="${ed.assign?.vehicleId || ''}"` : ''}><div class="card-b form">
     <div class="fgrid">
       <div class="f"><label for="cTgl">Tanggal berangkat</label><input type="date" id="cTgl" name="tanggal" value="${addDays(TODAY, 1)}" min="${TODAY}"></div>
       ${wktField('mulai', 'Jam berangkat', '09:00', 5 * 60, 23 * 60)}
@@ -823,14 +826,14 @@ function vMobilForm() {
       <div class="f full"><span class="lb">Mobil</span><div id="cMobil"></div></div>
     </div>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/mobil">Batal</a><button class="btn primary" id="cKirim">Jadwalkan</button></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/mobil/' + ed.id : '#/mobil'}">Batal</a><button class="btn primary" id="cKirim">${ed ? 'Simpan perubahan' : 'Jadwalkan'}</button></div>
   </div></form>`;
 }
 
 /* pilihan mobil di form: yang bentrok / kursinya kurang tidak bisa dipilih */
 function mobilPilihan(f) {
-  const x = f.elements, c = { id: '', tanggal: x.tanggal.value, pulang: x.pulang.value || x.tanggal.value, mulai: wktBaca(f, 'mulai') || x.mulai.value, selesai: wktBaca(f, 'selesai') || x.selesai.value, penumpang: +x.penumpang.value || 1 };
-  const box = f.querySelector('#cMobil'), btn = f.querySelector('#cKirim'), lama = (f.querySelector('[name=vehicleId]:checked') || {}).value;
+  const x = f.elements, c = { id: f.dataset.edit || '', tanggal: x.tanggal.value, pulang: x.pulang.value || x.tanggal.value, mulai: wktBaca(f, 'mulai') || x.mulai.value, selesai: wktBaca(f, 'selesai') || x.selesai.value, penumpang: +x.penumpang.value || 1 };
+  const box = f.querySelector('#cMobil'), btn = f.querySelector('#cKirim'), lama = (f.querySelector('[name=vehicleId]:checked') || {}).value || f.dataset.veh0;
   if (!S.vehicles.length) { box.innerHTML = `<div class="alert info">Belum ada mobil kantor yang terdaftar. Silakan atur transportasi sendiri, atau hubungi HCGA.</div>`; btn.disabled = true; return; }
   const ok = c.tanggal && c.mulai && c.selesai && `${c.pulang} ${c.selesai}` > `${c.tanggal} ${c.mulai}`;
   const st = S.vehicles.map(v => { const b = ok ? carBusy('vehicleId', v.id, c) : []; return { v, b, kurang: v.kursi < c.penumpang }; });
@@ -881,6 +884,7 @@ function vMobilDetail(id) {
   const tr = c.trip;
   return `<a class="back" href="#/${S.persona === 'driver' ? 'jadwal' : 'mobil'}">${ic('left')} ${S.persona === 'driver' ? 'Jadwal saya' : 'Booking mobil'}</a>
   <div class="page-head"><div><div class="eyebrow num">${c.no}</div><h1>${esc(c.tujuan)}</h1><p class="muted">${fd(c.tanggal)} · ${carJam(c)}</p></div>${pill(c.status)}</div>
+  ${ajuBar('mobil', c)}
   ${act}
   <div class="cols-main"><div>
   ${card('Detail permintaan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Berangkat</dt><dd>${fd(c.tanggal)} · ${jam(c.mulai)}</dd><dt>Perkiraan kembali</dt><dd>${fd(carPulang(c))} · ${jam(c.selesai)}${carMulti(c) ? ` <span class="muted">(${daysBetween(c.tanggal, carPulang(c)) + 1} hari)</span>` : ''}</dd><dt>Tujuan</dt><dd>${esc(c.tujuan)}</dd><dt>Penumpang</dt><dd>${c.penumpang} orang</dd><dt>Driver</dt><dd>${c.pakaiDriver === false ? 'Nyetir sendiri' : 'Pakai driver kantor'}</dd><dt>Keperluan</dt><dd>${esc(c.keperluan) || '–'}</dd></dl></div>`)}
@@ -1008,14 +1012,15 @@ function vRuang(q) {
 
 
 function vRuangForm(q) {
+  const ed = ajuEdit('ruang', q); if (ed) q = { ...q, room: ed.roomId, date: ed.tanggal, start: ed.mulai };
   const r0 = room(q.room), lok = r0 ? lokRoom(r0) : LOKASI[q.lok] ? q.lok : lokRuang(), rId = r0 ? r0.id : roomsDi(lok)[0]?.id, d = q.date || TODAY;
   let st = q.start;
   if (!st) { const m = d === TODAY ? Math.max(G0, Math.ceil(nowMin() / 30) * 30) : 9 * 60; st = fromMin(Math.min(m, 20 * 60)); }
   const en = fromMin(Math.min(toMin(st) + 60, G1));
   return `<a class="back" href="#/ruang?v=kalender&lok=${lok}&d=${d}">${ic('left')} Ruang meeting</a>
-  <div class="page-head"><div><h1>Pesan Ruang Rapat</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
-  ${untukBar()}
-  <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate><div class="card-b form">
+  <div class="page-head"><div><h1>${ed ? `Ubah Booking Ruang <span class="faint num">${ed.no}</span>` : 'Pesan Ruang Rapat'}</h1><p class="muted">Booking langsung terkonfirmasi bila ruang kosong di jam itu. Undangan Google Calendar dikirim ke peserta.</p></div></div>
+  ${ed ? '' : untukBar()}
+  <form class="card" style="max-width:760px" data-form="ruang" data-live="ruang" novalidate${ed ? ajuFormAttr(ed, ruangIsi(ed)) : ''}><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Lokasi</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b><span>${roomsDi(k).map(r => esc(r.nama)).join(', ') || 'Belum ada ruang'}</span></span></label>`).join('')}</div>
     </fieldset>
@@ -1041,7 +1046,7 @@ function vRuangForm(q) {
       <div class="f" data-g><label>Email peserta</label><textarea name="tamu" placeholder="pisahkan dengan koma, mis. dimas@..., fajar@..."></textarea></div>
     </fieldset>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/ruang?v=kalender&lok=${lok}&d=${d}">Batal</a><button class="btn primary">Pesan ruang</button></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/ruang/' + ed.id : `#/ruang?v=kalender&lok=${lok}&d=${d}`}">Batal</a><button class="btn primary">${ed ? 'Simpan perubahan' : 'Pesan ruang'}</button></div>
   </div></form>`;
 }
 function konsFromForm(f) {
@@ -1104,7 +1109,7 @@ document.addEventListener('keydown', e => {
 });
 function ruangFromForm(f) {
   const g = n => f.elements[n] ? f.elements[n].value : '';
-  return { roomId: (f.querySelector('[name=roomId]:checked') || {}).value, judul: g('judul').trim(), tanggal: g('tanggal'), peserta: +g('peserta') || 0, mulai: g('mulai'), selesai: g('selesai'), konsumsi: konsFromForm(f), gcal: f.elements.gcal.checked, tamu: g('tamu').trim() };
+  return { id: f.dataset.edit || undefined, roomId: (f.querySelector('[name=roomId]:checked') || {}).value, judul: g('judul').trim(), tanggal: g('tanggal'), peserta: +g('peserta') || 0, mulai: g('mulai'), selesai: g('selesai'), konsumsi: konsFromForm(f), gcal: f.elements.gcal.checked, tamu: g('tamu').trim() };
 }
 function ruangErrors(b) {
   const e = [], r = room(b.roomId);
@@ -1114,7 +1119,7 @@ function ruangErrors(b) {
   if (b.peserta > r.kap) { const lain = roomsDi(lokRoom(r)).filter(x => x.id !== r.id && x.kap >= b.peserta).sort((p, q) => p.kap - q.kap)[0];
     e.push(`${r.nama} maksimal ${r.kap} orang. ${lain ? `Coba ${lain.nama}.` : `Tidak ada ruang di ${LOKASI[lokRoom(r)]} untuk ${b.peserta} orang.`}`); }
   if (b.tanggal === TODAY && toMin(b.mulai) < nowMin() - 15) e.push('Jam mulai sudah lewat.');
-  const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai);
+  const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id);
   if (c.length) e.push(`Bentrok dengan "${esc(c[0].judul)}" (${jam(c[0].mulai)}–${jam(c[0].selesai)}, ${esc(user(c[0].userId).nama)}).`);
   return e;
 }
@@ -1134,7 +1139,7 @@ function liveRuang(f, e) {
     if (w === 'mulai' && v && v !== lama && (!f.dataset.selesaiDiubah || toMin(x.selesai.value || '00:00') <= toMin(v))) wktSet(f, 'selesai', fromMin(Math.min(toMin(v) + (dur > 0 ? dur : 60), G1)));
   }
   const b = ruangFromForm(f);
-  const pakai = roomConflicts(b.roomId, b.tanggal, fromMin(G0), fromMin(G1)).sort((p, q) => p.mulai.localeCompare(q.mulai));
+  const pakai = roomConflicts(b.roomId, b.tanggal, fromMin(G0), fromMin(G1), b.id).sort((p, q) => p.mulai.localeCompare(q.mulai));
   $('#terpakai').textContent = pakai.length ? `Sudah dipesan: ${pakai.map(p => `${jam(p.mulai)}–${jam(p.selesai)}`).join(', ')}` : '';
   if (e && e.target.name === 'peserta') f.querySelectorAll('[name^=porsi_]').forEach(x => { if (!x.dataset.diubah) x.value = b.peserta || 1; });
   if (e && /^porsi_/.test(e.target.name)) e.target.dataset.diubah = 1;
@@ -1174,7 +1179,7 @@ function vRuangDetail(id) {
   }
   return `<a class="back" href="#/ruang?v=kalender&d=${b.tanggal}">${ic('left')} Ruang meeting</a>
   <div class="page-head"><div><div class="eyebrow num">${b.no}</div><h1>${esc(b.judul)}</h1><p class="muted">${r.nama} · ${fd(b.tanggal)} · ${jam(b.mulai)}–${jam(b.selesai)}</p></div>${pill(st)}</div>
-  ${act}
+  ${ajuBar('ruang', b)}${act}
   <div class="cols-main"><div>${card('Detail booking', `<div class="card-b"><dl class="d"><dt>Pemesan</dt><dd>${esc(u.nama)} · ${esc(u.dept)}</dd><dt>Ruangan</dt><dd>${r.nama} · maks. ${r.kap} orang</dd><dt>Waktu</dt><dd>${fd(b.tanggal)}, ${jam(b.mulai)}–${jam(b.selesai)}</dd><dt>Peserta</dt><dd>${b.peserta} orang</dd><dt>Konsumsi</dt><dd>${konsTeks(b.konsumsi)}${b.konsumsi.jenis !== 'none' && b.konsumsi.catatan ? ' · ' + esc(b.konsumsi.catatan) : ''}${KONS_ST[b.konsumsi.status] ? `<span class="s">${KONS_ST[b.konsumsi.status]}${b.konsumsi.alasan ? ': ' + esc(b.konsumsi.alasan) : ''}</span>` : ''}</dd><dt>Google Calendar</dt><dd>${b.gcal ? (b.status === 'disetujui' ? 'Event dibuat, undangan terkirim' : 'Dibuat setelah disetujui') : 'Tidak'}${b.tamu ? `<br><span class="muted">${esc(b.tamu)}</span>` : ''}</dd></dl></div>`)}</div>
   <div>${card('Riwayat', `<div class="card-b">${timeline(b.log)}</div>`)}</div></div>`;
 }

@@ -40,12 +40,12 @@ function vKonsList(q) {
   <p class="muted" style="font-size:12.5px;margin:4px 0 16px">Konsumsi untuk meeting diajukan sekalian saat booking <a class="link" href="#/ruang">Ruang meeting</a>.</p>`;
 }
 
-function vKonsForm() {
-  const n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
+function vKonsForm(q) {
+  const ed = ajuEdit('konsumsi', q), n = nowMin(), jamAwal = fromMin(Math.min(22 * 60, Math.max(7 * 60, Math.ceil((n + 60) / 30) * 30))), lok = lokRuang();
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
-  <div class="page-head"><div><h1>Ajukan Konsumsi</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
-  ${untukBar()}
-  <form class="card ks-form" data-form="kons" data-live="kons" novalidate><div class="card-b form">
+  <div class="page-head"><div><h1>${ed ? `Ubah Pengajuan Konsumsi <span class="faint num">${ed.no}</span>` : 'Ajukan Konsumsi'}</h1><p class="muted">Langsung ke HCGA. Setelah disetujui, HCGA memesan dan mengantar ke lokasi Anda.</p></div></div>
+  ${ed ? '' : untukBar()}
+  <form class="card ks-form" data-form="kons" data-live="kons" novalidate${ed ? ajuFormAttr(ed, { lok: ed.lok, tanggal: ed.tanggal, jam: ed.jam, jam_t: ed.jam, jenis: ed.items.map(x => x.j), ...Object.fromEntries(ed.items.map(x => ['porsi_' + x.j, x.porsi])), lainKet: ed.lainKet || '', catatan: ed.catatan || '', alasan: ed.alasan || '' }) : ''}><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Kapan & di mana</div>
       <div class="choice">${Object.entries(LOKASI).map(([k, l]) => `<label><input type="radio" name="lok" value="${k}" ${k === lok ? 'checked' : ''}><span><b>${l}</b></span></label>`).join('')}</div>
       <div class="fgrid">
@@ -64,7 +64,7 @@ function vKonsForm() {
       <div class="f"><label for="ks-al">Kenapa dibutuhkan</label><textarea id="ks-al" name="alasan" placeholder="mis. Lembur shooting sampai malam, tamu brand datang mendadak" required></textarea></div>
     </fieldset>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/konsumsi">Batal</a><button class="btn primary">Kirim ke HCGA</button></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/konsumsi/' + ed.id : '#/konsumsi'}">Batal</a><button class="btn primary">${ed ? 'Simpan perubahan' : 'Kirim ke HCGA'}</button></div>
   </div></form>`;
 }
 function liveKons(f, e) {
@@ -96,7 +96,7 @@ function vKonsDetail(id) {
   const u = user(k.userId);
   return `<a class="back" href="#/konsumsi">${ic('left')} Pengajuan konsumsi</a>
   <div class="page-head"><div><div class="eyebrow num">${k.no}</div><h1>${ksItems(k).join(' + ')}</h1><p class="muted">${esc(u.nama)} · ${ksWaktu(k)} · ${LOKASI[k.lok] || '-'}</p></div>${pill(k.status)}</div>
-  ${k.status === 'dibatalkan' ? '' : konsStepper(k)}${konsAction(k)}
+  ${ajuBar('konsumsi', k)}${k.status === 'dibatalkan' ? '' : konsStepper(k)}${konsAction(k)}
   <div class="cols-main"><div>
   ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</dd><dt>Dibutuhkan</dt><dd>${fd(k.tanggal)} · siap jam ${jam(k.jam)}</dd><dt>Lokasi</dt><dd>${LOKASI[k.lok] || '-'}</dd><dt>Konsumsi</dt><dd>${ksItems(k).join('<br>')}</dd>${k.catatan ? `<dt>Catatan</dt><dd>${esc(k.catatan)}</dd>` : ''}<dt>Alasan</dt><dd>${esc(k.alasan)}</dd></dl></div>`)}
   ${k.pesan || k.antar ? card('Pemesanan', `<div class="card-b"><dl class="d">${k.pesan?.vendor ? `<dt>Dipesan dari</dt><dd>${esc(k.pesan.vendor)}</dd>` : ''}${k.pesan ? `<dt>Disetujui</dt><dd>${fdt(k.pesan.at)}</dd>` : ''}${k.antar ? `<dt>Diantar</dt><dd>${fdt(k.antar.at)}</dd>${k.antar.total ? `<dt>Biaya</dt><dd class="num"><b>${rp(k.antar.total)}</b></dd>` : ''}` : ''}</dl></div>`) : ''}
@@ -128,6 +128,7 @@ const KS_FORMS = {
     if (k.items.some(x => x.j === 'lain') && !k.lainKet) err.push('Sebutkan konsumsi "Lainnya".');
     if (!k.alasan) err.push('Alasan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    if (f.dataset.edit) return ajuSimpan('konsumsi', f.dataset.edit, { ...k, userId: pengaju().id }, 'menunggu_hcga', null, `pengajuan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)}`);
     Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
     addLog(k, 'Mengajukan'); atasNamaSimpan(k, `mengajukan konsumsi ${ksItems(k).join(' + ')}`, `#/konsumsi/${k.id}`); S.kons.push(k);
     const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;

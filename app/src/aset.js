@@ -51,12 +51,12 @@ function vAsetList(q) {
   <section class="card">${asetTable(g[f], isHCGA())}</section>`;
 }
 
-function vAsetForm() {
-  const alur = alurUntuk(pengaju(), 'aset');
+function vAsetForm(q) {
+  const alur = alurUntuk(pengaju(), 'aset'), ed = ajuEdit('aset', q);
   return `<a class="back" href="#/aset">${ic('left')} Permintaan pembelian</a>
-  <div class="page-head"><div><h1>Ajukan Permintaan Pembelian</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.</p></div></div>
-  ${untukBar()}
-  <form class="cols-main" data-form="aset" data-live="aset" novalidate>
+  <div class="page-head"><div><h1>${ed ? `Ubah Permintaan Pembelian <span class="faint num">${ed.no}</span>` : 'Ajukan Permintaan Pembelian'}</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Setelah disetujui, GA membeli dan menyerahkan barang ke Anda.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
+  ${ed ? '' : untukBar()}
+  <form class="cols-main" data-form="aset" data-live="aset" novalidate${ed ? ajuFormAttr(ed, { nama: ed.nama, kategori: ed.kategori, tanggal: ed.tanggal, link: ed.link || '', qty: ed.qty, harga: ed.harga || '', keperluan: ed.keperluan }) : ''}>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label for="anama">Nama barang</label><input type="text" id="anama" name="nama" placeholder="mis. Monitor 24 inch IPS" required></div>
       <div class="f"><label for="akat">Kategori</label><select id="akat" name="kategori">${opts(ASET_KAT)}</select></div>
@@ -67,7 +67,7 @@ function vAsetForm() {
       <div class="f full"><label for="akep">Keperluan</label><textarea id="akep" name="keperluan" placeholder="Untuk apa barang ini dan kenapa dibutuhkan" required></textarea></div>
     </div>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/aset">Batal</a><button class="btn primary">Kirim ke ${alur.length ? esc(user(alur[0].uid).nama.split(' ')[0]) : 'HCGA'}</button></div></div></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/aset/' + ed.id : '#/aset'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Kirim ke ${alur.length ? esc(user(alur[0].uid).nama.split(' ')[0]) : 'HCGA'}`}</button></div></div></div>
     <aside class="card sum"><div class="card-h"><h2>Ringkasan</h2></div><div class="card-b" id="asum"></div></aside>
   </form>`;
 }
@@ -109,7 +109,7 @@ function vAsetDetail(id) {
   const u = user(a.userId);
   return `<a class="back" href="#/aset">${ic('left')} Permintaan pembelian</a>
   <div class="page-head"><div><div class="eyebrow num">${a.no}</div><h1>${esc(a.nama)}${a.qty > 1 ? ' × ' + a.qty : ''}</h1><p class="muted">${esc(u.nama)} · ${esc(a.kategori)} · dibutuhkan ${fd(a.tanggal)}</p></div>${apprPill(a)}</div>
-  ${asetStepper(a)}${asetAction(a)}
+  ${ajuBar('aset', a)}${asetStepper(a)}${asetAction(a)}
   <div class="cols-main"><div>
   ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pemohon</dt><dd>${esc(u.nama)} · ${esc(u.jabatan)} · ${esc(u.dept)}</dd><dt>Nama barang</dt><dd>${esc(a.nama)}</dd><dt>Kategori</dt><dd>${esc(a.kategori)}</dd><dt>Jumlah</dt><dd>${a.qty} unit</dd><dt>Perkiraan harga</dt><dd class="num">${a.harga ? `${rp(a.harga)} × ${a.qty} = <b>${rp(a.harga * a.qty)}</b>` : '–'}</dd><dt>Tanggal dibutuhkan</dt><dd>${fd(a.tanggal)}</dd><dt>Link barang</dt><dd>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${esc(a.link.replace(/^https?:\/\//, '').slice(0, 60))} ↗</a>` : '–'}</dd><dt>Keperluan</dt><dd>${esc(a.keperluan)}</dd></dl></div>`)}
   ${a.beli ? card('Pembelian', `<div class="card-b"><dl class="d"><dt>Toko / vendor</dt><dd>${esc(a.beli.vendor)}</dd><dt>Total realisasi</dt><dd class="num"><b>${rp(a.beli.total)}</b>${a.harga ? ` <span class="muted">(estimasi ${rp(a.harga * a.qty)})</span>` : ''}</dd>${a.beli.order ? `<dt>No. order</dt><dd class="num">${esc(a.beli.order)}</dd>` : ''}<dt>Estimasi tiba</dt><dd>${fd(a.beli.eta)}</dd>${a.beli.files?.length ? `<dt>Lampiran</dt><dd><div class="files">${a.beli.files.map(f => `<span class="file">${ic('file')}${esc(f)}</span>`).join('')}</div></dd>` : ''}</dl></div>`) : ''}
@@ -137,8 +137,9 @@ const ASET_FORMS = {
     if (a.link && !/^https?:\/\//.test(a.link)) err.push('Link barang harus diawali http:// atau https://');
     if (!a.keperluan) err.push('Keperluan wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
     const appr = alurUntuk(pengaju(), 'aset');
+    if (f.dataset.edit) return ajuSimpan('aset', f.dataset.edit, { ...a, userId: pengaju().id }, appr.length ? 'menunggu_atasan' : 'menunggu_hcga', appr, `permintaan pembelian ${a.nama}`);
+    Object.assign(a, { id: 'a' + uid(), no: nextNo('PA'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
     if (appr.length) Object.assign(a, { appr, status: 'menunggu_atasan' });
     addLog(a, 'Mengajukan'); atasNamaSimpan(a, `mengajukan pembelian ${a.nama}`, `#/aset/${a.id}`); S.aset.push(a);
     apprKabari(a, `${pengaju().nama} mengajukan pembelian ${a.nama}`);

@@ -136,12 +136,12 @@ const perfSiap = r => (agendaPassed(r) || rvSk(r, 'agenda')) && !rvSk(r, 'perf')
 /* ---------- tasks & pending ---------- */
 function taTasks() {
   const m = me(), out = [];
-  S.cands.forEach(c => { const iv = lastInv(c, 'user'); if (c.stage === 'user' && iv && iv.status === 'hadir' && iv.iv.includes(m.id) && iv.tgl <= TODAY && !c.uif) out.push({ t: 'uif', c, title: `User Interview Feedback · ${c.nama}`, sub: `${FP(c.fpkId).jabatan} · interview ${fds(iv.tgl)}`, href: `#/uif/${c.id}`, btn: 'Isi feedback' }); });
+  S.cands.forEach(c => { const iv = lastInv(c, 'user'); if (c.stage === 'user' && iv && iv.status === 'hadir' && iv.iv.includes(m.id) && iv.tgl <= TODAY && !c.uif && !c.uifHapus) out.push({ t: 'uif', c, title: `User Interview Feedback · ${c.nama}`, sub: `${FP(c.fpkId).jabatan} · interview ${fds(iv.tgl)}`, href: `#/uif/${c.id}`, btn: 'Isi feedback' }); });
   S.reviews.filter(r => r.status === 'berjalan' && !sudahKeluar(user(r.userId))).forEach(r => {
     const u = user(r.userId);
-    if (r.userId === m.id && (r.reminders.some(x => [].concat(x.ke).includes('karyawan')) || rvSk(r, 'rem')) && !r.ecr && !rvSk(r, 'ecr')) out.push({ title: ecrNama(r), sub: `${r.jenis === 'probation' ? 'Masa probation' : 'Kontrak'} Anda berakhir ${fd(r.akhir)}`, href: `#/ecr/${r.id}`, btn: 'Isi form' });
+    if (r.userId === m.id && (r.reminders.some(x => [].concat(x.ke).includes('karyawan')) || rvSk(r, 'rem')) && !r.ecr && !r.ecrHapus && !rvSk(r, 'ecr')) out.push({ title: ecrNama(r), sub: `${r.jenis === 'probation' ? 'Masa probation' : 'Kontrak'} Anda berakhir ${fd(r.akhir)}`, href: `#/ecr/${r.id}`, btn: 'Isi form' });
     if (u.atasan === m.id && (r.reminders.length || rvSk(r, 'rem')) && !r.agenda && !rvSk(r, 'agenda')) out.push({ title: `Jadwalkan agenda final · ${u.nama}`, sub: `${r.jenis === 'probation' ? 'Probation' : 'Kontrak'} berakhir ${fd(r.akhir)}`, href: `#/review/${u.id}`, btn: 'Jadwalkan' });
-    if (perfSiap(r) && u.atasan === m.id && !r.perf) out.push({ title: `Performance review · ${u.nama}`, sub: r.agenda ? `Presentasi final ${fd(r.agenda.tgl)}` : `${r.jenis === 'probation' ? 'Probation' : 'Kontrak'} berakhir ${fd(r.akhir)}`, href: `#/perf/${r.id}`, btn: 'Isi hasil final' });
+    if (perfSiap(r) && u.atasan === m.id && !r.perf && !r.perfHapus) out.push({ title: `Performance review · ${u.nama}`, sub: r.agenda ? `Presentasi final ${fd(r.agenda.tgl)}` : `${r.jenis === 'probation' ? 'Probation' : 'Kontrak'} berakhir ${fd(r.akhir)}`, href: `#/perf/${r.id}`, btn: 'Isi hasil final' });
   });
   return out;
 }
@@ -163,13 +163,13 @@ function vFpkList(q) {
   ${fbar('fpk', { dept: true, ph: 'Cari jabatan, nomor FPK, pengaju…' })}
   <section class="card">${fpkTable(g[f])}</section>`;
 }
-function vFpkForm() {
-  const u = me();
+function vFpkForm(q) {
+  const u = me(), ed = ajuEdit('fpk', q);
   if (!(isMgr() || isHCGA())) return noAccess();
   const dir = S.users.find(x => x.level === 'Direktur');
   return `<a class="back" href="#/ta-fpk">${ic('left')} Permintaan karyawan</a>
-  <div class="page-head"><div><h1>Formulir Permintaan Karyawan</h1><p class="muted">Alur persetujuan: ${dir ? esc(dir.nama) + ' (Direktur) → ' : ''}HC Manager → TA. Setelah diterima TA, kandidat mulai dicari.</p></div></div>
-  <form class="card" style="max-width:900px" data-form="fpk" data-live="fpk" novalidate><div class="card-b form">
+  <div class="page-head"><div><h1>${ed ? `Ubah FPK <span class="faint num">${ed.no}</span>` : 'Formulir Permintaan Karyawan'}</h1><p class="muted">Alur persetujuan: ${dir ? esc(dir.nama) + ' (Direktur) → ' : ''}HC Manager → TA. Setelah diterima TA, kandidat mulai dicari.</p></div></div>
+  <form class="card" style="max-width:900px" data-form="fpk" data-live="fpk" novalidate${ed ? ajuFormAttr(ed, fpkIsi(ed)) : ''}><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Posisi</div><div class="fgrid">
       <div class="f"><label>Nama perusahaan</label><select name="company">${opts(COMPANIES)}</select></div>
       <div class="f"><label>Departemen</label><select name="dept">${opts([...new Set([...divisiList(), u.dept].filter(Boolean))], u.dept)}</select></div>
@@ -201,7 +201,7 @@ function vFpkForm() {
       <div class="f"><label>Target objective</label><textarea name="target" rows="3" placeholder="Satu poin per baris"></textarea></div>
     </div></fieldset>
     <div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="#/ta-fpk">Batal</a><button class="btn primary">Kirim ke ${dir ? esc(dir.nama.split(' ')[0]) : 'Direktur'}</button></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/fpk/' + ed.id : '#/ta-fpk'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Kirim ke ${dir ? esc(dir.nama.split(' ')[0]) : 'Direktur'}`}</button></div>
   </div></form>`;
 }
 /* lowongan: dari FPK yang sedang dicari, atau dibuat manual oleh HC tanpa alur approval */
@@ -238,7 +238,7 @@ function vFpkDetail(id) {
   const pipe = STG.map(([k, l]) => ({ k, l, n: cs.filter(c => c.stage === k).length }));
   return `<a class="back" href="#/ta-fpk">${ic('left')} Permintaan karyawan</a>
   <div class="page-head"><div><div class="eyebrow num">${f.manual ? 'Lowongan manual' : f.no}</div><h1>${esc(f.jabatan)}</h1><p class="muted">${f.manual ? `${esc(f.dept)} · ${f.jumlah} orang · lowongan manual dibuat ${esc(user(f.userId).nama)}, tanpa FPK` : `${esc(f.dept)} · ${f.level} · ${f.statusPeg} · ${f.jumlah} orang · diajukan ${esc(user(f.userId).nama)}`}</p></div>${fpkPill(f)}</div>
-  ${stepLine(steps)}<div style="height:16px"></div>${act}
+  ${ajuBar('fpk', f)}${stepLine(steps)}<div style="height:16px"></div>${act}
   ${['mencari', 'terpenuhi'].includes(f.status) ? card('Kandidat', `<div class="pipe">${pipe.map(p => `<div class="pp"><b class="num">${p.n}</b><span>${p.l}</span></div>`).join('')}</div>${candTable(cs, isHCGA())}`, isHCGA() && f.status === 'mencari' ? `<button class="btn sm" data-act="cand-add" data-fpk="${f.id}">${ic('plus')} Tambah</button>` : '', `${cs.length} kandidat`) : ''}
   <div class="cols-main"><div>
   ${f.manual ? card('Lowongan manual', `<div class="card-b"><dl class="d"><dt>Jabatan</dt><dd>${esc(f.jabatan)}</dd><dt>Divisi</dt><dd>${esc(f.dept)}</dd><dt>Jumlah dibutuhkan</dt><dd>${f.jumlah} orang</dd><dt>Dibuat</dt><dd>${fd(f.tglMinta)} · ${esc(user(f.userId).nama)}</dd></dl></div>`) : `
@@ -279,7 +279,7 @@ function invRows(c) {
 function candAction(c) {
   if (!isHCGA()) {
     const iv = lastInv(c, 'user');
-    if (c.stage === 'user' && iv && iv.iv.includes(me().id) && !c.uif) return iv.tgl <= TODAY && iv.status === 'hadir' ? `<div class="act amber"><div><b>Isi User Interview Feedback</b><p>Interview ${fd(iv.tgl)}. Penilaian Anda menjadi bahan keputusan rekrutmen.</p></div><a class="btn primary" href="#/uif/${c.id}">Isi feedback</a></div>` : `<div class="act"><div><b>Interview user ${fd(iv.tgl)}, ${jam(iv.jam)}</b><p>${INV_ST[iv.status][0]}. Form feedback terbuka setelah interview.</p></div></div>`;
+    if (c.stage === 'user' && iv && iv.iv.includes(me().id) && !c.uif && !c.uifHapus) return iv.tgl <= TODAY && iv.status === 'hadir' ? `<div class="act amber"><div><b>Isi User Interview Feedback</b><p>Interview ${fd(iv.tgl)}. Penilaian Anda menjadi bahan keputusan rekrutmen.</p></div><a class="btn primary" href="#/uif/${c.id}">Isi feedback</a></div>` : `<div class="act"><div><b>Interview user ${fd(iv.tgl)}, ${jam(iv.jam)}</b><p>${INV_ST[iv.status][0]}. Form feedback terbuka setelah interview.</p></div></div>`;
     return '';
   }
   const f = FP(c.fpkId), tolak = `<button class="btn danger" data-act="cand-reject" data-id="${c.id}">Tolak</button>`;
@@ -582,22 +582,26 @@ function vHrScore(cid) {
     <div class="f"><label>Alasan keputusan</label><textarea name="alasan"></textarea></div>
     <div id="formErr"></div><div class="form-foot"><a class="btn" href="#/kandidat/${c.id}">Batal</a><button class="btn primary">Simpan penilaian</button></div></div></form>`;
 }
-function vUif(cid) {
+function vUif(cid, q) {
   const c = CD(cid);
   if (!c) return notFound();
   const f = FP(c.fpkId), i = lastInv(c, 'user'), m = me();
   if (!(isHCGA() || (i && i.iv.includes(m.id)))) return noAccess();
-  if (c.uif) return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a><div class="alert info">Feedback untuk ${esc(c.nama)} sudah diisi.</div>`;
+  const ed = isiEditMode('uif', c, q);
+  if (!c.uif && c.uifHapus && !isHCGA()) return `<a class="back" href="#/lnd-tugas">${ic('left')} Tugas saya</a><div class="alert info">Feedback untuk ${esc(c.nama)} sudah dihapus.</div>`;
+  if (c.uif && !ed) return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
+  <div class="page-head"><div><div class="eyebrow">Umpan Balik Wawancara User · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Diisi ${esc(user(c.uif.by).nama)} · ${fdt(c.uif.at)}</p></div></div>
+  ${isiBar('uif', c, c.uif.at)}${card('Hasil penilaian', scoreTable(F_UIF.map(x => x.t), c.uif.s, c.uif.c) + `<div class="card-b">${kv('Diproses ke tahap selanjutnya', esc(c.uif.lanjut))}<p style="margin:10px 0 0">${esc(c.uif.alasan)}</p></div>`)}`;
   return `<a class="back" href="#/kandidat/${c.id}">${ic('left')} ${esc(c.nama)}</a>
   <div class="page-head"><div><div class="eyebrow">Umpan Balik Wawancara User · Momiasi Indonesia</div><h1>${esc(c.nama)}</h1><p class="muted">Hasil penilaian user terhadap kandidat, dipakai sebagai bahan keputusan rekrutmen oleh User & HCGA.</p></div></div>
   ${dokCard(c, false)}
-  <div class="cols-main"><form class="card" data-form="uif" data-id="${c.id}"><div class="card-b form">
+  <div class="cols-main"><form class="card" data-form="uif" data-id="${c.id}"${ed ? isiAttr(ISI.uif.nilai(c)) : ''}><div class="card-b form">
     <dl class="d"><dt>Kandidat yang dinilai</dt><dd>${esc(c.nama)}</dd><dt>Nama user yang menilai</dt><dd>${esc(m.nama)}</dd><dt>Posisi</dt><dd>${esc(f.jabatan)}</dd><dt>Tanggal interview user</dt><dd>${i ? fd(i.tgl) : '–'}</dd></dl>
     ${SCALE_HINT}
     ${scaleBlock('u', F_UIF, true, 'Nilai 1–7: tulis catatan. Nilai 8–10: isi "-"')}
     <div class="f"><span class="lb">Apakah kandidat akan diproses ke tahap selanjutnya?</span><div class="seg2">${['Ya', 'Tidak', 'Dipertimbangkan'].map((x, k) => `<label><input type="radio" name="lanjut" value="${x}" ${k ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div></div>
     <div class="f"><label>Alasan keputusan</label><textarea name="alasan"></textarea></div>
-    <div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-tugas">Batal</a><button class="btn primary">Kirim feedback</button></div></div></form>
+    ${isiFoot(ed ? '#/uif/' + c.id : '#/lnd-tugas', 'Kirim feedback', ed)}</div></form>
     <aside class="card sum"><div class="card-h"><h2>Panduan dari FPK</h2></div><div class="card-b"><b style="font-size:13px">Pertanyaan interview</b>${listHtml(f.pertanyaan)}<b style="font-size:13px;display:block;margin-top:10px">Target objective</b>${listHtml(f.target)}</div></aside></div>`;
 }
 
@@ -672,24 +676,26 @@ function reviewHead(r, title, desc) {
   return `<a class="back" href="${isHCGA() || u.atasan === me().id ? '#/review/' + u.id : '#/lnd-tugas'}">${ic('left')} Kembali</a><div class="page-head"><div><div class="eyebrow">${esc(title)}</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(desc)}</p></div></div>`;
 }
 function canReviewView(r) { const u = user(r.userId); return isHCGA() || u.atasan === me().id || r.userId === me().id; }
-function vPfb(id) {
+function vPfb(id, q) {
   const r = RV(id); if (!r) return notFound();
   const u = user(r.userId); if (!(isHCGA() || u.atasan === me().id)) return noAccess();
-  if (r.pfb) return reviewHead(r, 'Probation Feedback · Momiasi Indonesia', `Dinilai ${user(r.pfb.by).nama} · ${fdt(r.pfb.at)}`) + card('Hasil', scoreTable(F_PROB.map(x => x.t), r.pfb.s, r.pfb.c) + `<div class="card-b">${kv('Rekomendasi', esc(r.pfb.keputusan))}</div>`);
-  return reviewHead(r, 'Probation Feedback · Momiasi Indonesia', 'Penilaian kinerja selama masa probation untuk menilai kesiapan melanjutkan status kerja, serta area perbaikan & pengembangan.') + `<form class="card" data-form="pfb" data-id="${r.id}" style="max-width:860px"><div class="card-b form"><dl class="d"><dt>Nama karyawan yang dinilai</dt><dd>${esc(u.nama)}</dd><dt>Nama user yang menilai</dt><dd>${esc(me().nama)}</dd></dl>${SCALE_HINT}${scaleBlock('p', F_PROB, true, 'Nilai 1–7: tulis catatan. Selain itu isi "-"')}
+  const ed = isiEditMode('pfb', r, q);
+  if (r.pfb && !ed) return reviewHead(r, 'Probation Feedback · Momiasi Indonesia', `Dinilai ${user(r.pfb.by).nama} · ${fdt(r.pfb.at)}`) + isiBar('pfb', r, r.pfb.at) + card('Hasil', scoreTable(F_PROB.map(x => x.t), r.pfb.s, r.pfb.c) + `<div class="card-b">${kv('Rekomendasi', esc(r.pfb.keputusan))}</div>`);
+  return reviewHead(r, 'Probation Feedback · Momiasi Indonesia', 'Penilaian kinerja selama masa probation untuk menilai kesiapan melanjutkan status kerja, serta area perbaikan & pengembangan.') + `<form class="card" data-form="pfb" data-id="${r.id}"${ed ? isiAttr(ISI.pfb.nilai(r)) : ''} style="max-width:860px"><div class="card-b form"><dl class="d"><dt>Nama karyawan yang dinilai</dt><dd>${esc(u.nama)}</dd><dt>Nama user yang menilai</dt><dd>${esc(me().nama)}</dd></dl>${SCALE_HINT}${scaleBlock('p', F_PROB, true, 'Nilai 1–7: tulis catatan. Selain itu isi "-"')}
     <div class="f"><span class="lb">Keputusan / rekomendasi atasan</span><div class="seg2">${['Lulus probation', 'Perpanjang probation', 'Tidak lulus'].map((x, k) => `<label><input type="radio" name="kep" value="${x}" ${k ? '' : 'checked'}><span>${x}</span></label>`).join('')}</div></div>
-    <div id="formErr"></div><div class="form-foot"><button class="btn primary">Kirim penilaian</button></div></div></form>`;
+    ${isiFoot(ed ? '#/pfb/' + r.id : '', 'Kirim penilaian', ed)}</div></form>`;
 }
-function vEcr(id) {
+function vEcr(id, q) {
   const r = RV(id); if (!r) return notFound();
   if (!canReviewView(r)) return noAccess();
-  const u = user(r.userId), mine = r.userId === me().id;
-  if (r.ecr || !mine) {
+  const u = user(r.userId), mine = r.userId === me().id, ed = isiEditMode('ecr', r, q);
+  if (mine && !r.ecr && r.ecrHapus) return reviewHead(r, ecrNama(r), 'Form ini sudah Anda hapus.');
+  if ((r.ecr && !ed) || !mine) {
     if (!r.ecr) return reviewHead(r, ecrNama(r), 'Belum diisi karyawan.');
-    return reviewHead(r, ecrNama(r), `Diisi ${fdt(r.ecr.at)}`) + card(`Kepuasan selama ${ecrMasa(r)}`, scoreTable(F_ECR_SCALE, r.ecr.s, r.ecr.c)) + card('Refleksi & rencana', `<div class="card-b"><dl class="d">${F_ECR_OPEN.slice(0, 5).map((q, i) => `<dt>${esc(q)}</dt><dd>${esc(r.ecr.open[i])}</dd>`).join('')}<dt>Rencana setelah ${ecrMasa(r)}</dt><dd><b>${esc(r.ecr.plan)}</b></dd><dt>Alasan</dt><dd>${esc(r.ecr.alasan)}</dd><dt>Masukan untuk perusahaan</dt><dd>${esc(r.ecr.saran)}</dd></dl></div>`);
+    return reviewHead(r, ecrNama(r), `Diisi ${fdt(r.ecr.at)}`) + isiBar('ecr', r, r.ecr.at) + card(`Kepuasan selama ${ecrMasa(r)}`, scoreTable(F_ECR_SCALE, r.ecr.s, r.ecr.c)) + card('Refleksi & rencana', `<div class="card-b"><dl class="d">${F_ECR_OPEN.slice(0, 5).map((q, i) => `<dt>${esc(q)}</dt><dd>${esc(r.ecr.open[i])}</dd>`).join('')}<dt>Rencana setelah ${ecrMasa(r)}</dt><dd><b>${esc(r.ecr.plan)}</b></dd><dt>Alasan</dt><dd>${esc(r.ecr.alasan)}</dd><dt>Masukan untuk perusahaan</dt><dd>${esc(r.ecr.saran)}</dd></dl></div>`);
   }
   const prob = r.jenis === 'probation';
-  return reviewHead(r, ecrNama(r), prob ? F_EPR_DESC : F_ECR_DESC) + `<form class="card" data-form="ecr" data-id="${r.id}" style="max-width:860px"><div class="card-b form">
+  return reviewHead(r, ecrNama(r), prob ? F_EPR_DESC : F_ECR_DESC) + `<form class="card" data-form="ecr" data-id="${r.id}"${ed ? isiAttr(ISI.ecr.nilai(r)) : ''} style="max-width:860px"><div class="card-b form">
     <dl class="d"><dt>Nama lengkap</dt><dd>${esc(u.nama)}</dd><dt>Divisi</dt><dd>${esc(u.dept)}</dd><dt>Company</dt><dd>${esc(u.company || 'Momiasi Indonesia')}</dd><dt>Posisi</dt><dd>${esc(u.jabatan)}</dd>${prob ? `<dt>Tanggal berakhir probation</dt><dd>${fd(r.akhir)}</dd>` : `<dt>Tanggal mulai kontrak</dt><dd>${KT(u).kontrakMulai ? fd(KT(u).kontrakMulai) : '–'}</dd><dt>Tanggal berakhir kontrak</dt><dd>${fd(r.akhir)}</dd>`}</dl>
     <div class="scalehint"><span>1 = sangat tidak puas</span><span>10 = sangat puas</span></div>
     ${scaleBlock('e', F_ECR_SCALE, true, 'Komentar atau catatan Anda')}
@@ -698,7 +704,7 @@ function vEcr(id) {
     <div class="f"><label>${esc(F_ECR_OPEN[5])}</label><textarea name="alasan"></textarea></div>
     <div class="f"><label>${esc(F_ECR_OPEN[6])}</label><textarea name="saran"></textarea></div>
     <label class="check" style="align-items:flex-start"><input type="checkbox" name="stmt" style="margin-top:3px"> <span style="font-size:13px">${esc(F_ECR_STMT)}</span></label>
-    <div id="formErr"></div><div class="form-foot"><button class="btn primary">Kirim</button></div></div></form>`;
+    ${isiFoot(ed ? '#/ecr/' + r.id : '', 'Kirim', ed)}</div></form>`;
 }
 /* bahan pertimbangan atasan sebelum mengisi performance review: feedback probation / contract review karyawan + hasil 360° */
 function rvReferensi(r) {
@@ -707,11 +713,12 @@ function rvReferensi(r) {
   const pfb = r.pfb ? card('Probation feedback · atasan', scoreTable(F_PROB.map(x => x.t), r.pfb.s, r.pfb.c) + `<div class="card-b" style="border-top:1px solid var(--line)">Rekomendasi: <b>${esc(r.pfb.keputusan)}</b></div>`, '', fdt(r.pfb.at)) : '';
   return `<div class="rvref-h"><h2>A. Bahan pertimbangan</h2><span class="muted" style="font-size:13px">Baca dulu sebelum mengisi penilaian</span></div>${pfb}${ecr}${a360Referensi(a360Untuk(r))}`;
 }
-function vPerf(id) {
+function vPerf(id, q) {
   const r = RV(id); if (!r) return notFound();
   const u = user(r.userId); if (!(isHCGA() || u.atasan === me().id)) return noAccess();
-  if (r.perf || u.atasan !== me().id) return reviewHead(r, 'Form Performance Review Probation/Kontrak', r.perf ? `Diisi ${user(r.perf.by).nama} · ${fdt(r.perf.at)}` : 'Belum diisi atasan.') + (r.perf ? card('Hasil', `<div class="card-b"><dl class="d"><dt>Hal positif yang menonjol</dt><dd style="white-space:pre-line">${esc(r.perf.positif)}</dd><dt>Hal yang perlu diperbaiki</dt><dd>${esc(r.perf.perbaikan)}</dd><dt>Kesan & rekomendasi</dt><dd><b>${esc(r.perf.rek)}</b></dd><dt>Catatan tambahan</dt><dd>${esc(r.perf.catatan)}</dd></dl></div>`) : '');
-  return reviewHead(r, 'Form Performance Review Probation/Kontrak', 'Diisi pendamping / panel penilai segera setelah presentasi berlangsung.') + rvReferensi(r) + `<div class="rvref-h" style="margin-top:22px"><h2>Penilaian atasan</h2></div><form class="card" data-form="perf" data-id="${r.id}" style="max-width:860px"><div class="card-b form">
+  const ed = isiEditMode('perf', r, q);
+  if ((r.perf && !ed) || u.atasan !== me().id) return reviewHead(r, 'Form Performance Review Probation/Kontrak', r.perf ? `Diisi ${user(r.perf.by).nama} · ${fdt(r.perf.at)}` : 'Belum diisi atasan.') + (r.perf ? isiBar('perf', r, r.perf.at) + card('Hasil', `<div class="card-b"><dl class="d"><dt>Hal positif yang menonjol</dt><dd style="white-space:pre-line">${esc(r.perf.positif)}</dd><dt>Hal yang perlu diperbaiki</dt><dd>${esc(r.perf.perbaikan)}</dd><dt>Kesan & rekomendasi</dt><dd><b>${esc(r.perf.rek)}</b></dd><dt>Catatan tambahan</dt><dd>${esc(r.perf.catatan)}</dd></dl></div>`) : '');
+  return reviewHead(r, 'Form Performance Review Probation/Kontrak', 'Diisi pendamping / panel penilai segera setelah presentasi berlangsung.') + rvReferensi(r) + `<div class="rvref-h" style="margin-top:22px"><h2>Penilaian atasan</h2></div><form class="card" data-form="perf" data-id="${r.id}"${ed ? isiAttr(ISI.perf.nilai(r)) : ''} style="max-width:860px"><div class="card-b form">
     <dl class="d"><dt>Nama karyawan</dt><dd>${esc(u.nama)}</dd><dt>Jabatan / posisi</dt><dd>${esc(u.jabatan)}</dd><dt>Departemen</dt><dd>${esc(u.dept)}</dd><dt>Tanggal & waktu presentasi</dt><dd>${r.agenda ? `${hariTgl(r.agenda.tgl)} (${jam(r.agenda.jam)})` : '–'}</dd><dt>Nama pendamping / penilai</dt><dd>${esc(me().nama)}</dd><dt>Jabatan pendamping</dt><dd>${esc(me().jabatan)}</dd></dl>
     <div class="fs-t">B. Observasi pendamping</div>
     <div class="f"><label>1. Hal-hal positif yang menonjol selama bekerja</label><textarea name="positif" rows="4"></textarea></div>
@@ -719,7 +726,7 @@ function vPerf(id) {
     <div class="fs-t">D. Kesan & rekomendasi</div>
     <div class="choice" style="grid-template-columns:1fr">${F_PERF_REK.map((x, k) => `<label><input type="radio" name="rek" value="${x}" ${k ? '' : 'checked'}><span><b>${x}</b></span></label>`).join('')}</div>
     <div class="f"><label>Catatan tambahan</label><textarea name="catatan" placeholder="Rekomendasi durasi kontrak dan kompensasi apabila layak melanjutkan kontrak"></textarea></div>
-    <div id="formErr"></div><div class="form-foot"><button class="btn primary">Kirim hasil final</button></div></div></form>`;
+    ${isiFoot(ed ? '#/perf/' + r.id : '', 'Kirim hasil final', ed)}</div></form>`;
 }
 
 /* ---------- performance review report ---------- */
@@ -1064,6 +1071,7 @@ const TA_FORMS = {
     if (!x.jobdesc.length) err.push('Isi minimal 1 job description.');
     if (x.pertanyaan.length < 10) err.push(`List pertanyaan interview user minimal 10 (sekarang ${x.pertanyaan.length}).`);
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    if (f.dataset.edit) return ajuSimpan('fpk', f.dataset.edit, { ...x, userId: me().id }, 'menunggu_direktur', null, `FPK ${x.jabatan}`);
     Object.assign(x, { id: 'f' + uid(), no: nextNo('FPK'), userId: me().id, status: 'menunggu_direktur', log: [] });
     addLog(x, 'Mengajukan'); S.fpk.push(x);
     S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, `${me().nama} mengajukan FPK ${x.jabatan}`, `#/fpk/${x.id}`));
@@ -1082,17 +1090,17 @@ const TA_FORMS = {
     c.hr = { s, c: cm, notulensi: notul, rek: fd.get('rek'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now() }; addLog(c, 'Mengisi penilaian Interview HR', f1(hrAvg(c.hr)) + ' / 10'); save(); go(`#/kandidat/${c.id}`); toast('Penilaian HR tersimpan'); },
   uif: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'u', F_UIF.length), cm = F_UIF.map((_, i) => (fd.get('uc' + i) || '').trim());
     const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    c.uif = { s, c: cm, lanjut: fd.get('lanjut'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now(), tgl: lastInv(c, 'user')?.tgl || TODAY }; addLog(c, 'Mengisi User Interview Feedback', `${f1(avg(s))} / 10 · ${c.uif.lanjut}`);
-    notifyHC('ta', `User Interview Feedback ${c.nama}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go('#/lnd-tugas'); toast('Feedback terkirim ke HC'); },
+    const ub = !!c.uif; c.uif = { s, c: cm, lanjut: fd.get('lanjut'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now(), tgl: lastInv(c, 'user')?.tgl || TODAY }; addLog(c, ub ? 'Mengubah User Interview Feedback' : 'Mengisi User Interview Feedback', `${f1(avg(s))} / 10 · ${c.uif.lanjut}`);
+    notifyHC('ta', `User Interview Feedback ${c.nama}${ub ? ' diperbarui' : ''}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Feedback terkirim ke HC'); },
   pfb: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'p', F_PROB.length), cm = F_PROB.map((_, i) => (fd.get('pc' + i) || '').trim());
     const e = scoreErr(s, cm, true); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, 'Mengisi probation feedback', fd.get('kep')); notifyHC('ta', `Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Probation feedback terkirim'); },
+    const ub = !!r.pfb; r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, ub ? 'Mengubah probation feedback' : 'Mengisi probation feedback', fd.get('kep')); notifyHC('ta', `Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Probation feedback terkirim'); },
   ecr: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'e', F_ECR_SCALE.length), cm = F_ECR_SCALE.map((_, i) => (fd.get('ec' + i) || '').trim()), open = [0, 1, 2, 3, 4].map(i => fd.get('o' + i).trim());
     let e = scoreErr(s, cm, false); if (!e && open.some(x => !x)) e = 'Lengkapi pertanyaan 6–10.'; if (!e && (!fd.get('alasan').trim() || !fd.get('saran').trim())) e = 'Isi alasan dan masukan untuk perusahaan.'; if (!e && !fd.get('stmt')) e = 'Centang pernyataan persetujuan.';
     if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, 'Mengisi ' + ecrNama(r), r.ecr.plan); notifyHC('ta', `${me().nama} mengisi ${ecrPendek(r).toLowerCase()}: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Terima kasih, form terkirim'); },
+    const ub = !!r.ecr; r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, (ub ? 'Mengubah ' : 'Mengisi ') + ecrNama(r), r.ecr.plan); notifyHC('ta', `${me().nama} ${ub ? 'mengubah' : 'mengisi'} ${ecrPendek(r).toLowerCase()}: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Terima kasih, form terkirim'); },
   perf: (fd, f) => { const r = RV(f.dataset.id); if (!fd.get('positif').trim() || !fd.get('catatan').trim()) { $('#formErr').innerHTML = '<div class="alert">Isi hal positif dan catatan tambahan (rekomendasi durasi & kompensasi).</div>'; return; }
-    r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHC('ta', `Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
+    const ub = !!r.perf; r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, ub ? 'Mengubah performance review' : 'Mengisi performance review', r.perf.rek); notifyHC('ta', `Hasil final ${user(r.userId).nama}${ub ? ' diperbarui' : ''}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go(ub ? '#/lnd-tugas?f=riwayat' : '#/lnd-tugas'); toast(ub ? 'Perubahan disimpan' : 'Hasil final terkirim ke HC'); },
   taofr: async (fd, f) => {
     const L = n => (fd.get(n) || '').split('\n').map(x => x.trim()).filter(Boolean), t = { ...(S.taTtd || {}) };
     try { for (const n of ['ttd', 'stempel']) { const x = fd.get(n); if (x && x.name) t[n] = await keDataUrl(x, n === 'ttd' ? 520 : 360); } }

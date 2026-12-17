@@ -50,7 +50,7 @@ function render() {
   const { parts, q } = parse();
   const home = S.persona === 'driver' ? 'jadwal' : 'beranda';
   const p0 = parts[0] || home, p1 = parts[1];
-  ATAS_NAMA = p1 === 'baru' ? q.untuk || null : null;
+  ATAS_NAMA = p1 === 'baru' ? q.untuk || ajuUntuk(p0, q) : null;
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
@@ -77,8 +77,8 @@ function render() {
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
   else if (p0 === 'beranda') html = vBeranda();
-  else if (p0 === 'dinas') html = p1 === 'baru' ? vDinasForm() : p1 ? vDinasDetail(p1) : vDinasList(q);
-  else if (p0 === 'mobil') html = p1 === 'baru' ? vMobilForm() : p1 ? vMobilDetail(p1) : vMobilList(q);
+  else if (p0 === 'dinas') html = p1 === 'baru' ? vDinasForm(q) : p1 ? vDinasDetail(p1) : vDinasList(q);
+  else if (p0 === 'mobil') html = p1 === 'baru' ? vMobilForm(q) : p1 ? vMobilDetail(p1) : vMobilList(q);
   else if (p0 === 'ruang') html = p1 === 'baru' ? vRuangForm(q) : p1 ? vRuangDetail(p1) : vRuang(q);
   else if (p0 === 'persetujuan') html = vPersetujuan(q);
   else if (p0 === 'jadwal') html = vJadwal();
@@ -89,7 +89,7 @@ function render() {
   else if (p0 === 'dash-ga') html = vDashGA();
   else if (p0 === 'dash-ta') html = vDashTAReal();
   else if (p0 === 'ta-fpk') html = vFpkList(q);
-  else if (p0 === 'fpk') html = p1 === 'baru' ? vFpkForm() : vFpkDetail(p1);
+  else if (p0 === 'fpk') html = p1 === 'baru' ? vFpkForm(q) : vFpkDetail(p1);
   else if (p0 === 'ta-kandidat') html = vCandList(q);
   else if (p0 === 'kandidat') html = vCandDetail(p1);
   else if (p0 === 'ta-jadwal') html = vTaJadwal();
@@ -98,37 +98,38 @@ function render() {
   else if (p0 === 'karyawan') html = p1 ? vKaryawanDetail(p1) : vKaryawan(q);
   else if (p0 === 'ta-set') html = vTaSet();
   else if (p0 === 'asm360') html = p1 === 'baru' ? vA360New(q) : p1 ? vA360Report(p1) : vA360(q);
-  else if (p0 === 'isi360') html = vA360Isi(p1);
+  else if (p0 === 'isi360') html = vA360Isi(p1, q);
   else if (p0 === 'review') html = vReview(p1);
   else if (p0 === 'hrscore') html = vHrScore(p1);
-  else if (p0 === 'uif') html = vUif(p1);
-  else if (p0 === 'pfb') html = vPfb(p1);
-  else if (p0 === 'ecr') html = vEcr(p1);
-  else if (p0 === 'perf') html = vPerf(p1);
+  else if (p0 === 'uif') html = vUif(p1, q);
+  else if (p0 === 'pfb') html = vPfb(p1, q);
+  else if (p0 === 'ecr') html = vEcr(p1, q);
+  else if (p0 === 'perf') html = vPerf(p1, q);
   else if (p0 === 'dash-lnd') html = vDashLndReal();
   else if (p0 === 'lnd-tugas') html = vLndTugas(q);
-  else if (p0 === 'training') html = p1 === 'baru' ? (TR_PESERTA = [], vTrainingForm()) : p1 ? vTrainingDetail(p1) : vTrainingList(q);
+  else if (p0 === 'training') html = p1 === 'baru' ? (TR_PESERTA = trPesertaAwal(q), vTrainingForm(q)) : p1 ? vTrainingDetail(p1) : vTrainingList(q);
   else if (p0 === 'lnd-tim') html = vLndRiwayat('tim');
   else if (p0 === 'lnd-onb') html = vLndOnb();
   else if (p0 === 'onb') html = vOnbDetail(p1);
   else if (p0 === 'lnd-training') html = vLndTraining(q);
   else if (p0 === 'lnd-360') html = vLnd360();
   else if (p0 === 'l360') html = p1 === 'baru' ? vL360New(q) : vL360Report(p1);
-  else if (p0 === 'n360') html = vN360(p1);
+  else if (p0 === 'n360') html = vN360(p1, q);
   else if (p0 === 'lnd-riwayat') html = vLndRiwayat('all');
   else if (p0 === 'lnd-karyawan') html = vLndKaryawan(p1);
   else if (p0 === 'lnd-set') html = vLndSet(q);
   else if (p0 === 'tes') html = vTes(p1, parts[2]);
   else if (p0 === 'reaction') html = vReaction(p1);
-  else if (p0 === 'aset') html = p1 === 'baru' ? vAsetForm() : p1 ? vAsetDetail(p1) : vAsetList(q);
+  else if (p0 === 'aset') html = p1 === 'baru' ? vAsetForm(q) : p1 ? vAsetDetail(p1) : vAsetList(q);
   else if (p0 === 'pm') html = vPm(q, p1);
   else if (p0 === 'kal') html = vKal(q);
-  else if (p0 === 'konsumsi') html = p1 === 'baru' ? vKonsForm() : p1 ? vKonsDetail(p1) : vKonsList(q);
+  else if (p0 === 'konsumsi') html = p1 === 'baru' ? vKonsForm(q) : p1 ? vKonsDetail(p1) : vKonsList(q);
   else html = notFound();
   renderShell(p0, TITLES[p0] || '');
   $('#view').innerHTML = html;
   adminBar(p0, p1);
   document.title = `${TITLES[p0] || 'Beranda'} · Momiasi HCS`;
+  document.querySelectorAll('#view form[data-isi]').forEach(f => { try { ajuPrefill(f); } catch (e) { console.warn(e); } });
   const live = $('#view form[data-live]');
   if (live) LIVE[live.dataset.live] && LIVE[live.dataset.live](live);
   initMaps();
@@ -677,6 +678,7 @@ const FORMS = {
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih; delete t.modaPulangPilih;
     const u = pengaju(), appr = alurUntuk(u, 'dinas');
+    if (f.dataset.edit) return ajuSimpan('dinas', f.dataset.edit, t, appr.length ? 'menunggu_atasan' : 'menunggu_hcga', appr, `perjalanan dinas ke ${t.tujuan}`);
     Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: appr.length ? 'menunggu_atasan' : 'menunggu_hcga', log: [] }, appr.length ? { appr } : {});
     addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     S.trips.push(t);
@@ -738,6 +740,7 @@ const FORMS = {
     const vid = (f.querySelector('[name=vehicleId]:checked') || {}).value, v = veh(vid);
     if (!err.length && (!vid || carBusy('vehicleId', vid, c).length || v.kursi < c.penumpang)) err.push('Pilih mobil kantor yang masih kosong di jam ini. Bila semua terpakai, silakan atur transportasi sendiri.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    if (f.dataset.edit) return ajuSimpan('mobil', f.dataset.edit, { ...c, userId: pengaju().id, assign: { type: 'kantor', vehicleId: vid, driverId: null, note: '' } }, null, null, `pemakaian ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}`);
     /* booking mobil langsung terjadwal ke mobil yang dipilih pemohon */
     Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'dijadwalkan', assign: { type: 'kantor', vehicleId: vid, driverId: null, note: '' }, log: [] });
     addLog(c, `Memesan ${v.nama} ${v.plat}`); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
@@ -761,6 +764,8 @@ const FORMS = {
     const b = ruangFromForm(f), err = ruangErrors(b);
     if (!b.judul) err.unshift('Judul meeting wajib diisi.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    if (f.dataset.edit) { delete b.id; return ajuSimpan('ruang', f.dataset.edit, { ...b, userId: pengaju().id }, null, null, `booking ${room(b.roomId).nama} "${b.judul}" (konsumsi: ${konsTeks(b.konsumsi)})`); }
+    delete b.id;
     /* booking ruang langsung disetujui bila slot kosong (bentrok dicek di sini & di server) */
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
     addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
@@ -785,7 +790,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT, UBAH_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];
