@@ -137,7 +137,7 @@ function myRiwayat() {
   S.cands.filter(c => c.uif && c.uif.by === m).forEach(c => add(`User Interview Feedback · ${c.nama}`, `${FP(c.fpkId)?.jabatan || ''} · dikirim ${fdt(c.uif.at)}`, `#/uif/${c.id}`, c.uif.at, ['ditolak', 'mundur', 'bergabung'].includes(c.stage)));
   S.reviews.forEach(r => { const u = user(r.userId), sel = r.status !== 'berjalan';
     if (r.pfb && r.pfb.by === m) add(`Probation feedback · ${u.nama}`, `Dikirim ${fdt(r.pfb.at)}`, `#/pfb/${r.id}`, r.pfb.at, sel);
-    if (r.ecr && r.userId === m) add('Employment Contract Review', `Dikirim ${fdt(r.ecr.at)}`, `#/ecr/${r.id}`, r.ecr.at, sel);
+    if (r.ecr && r.userId === m) add(ecrNama(r), `Dikirim ${fdt(r.ecr.at)}`, `#/ecr/${r.id}`, r.ecr.at, sel);
     if (r.perf && r.perf.by === m) add(`Performance review · ${u.nama}`, `Dikirim ${fdt(r.perf.at)}`, `#/perf/${r.id}`, r.perf.at, sel);
   });
   S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && p.s) add(`Penilaian pasca-training · ${user(e.userId).nama}`, `${e.trainingNama}${p.at ? ' · dikirim ' + fdt(p.at) : ''}`, `#/n360/${e.id}`, p.at, true); }));

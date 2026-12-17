@@ -235,8 +235,8 @@ function krMarkSent(id, ke, via) {
   addLog(k, `Mengirim reminder ke ${ke === 'atasan' ? 'user' : 'karyawan'} via ${via === 'wa' ? 'WhatsApp' : 'email'}`);
   if (u && k.statusKontrak !== 'Magang') {
     const r = ensureReview(u); r.reminders.push({ at: Date.now(), ke: [ke], kr: 1 }); addLog(r, `Mengirim pengingat ${jl} ke ${ke} via ${via === 'wa' ? 'WhatsApp' : 'email'}`);
-    if (first && ke === 'karyawan' && r.jenis === 'pkwt') notify(u.id, `Kontrak Anda berakhir ${fd(r.akhir)}. Isi Employment Contract Review.`, `#/ecr/${r.id}`);
-    if (first && ke === 'atasan' && a) notify(a.id, r.jenis === 'probation' ? `Probation ${u.nama} berakhir ${fd(r.akhir)}. Isi probation feedback.` : `Pengingat: ${jl} ${u.nama} berakhir ${fd(r.akhir)}`, r.jenis === 'probation' ? `#/pfb/${r.id}` : `#/review/${u.id}`);
+    if (first && ke === 'karyawan') notify(u.id, `${r.jenis === 'probation' ? 'Masa probation' : 'Kontrak'} Anda berakhir ${fd(r.akhir)}. Isi ${ecrNama(r)}.`, `#/ecr/${r.id}`);
+    if (first && ke === 'atasan' && a) notify(a.id, `Pengingat: ${jl} ${u.nama} berakhir ${fd(r.akhir)}`, `#/review/${u.id}`);
   }
 }
 
