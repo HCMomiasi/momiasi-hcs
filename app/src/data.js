@@ -292,6 +292,7 @@ const isHCGA = () => S.persona === 'admin' || S.persona === 'superadmin';
 const isSuper = () => S.persona === 'superadmin';
 /* Super Admin bisa mengajukan atas nama karyawan lain (form ?untuk=<id>); pengajuan tetap milik orang itu & ikut alur persetujuannya */
 let ATAS_NAMA = null;
+const byNamaU = (a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' });
 const bisaDiwakili = u => u && u.akun !== 'nonaktif' && u.akun !== 'menunggu' && u.posisi !== 'Driver';
 const pengaju = () => (isSuper() && ATAS_NAMA && bisaDiwakili(S.users.find(u => u.id === ATAS_NAMA)) && S.users.find(u => u.id === ATAS_NAMA)) || me();
 const atasNama = () => pengaju().id !== me().id;

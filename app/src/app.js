@@ -194,12 +194,20 @@ function pagerHtml(n, page, pages) {
     <span class="pg-info num">${n ? `${a}–${b} dari ${n}` : '0 data'}</span>
     <div class="pg-nav"><button type="button" class="ibtn" data-act="pg" data-p="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">${ic('left')}</button>${btns}<button type="button" class="ibtn" data-act="pg" data-p="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">${ic('right')}</button></div>`;
 }
+/* teks baris untuk pencarian: isi dropdown (semua nama di kolom Atasan, dsb.) tidak ikut, hanya pilihan yang sedang terpilih */
+function barisTeks(r) {
+  let s = '';
+  const w = document.createTreeWalker(r, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeName === 'SELECT' || n.nodeName === 'DATALIST' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeType === 3) s += n.data + ' ';
+  r.querySelectorAll('select').forEach(x => { if (x.selectedOptions[0]) s += x.selectedOptions[0].text + ' '; });
+  return s;
+}
 function applyFilter(keepPage) {
   const bar = $('#view .fbar'); if (!bar) return;
   const prev = FSTATE[bar.dataset.fkey] || {};
   const st = FSTATE[bar.dataset.fkey] = { q: ($('#fq') || {}).value || '', status: ($('#fst') || {}).value || '', dept: ($('#fdept') || {}).value || '', page: keepPage === true ? prev.page || 1 : typeof keepPage === 'number' ? keepPage : 1 };
   const words = st.q.toLowerCase().split(/\s+/).filter(Boolean), rows = filterRows(bar); let n = 0;
-  rows.forEach(r => { const tx = r.textContent.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || r.textContent.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
+  rows.forEach(r => { const raw = barisTeks(r), tx = raw.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || raw.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
   const any = st.q || st.status || st.dept;
   $('#fcount').textContent = any ? `${n} dari ${rows.length} ditampilkan` : `${rows.length} data`;
   const pg = $('#pager');

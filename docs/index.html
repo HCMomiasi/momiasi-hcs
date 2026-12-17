@@ -2802,6 +2802,7 @@ const isHCGA = () => S.persona === 'admin' || S.persona === 'superadmin';
 const isSuper = () => S.persona === 'superadmin';
 /* Super Admin bisa mengajukan atas nama karyawan lain (form ?untuk=<id>); pengajuan tetap milik orang itu & ikut alur persetujuannya */
 let ATAS_NAMA = null;
+const byNamaU = (a, b) => (a.nama || '').localeCompare(b.nama || '', 'id', { sensitivity: 'base' });
 const bisaDiwakili = u => u && u.akun !== 'nonaktif' && u.akun !== 'menunggu' && u.posisi !== 'Driver';
 const pengaju = () => (isSuper() && ATAS_NAMA && bisaDiwakili(S.users.find(u => u.id === ATAS_NAMA)) && S.users.find(u => u.id === ATAS_NAMA)) || me();
 const atasNama = () => pengaju().id !== me().id;
@@ -4384,7 +4385,7 @@ function vPengaturan(q) {
   if (tab === 'karyawan') {
     const akunPill = a => a === 'aktif' ? '<span class="pill teal">Aktif</span>' : a === 'undangan' ? '<span class="pill amber">Undangan terkirim</span>' : a === 'menunggu' ? '<span class="pill amber">Menunggu persetujuan</span>' : '<span class="pill gray">Nonaktif</span>';
     const nA = S.users.filter(u => u.akun === 'aktif').length, nU = S.users.filter(u => u.akun === 'undangan').length;
-    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.<br><b>Fungsi HC menentukan siapa yang meng-approve</b>: GA (perjalanan dinas, mobil, ruang rapat, konsumsi, permintaan pembelian, Asesmen 360°), LnD (pelatihan, piagam, orientasi, Penilaian 360°), TA (FPK, kandidat, kontrak). Selama satu fungsi belum diisi, semua admin HC tetap bisa approve fungsi itu.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Fungsi HC</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${fungsiChips(u)}</td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
+    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.<br><b>Fungsi HC menentukan siapa yang meng-approve</b>: GA (perjalanan dinas, mobil, ruang rapat, konsumsi, permintaan pembelian, Asesmen 360°), LnD (pelatihan, piagam, orientasi, Penilaian 360°), TA (FPK, kandidat, kontrak). Selama satu fungsi belum diisi, semua admin HC tetap bisa approve fungsi itu.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Fungsi HC</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.slice().sort(byNamaU).map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${fungsiChips(u)}</td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
   }
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
@@ -5489,7 +5490,7 @@ function vL360Report(id) {
 /* ======================= RIWAYAT ======================= */
 function empTrainings(uid) { return S.trainings.filter(t => t.peserta.includes(uid) && t.status === 'selesai').sort((a, b) => b.tanggal.localeCompare(a.tanggal)); }
 function vLndRiwayat(scope) {
-  const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
+  const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).sort(byNamaU).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
   const tim = scope === 'tim';
   const extra = tim ? (() => { const pend = []; S.onb.filter(o => o.status === 'berjalan' && user(o.userId).atasan === me().id).forEach(o => pend.push(row({ href: `#/onb/${o.id}`, title: `Onboarding ${esc(user(o.userId).nama)}`, sub: `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length} tugas · ${o.tasks.filter(k => k.status === 'menunggu' && k.verif === 'atasan').length} menunggu acc Anda`, right: stepLine(onbSteps(o)) }))); return pend.length ? card('Onboarding tim (Anda mentor)', `<div class="list">${pend.join('')}</div>`) : ''; })() : '';
   return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>${tim ? 'Tim Saya' : 'Riwayat Pelatihan'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
@@ -7486,8 +7487,8 @@ function vHome() {
 
 /* ===== PILIH NAMA =====
    Setiap <select> yang berisi banyak nama orang (karyawan / pengguna) otomatis:
-   - nama diurutkan A–Z (pilihan bukan nama seperti "Tidak ada" / "Atasan langsung" tetap di tempatnya),
-   - di desktop dibuka sebagai daftar pendek yang bisa di-scroll + kotak cari.
+   - nama diurutkan A–Z (mulai 2 nama) (pilihan bukan nama seperti "Tidak ada" / "Atasan langsung" tetap di tempatnya),
+   - mulai 6 nama, di desktop dibuka sebagai daftar pendek yang bisa di-scroll + kotak cari.
    <select> aslinya tetap dipakai form (nilai & event change), jadi kode lain tidak perlu diubah.
    Di HP (layar sentuh) tetap pakai pemilih bawaan HP, yang sudah bisa di-scroll. */
 const PILIH_MIN = 6;
@@ -7498,8 +7499,8 @@ const pilihIds = () => new Set([...((typeof S !== 'undefined' && S?.users) || []
 
 function pilihSiapkan(sel, ids) {
   const orang = [...sel.options].filter(o => ids.has(pilihId(o.value)));
-  if (orang.length < PILIH_MIN) { sel.dataset.pilih = '0'; return; }
-  sel.dataset.pilih = '1';
+  sel.dataset.pilih = orang.length >= PILIH_MIN ? '1' : '0';
+  if (orang.length < 2) return;
   const nilai = sel.value;
   [sel, ...sel.querySelectorAll('optgroup')].forEach(g => {
     const slot = [...g.children].filter(o => o.tagName === 'OPTION' && ids.has(pilihId(o.value)));
@@ -7842,12 +7843,20 @@ function pagerHtml(n, page, pages) {
     <span class="pg-info num">${n ? `${a}–${b} dari ${n}` : '0 data'}</span>
     <div class="pg-nav"><button type="button" class="ibtn" data-act="pg" data-p="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Halaman sebelumnya">${ic('left')}</button>${btns}<button type="button" class="ibtn" data-act="pg" data-p="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Halaman berikutnya">${ic('right')}</button></div>`;
 }
+/* teks baris untuk pencarian: isi dropdown (semua nama di kolom Atasan, dsb.) tidak ikut, hanya pilihan yang sedang terpilih */
+function barisTeks(r) {
+  let s = '';
+  const w = document.createTreeWalker(r, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeName === 'SELECT' || n.nodeName === 'DATALIST' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeType === 3) s += n.data + ' ';
+  r.querySelectorAll('select').forEach(x => { if (x.selectedOptions[0]) s += x.selectedOptions[0].text + ' '; });
+  return s;
+}
 function applyFilter(keepPage) {
   const bar = $('#view .fbar'); if (!bar) return;
   const prev = FSTATE[bar.dataset.fkey] || {};
   const st = FSTATE[bar.dataset.fkey] = { q: ($('#fq') || {}).value || '', status: ($('#fst') || {}).value || '', dept: ($('#fdept') || {}).value || '', page: keepPage === true ? prev.page || 1 : typeof keepPage === 'number' ? keepPage : 1 };
   const words = st.q.toLowerCase().split(/\s+/).filter(Boolean), rows = filterRows(bar); let n = 0;
-  rows.forEach(r => { const tx = r.textContent.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || r.textContent.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
+  rows.forEach(r => { const raw = barisTeks(r), tx = raw.toLowerCase(); const ok = words.every(w => tx.includes(w)) && (!st.status || [...r.querySelectorAll('.pill')].some(p => p.textContent.trim() === st.status)) && (!st.dept || raw.includes(st.dept)); r.hidden = !ok; if (ok) n++; });
   const any = st.q || st.status || st.dept;
   $('#fcount').textContent = any ? `${n} dari ${rows.length} ditampilkan` : `${rows.length} data`;
   const pg = $('#pager');

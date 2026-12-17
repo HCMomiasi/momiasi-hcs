@@ -1,7 +1,7 @@
 /* ===== PILIH NAMA =====
    Setiap <select> yang berisi banyak nama orang (karyawan / pengguna) otomatis:
-   - nama diurutkan A–Z (pilihan bukan nama seperti "Tidak ada" / "Atasan langsung" tetap di tempatnya),
-   - di desktop dibuka sebagai daftar pendek yang bisa di-scroll + kotak cari.
+   - nama diurutkan A–Z (mulai 2 nama) (pilihan bukan nama seperti "Tidak ada" / "Atasan langsung" tetap di tempatnya),
+   - mulai 6 nama, di desktop dibuka sebagai daftar pendek yang bisa di-scroll + kotak cari.
    <select> aslinya tetap dipakai form (nilai & event change), jadi kode lain tidak perlu diubah.
    Di HP (layar sentuh) tetap pakai pemilih bawaan HP, yang sudah bisa di-scroll. */
 const PILIH_MIN = 6;
@@ -12,8 +12,8 @@ const pilihIds = () => new Set([...((typeof S !== 'undefined' && S?.users) || []
 
 function pilihSiapkan(sel, ids) {
   const orang = [...sel.options].filter(o => ids.has(pilihId(o.value)));
-  if (orang.length < PILIH_MIN) { sel.dataset.pilih = '0'; return; }
-  sel.dataset.pilih = '1';
+  sel.dataset.pilih = orang.length >= PILIH_MIN ? '1' : '0';
+  if (orang.length < 2) return;
   const nilai = sel.value;
   [sel, ...sel.querySelectorAll('optgroup')].forEach(g => {
     const slot = [...g.children].filter(o => o.tagName === 'OPTION' && ids.has(pilihId(o.value)));

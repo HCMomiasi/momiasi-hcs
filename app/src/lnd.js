@@ -459,7 +459,7 @@ function vL360Report(id) {
 /* ======================= RIWAYAT ======================= */
 function empTrainings(uid) { return S.trainings.filter(t => t.peserta.includes(uid) && t.status === 'selesai').sort((a, b) => b.tanggal.localeCompare(a.tanggal)); }
 function vLndRiwayat(scope) {
-  const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
+  const list = (scope === 'tim' ? S.users.filter(u => u.atasan === me().id) : S.users.filter(u => u.posisi !== 'Driver')).sort(byNamaU).map(u => ({ u, tr: empTrainings(u.id), onb: S.onb.find(o => o.userId === u.id), ev: S.evals.filter(e => e.userId === u.id) }));
   const tim = scope === 'tim';
   const extra = tim ? (() => { const pend = []; S.onb.filter(o => o.status === 'berjalan' && user(o.userId).atasan === me().id).forEach(o => pend.push(row({ href: `#/onb/${o.id}`, title: `Onboarding ${esc(user(o.userId).nama)}`, sub: `${o.tasks.filter(k => k.status === 'selesai').length}/${o.tasks.length} tugas · ${o.tasks.filter(k => k.status === 'menunggu' && k.verif === 'atasan').length} menunggu acc Anda`, right: stepLine(onbSteps(o)) }))); return pend.length ? card('Onboarding tim (Anda mentor)', `<div class="list">${pend.join('')}</div>`) : ''; })() : '';
   return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>${tim ? 'Tim Saya' : 'Riwayat Pelatihan'}</h1><p class="muted">${tim ? 'Riwayat training, onboarding, dan hasil 360° anggota tim Anda.' : 'Riwayat training per karyawan. Hanya bisa dilihat HC dan atasan terkait.'}</p></div></div>
