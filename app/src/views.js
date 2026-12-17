@@ -1311,12 +1311,22 @@ function liveAkunTpl(f) {
   Object.keys(AKUN_TPL).forEach(k => { const p = $('#at-' + k + '-p'); if (p) p.textContent = fillTpl(f.elements[k + '_wa'].value, AKUN_CONTOH(k)); });
 }
 
+/* ===== PENGATURAN: divisi ===== */
+function vDivisi() {
+  const ds = divisiList();
+  return `<p class="muted" style="margin:0 0 16px;max-width:680px">Divisi dipakai di data karyawan, akun, FPK, filter, dan anggaran pelatihan. Mengubah nama divisi ikut memperbarui semua data yang memakainya.</p>
+  ${card('Daftar divisi', `<div class="tw"><table class="t"><thead><tr><th>Divisi</th><th class="r">Karyawan aktif</th><th class="r hide-sm">FPK</th><th></th></tr></thead><tbody>${ds.map(d => { const n = divisiAnggota(d), f = S.fpk.filter(x => x.dept === d).length;
+    return `<tr><td><b data-noi18n>${esc(d)}</b></td><td class="r num">${n}</td><td class="r num hide-sm">${f}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm ghost" data-act="div-ren" data-d="${esc(d)}">${ic('edit')} Ubah nama</button><button class="btn sm ghost danger" data-act="div-del" data-d="${esc(d)}"${n ? ` aria-disabled="true" title="Masih ada ${n} karyawan aktif"` : ''}>Hapus</button></div></td></tr>`; }).join('')}</tbody></table></div>`,
+    `<button class="btn sm primary" data-act="div-add">${ic('plus')} Tambah divisi</button>`, `${ds.length} divisi`)}`;
+}
+
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=divisi" class="${tab === 'divisi' ? 'on' : ''}">Divisi</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
+  if (tab === 'divisi') body = vDivisi();
   if (tab === 'pesan') body = vAkunTpl();
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
@@ -1408,7 +1418,7 @@ function vDaftar() {
     <div class="form"><div class="f"><label>Nama lengkap</label><input type="text" name="nama" autocomplete="name" required></div>
     <div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id atau nama@gmail.com" autocomplete="username" required><span class="hint">Boleh email kantor atau email pribadi (Gmail, dll). Email ini dipakai untuk masuk.</span></div>
     <div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
-    <div class="fgrid"><div class="f"><label>Company</label><select name="company">${opts(COMPANIES)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts(DIVISI)}</select></div></div>
+    <div class="fgrid"><div class="f"><label>Company</label><select name="company">${opts(COMPANIES)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts(divisiList())}</select></div></div>
     <div class="f"><label>Jabatan</label><input type="text" name="jabatan" placeholder="mis. Content Writer" required></div>
     <div class="f"><label>Password</label>${pwIn('name="p1" autocomplete="new-password"')}<span class="hint">Minimal 8 karakter.</span></div>
     <div class="f"><label>Ulangi password</label>${pwIn('name="p2" autocomplete="new-password"')}</div>

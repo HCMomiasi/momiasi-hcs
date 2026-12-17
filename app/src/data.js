@@ -317,6 +317,10 @@ function nextNo(p) {
 }
 function notify(userId, text, link) { S.notifs.unshift({ id: uid(), userId, text, link, t: Date.now(), read: false }); }
 function notifyHCGA(text, link) { HCGA_IDS.forEach(id => notify(id, text, link)); }
+/* ---------- daftar divisi: diatur Super Admin (Pengaturan → Divisi), disimpan di settings 'divisi'; kosong = daftar bawaan ---------- */
+const divisiList = () => (Array.isArray(S.divisi) && S.divisi.length ? S.divisi : DIVISI);
+/* jumlah karyawan aktif per divisi: akun HCS + karyawan tanpa akun di Data Karyawan */
+const divisiAnggota = d => S.users.filter(u => u.dept === d && !sudahKeluar(u) && u.akun !== 'menunggu' && u.akun !== 'ditolak').length + (S.karyawan || []).filter(k => !k.userId && !k.keluar && k.dept === d).length;
 /* ---------- fungsi HC: approval dipisah per tim (GA / LnD / TA), diatur Super Admin di Pengaturan → Karyawan & akun ----------
    Selama belum ada satu pun anggota HC yang diberi fungsi itu, semua admin HC tetap bisa approve (perilaku lama). */
 const HC_FUNGSI = { ga: 'GA', lnd: 'LnD', ta: 'TA' };

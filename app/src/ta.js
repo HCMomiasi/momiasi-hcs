@@ -163,7 +163,7 @@ function vFpkForm() {
   <form class="card" style="max-width:900px" data-form="fpk" data-live="fpk" novalidate><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Posisi</div><div class="fgrid">
       <div class="f"><label>Nama perusahaan</label><select name="company">${opts(COMPANIES)}</select></div>
-      <div class="f"><label>Departemen</label><select name="dept">${opts(DIVISI, u.dept)}</select></div>
+      <div class="f"><label>Departemen</label><select name="dept">${opts([...new Set([...divisiList(), u.dept].filter(Boolean))], u.dept)}</select></div>
       <div class="f"><label>Jabatan</label><input type="text" name="jabatan" placeholder="mis. Video Editor"></div>
       <div class="f"><label>Level</label><select name="level">${opts(LEVELS.filter(lv => lv !== 'Direktur'), 'Staff')}</select></div>
       <div class="f"><label>Kisaran gaji minimum</label><input type="number" name="gajiMin" step="100000" min="0"><span class="hint">Hanya terlihat oleh Anda, Direktur, dan HC.</span></div>

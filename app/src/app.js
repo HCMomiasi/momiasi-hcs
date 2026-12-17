@@ -174,7 +174,7 @@ function rerender() { save(); const y = window.scrollY; render(); window.scrollT
 const FSTATE = {};
 function fbar(key, o = {}) {
   const st = FSTATE[key] || {};
-  return `<div class="fbar" data-fkey="${key}"><label class="fsearch">${ic('search')}<input type="search" id="fq" placeholder="${o.ph || 'Cari nama, nomor, tujuan…'}" value="${esc(st.q || '')}" aria-label="Cari"></label>${o.status === false ? '' : `<select id="fst" aria-label="Filter status"><option value="">Semua status</option></select>`}${o.dept ? `<select id="fdept" aria-label="Filter divisi">${opts([['', 'Semua divisi'], ...DIVISI.map(x => [x, x])], st.dept || '')}</select>` : ''}<span class="fcount muted" id="fcount"></span></div>`;
+  return `<div class="fbar" data-fkey="${key}"><label class="fsearch">${ic('search')}<input type="search" id="fq" placeholder="${o.ph || 'Cari nama, nomor, tujuan…'}" value="${esc(st.q || '')}" aria-label="Cari"></label>${o.status === false ? '' : `<select id="fst" aria-label="Filter status"><option value="">Semua status</option></select>`}${o.dept ? `<select id="fdept" aria-label="Filter divisi">${opts([['', 'Semua divisi'], ...divisiList().map(x => [x, x])], st.dept || '')}</select>` : ''}<span class="fcount muted" id="fcount"></span></div>`;
 }
 function filterRows(bar) { return [...$('#view').querySelectorAll('tbody tr, .list > .row, .fi')].filter(r => (bar.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING) && !r.closest('.fi .fi') && !(r.closest('.fi') && r.closest('.fi') !== r)); }
 function setupFilter() {
@@ -455,13 +455,36 @@ const ACT = {
   logout: () => { S.loggedIn = false; save(); go('#/login'); },
   'login-fill': d => { $('#lemail').value = d.email; $('#lpass').value = 'demo1234'; $('#lpass').focus(); },
   forgot: () => modal('Lupa password', `<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div>`, 'Kirim link', () => toast('Link reset password terkirim (simulasi)')),
+  'div-add': () => { if (!isSuper()) return; modal('Tambah divisi', `<div class="f"><label for="divNama">Nama divisi</label><input type="text" id="divNama" name="nama" maxlength="60" autofocus placeholder="mis. Customer Service"></div>`, 'Tambah', fd => {
+    const n = (fd.get('nama') || '').trim().replace(/\s+/g, ' ');
+    if (!n) { toast('Nama divisi wajib diisi'); return false; }
+    if (divisiList().some(x => x.toLowerCase() === n.toLowerCase())) { toast(`Divisi ${n} sudah ada`); return false; }
+    S.divisi = [...divisiList(), n]; rerender(); toast(`Divisi ${n} ditambahkan`); }); },
+  'div-ren': d => { if (!isSuper()) return; const lama = d.d; modal(`Ubah nama divisi ${esc(lama)}`, `<div class="f"><label for="divNama">Nama baru</label><input type="text" id="divNama" name="nama" maxlength="60" value="${esc(lama)}" autofocus></div><p class="muted" style="margin:8px 0 0;font-size:13px">${divisiAnggota(lama)} karyawan, ${S.fpk.filter(x => x.dept === lama).length} FPK, dan anggaran pelatihan divisi ini ikut berganti nama.</p>`, 'Simpan', fd => {
+    const n = (fd.get('nama') || '').trim().replace(/\s+/g, ' ');
+    if (!n) { toast('Nama divisi wajib diisi'); return false; }
+    if (n === lama) return;
+    if (divisiList().some(x => x !== lama && x.toLowerCase() === n.toLowerCase())) { toast(`Divisi ${n} sudah ada`); return false; }
+    S.divisi = divisiList().map(x => x === lama ? n : x);
+    S.users.forEach(u => { if (u.dept === lama) u.dept = n; });
+    (S.karyawan || []).forEach(k => { if (k.dept === lama) k.dept = n; });
+    S.fpk.forEach(f => { if (f.dept === lama) f.dept = n; });
+    if (S.lndBudget && lama in S.lndBudget) S.lndBudget = Object.fromEntries(Object.entries(S.lndBudget).map(([k, v]) => [k === lama ? n : k, v]));
+    rerender(); toast(`${lama} sekarang bernama ${n}`); }); },
+  'div-del': d => { if (!isSuper()) return; const x = d.d, n = divisiAnggota(x);
+    if (n) { toast(`Masih ada ${n} karyawan aktif di ${x}. Pindahkan dulu ke divisi lain.`); return; }
+    if (divisiList().length <= 1) { toast('Minimal harus ada satu divisi'); return; }
+    modal(`Hapus divisi ${esc(x)}?`, '<p style="margin:0">Divisi tidak muncul lagi di pilihan. Data lama (FPK, riwayat karyawan yang sudah keluar) tetap menyimpan nama divisi ini.</p>', 'Hapus', () => {
+      S.divisi = divisiList().filter(y => y !== x);
+      if (S.lndBudget && x in S.lndBudget) { const b = { ...S.lndBudget }; delete b[x]; S.lndBudget = b; }
+      rerender(); toast(`Divisi ${x} dihapus`); }, true); },
   'user-fungsi': d => { if (!isSuper()) return; const u = user(d.id), fs = fungsiOf(u), on = fs.includes(d.f);
     u.fungsiHC = on ? fs.filter(x => x !== d.f) : [...fs, d.f].sort((a, b) => Object.keys(HC_FUNGSI).indexOf(a) - Object.keys(HC_FUNGSI).indexOf(b));
     rerender(); toast(`${u.nama.split(' ')[0]} ${on ? 'tidak lagi di' : 'masuk'} fungsi ${HC_FUNGSI[d.f]}`); },
   'akun-off': d => { const u = user(d.id); modal(`Nonaktifkan akun ${esc(u.nama)}?`, '<p style="margin:0">Karyawan tidak bisa login lagi. Riwayat pengajuannya tetap tersimpan untuk laporan.</p>', 'Nonaktifkan', () => { u.akun = 'nonaktif'; rerender(); toast('Akun dinonaktifkan'); }, true); },
   'reg-approve': d => { const u = user(d.id);
     modal(`Setujui akun ${esc(u.nama)}`, `<p class="muted" style="margin:0">${esc(u.email)} · ${esc(u.hp || 'tanpa no. WA')}</p><div class="fgrid">
-      <div class="f"><label>Company</label><select name="company">${opts(COMPANIES, u.company)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts(DIVISI, u.dept)}</select></div>
+      <div class="f"><label>Company</label><select name="company">${opts(COMPANIES, u.company)}</select></div><div class="f"><label>Divisi</label><select name="dept">${opts([...new Set([...divisiList(), u.dept].filter(Boolean))], u.dept)}</select></div>
       <div class="f full"><label>Jabatan</label><input type="text" name="jabatan" value="${esc(u.jabatan || '')}"></div>
       <div class="f full"><label>Level</label><select name="level">${opts(LEVELS, u.level || 'Staff')}</select><span class="hint">Uang saku dinas luar kota mengikuti level ini.</span></div>
       <div class="f full"><label>Atasan (approver)</label><select name="atasan"><option value="">Tanpa atasan</option>${opts(S.users.filter(x => x.akun === 'aktif' && x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, `${x.nama} · ${x.jabatan || x.dept}`]))}</select></div>
@@ -495,7 +518,7 @@ const ACT = {
     sendModal(`Link reset password · ${u.nama}`, [{ ke: u.nama, hp: u.hp || '', email: u.email, subjek: 'Reset password Momiasi HCS', text: `Halo ${u.nama.split(' ')[0]},\n\nBerikut link untuk membuat password baru Momiasi HCS Anda. Buka link berikut untuk membuat password:\n${link}\n\nLink hanya bisa dipakai sekali dan berlaku 24 jam. Setelah itu masuk lewat halaman Momiasi HCS dengan email ${u.email}.\n\nTim HCGA Momiasi` }]); },
   'invite-view': d => { const u = user(d.id), m = akunPesan('undangan', u, location.origin + location.pathname + '#/aktivasi?u=' + u.id); modal('Email undangan', `<div class="mail"><div class="muted" style="font-size:12px">Kepada: ${esc(u.email)}<br>Subjek: ${esc(m.subjek)}</div><pre class="msg">${esc(m.text)}</pre><p><a class="btn primary sm" href="#/aktivasi?u=${u.id}" data-act="mclose-go" data-href2="#/aktivasi?u=${u.id}">Aktifkan akun</a></p></div>`, 'Kirim ulang', () => { toast(`Undangan dikirim ulang ke ${u.email}`); }); },
   'mclose-go': d => { closeModal(); S.loggedIn = false; save(); go(d.href2); },
-  'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Level</label><select name="level">${opts(LEVELS, 'Staff')}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${DIVISI.map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
+  'user-add': () => modal('Tambah karyawan', `<div class="fgrid"><div class="f full"><label>Nama lengkap</label><input type="text" name="nama" autofocus></div><div class="f full"><label>Email kantor</label><input type="email" name="email" placeholder="nama@momiasi.id"></div><div class="f"><label>Jabatan</label><input type="text" name="jabatan"></div><div class="f"><label>Level</label><select name="level">${opts(LEVELS, 'Staff')}</select></div><div class="f"><label>Departemen</label><input type="text" name="dept" list="deptList"><datalist id="deptList">${divisiList().map(x => `<option value="${esc(x)}">`).join('')}</datalist></div><div class="f"><label>Peran</label><select name="role">${opts(Object.entries(ROLES), 'karyawan')}</select></div><div class="f"><label>Atasan</label><select name="atasan">${opts([['', '—'], ...S.users.filter(x => x.posisi !== 'Driver').map(x => [x.id, x.nama])])}</select></div></div><p class="muted" style="margin:0;font-size:12.5px">Email undangan aktivasi langsung dikirim ke karyawan.</p>`, 'Simpan & kirim undangan', fd => {
     const nama = fd.get('nama').trim(), email = fd.get('email').trim().toLowerCase();
     if (!nama) { toast('Nama wajib diisi'); return false; }
     if (cekEmail(email)) { toast(cekEmail(email)); return false; }
