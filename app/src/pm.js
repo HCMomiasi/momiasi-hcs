@@ -322,8 +322,8 @@ function navHitung() {
     konsumsi: hc ? n(p.kons) : 0,
     aset: hc ? n(p.aset) : n(p.asetAtasan),
     'ta-fpk': n(T.hc) + n(T.dir),
-    'ta-kandidat': hc ? S.cands.filter(c => c.stage === 'hr' && !c.hr && lastInv(c, 'hr')?.status === 'hadir' && lastInv(c, 'hr').tgl <= TODAY).length : 0,
-    'ta-reminder': hc ? remTodo().length : 0,
+    'ta-kandidat': hcBoleh('ta') ? S.cands.filter(c => c.stage === 'hr' && !c.hr && lastInv(c, 'hr')?.status === 'hadir' && lastInv(c, 'hr').tgl <= TODAY).length : 0,
+    'ta-reminder': hcBoleh('ta') ? remTodo().length : 0,
     training: n(L.atasan) + n(L.hc),
     'lnd-training': n(L.piagam),
   };

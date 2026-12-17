@@ -106,7 +106,7 @@ function myLndTasks() {
   const m = me().id, out = { onb: null, onbVerif: [], train: [], evals: [] };
   lndSyncAll();
   out.onb = S.onb.find(o => o.userId === m && o.status === 'berjalan') || null;
-  S.onb.filter(o => o.status === 'berjalan').forEach(o => o.tasks.forEach(k => { if (k.status === 'menunggu' && ((k.verif === 'atasan' && user(o.userId).atasan === m) || (k.verif === 'hc' && isHCGA()))) out.onbVerif.push({ o, k }); }));
+  S.onb.filter(o => o.status === 'berjalan').forEach(o => o.tasks.forEach(k => { if (k.status === 'menunggu' && ((k.verif === 'atasan' && user(o.userId).atasan === m) || (k.verif === 'hc' && hcBoleh('lnd')))) out.onbVerif.push({ o, k }); }));
   S.trainings.filter(t => ['disetujui', 'terlaksana'].includes(t.status) && t.peserta.includes(m)).forEach(t => { const todo = trSteps(t, m).filter(s => !s.done && !s.skip && !s.opt && !s.auto && s.avail); out.train.push({ t, todo }); });
   S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && !p.s) out.evals.push({ e, p }); }));
   return out;
@@ -117,12 +117,13 @@ function lndTaskCount() {
   if (x.onb) n += (!x.onb.pre ? 1 : 0) + (x.onb.pemaparanAt && !x.onb.post ? 1 : 0) + x.onb.tasks.filter(k => ['belum', 'proses', 'revisi'].includes(k.status)).length;
   return n;
 }
-function lndPending() {
+function lndPending(semua) {
   const m = me().id;
   const atasan = S.trainings.filter(t => t.status === 'menunggu_atasan' && (user(t.userId).atasan === m || delegasiAktif(user(t.userId).atasan) === m));
-  const hc = isHCGA() ? S.trainings.filter(t => t.status === 'menunggu_hcga') : [];
+  const boleh = semua ? isHCGA() : hcBoleh('lnd');
+  const hc = boleh ? S.trainings.filter(t => t.status === 'menunggu_hcga') : [];
   const piagam = [];
-  if (isHCGA()) S.trainings.forEach(t => t.peserta.forEach(u => { if (t.prog[u]?.piagam?.status === 'diajukan') piagam.push({ t, u }); }));
+  if (boleh) S.trainings.forEach(t => t.peserta.forEach(u => { if (t.prog[u]?.piagam?.status === 'diajukan') piagam.push({ t, u }); }));
   return { atasan, hc, piagam };
 }
 
@@ -201,7 +202,7 @@ function onbTaskList(o, mode) {
     let act = '';
     if (isOwner && k.status === 'belum') act = `<button class="btn sm" data-act="ot-start" data-o="${o.id}" data-k="${k.id}">Mulai</button>`;
     if (isOwner && ['proses', 'revisi'].includes(k.status)) act = `<button class="btn sm primary" data-act="ot-submit" data-o="${o.id}" data-k="${k.id}">Ajukan selesai</button>`;
-    const canVerif = k.status === 'menunggu' && ((k.verif === 'hc' && isHCGA()) || (k.verif === 'atasan' && (user(o.userId).atasan === me().id || isHCGA())));
+    const canVerif = k.status === 'menunggu' && ((k.verif === 'hc' && hcBoleh('lnd')) || (k.verif === 'atasan' && (user(o.userId).atasan === me().id || isHCGA())));
     if (canVerif) act = `<button class="btn sm" data-act="ot-revisi" data-o="${o.id}" data-k="${k.id}">Revisi</button><button class="btn sm primary" data-act="ot-acc" data-o="${o.id}" data-k="${k.id}">Acc</button>`;
     if (isOwner && k.status === 'menunggu') act += `<button class="btn sm" data-act="ot-tarik" data-o="${o.id}" data-k="${k.id}">Tarik pengajuan</button>`;
     if (isHCGA()) act += `<button class="btn sm ghost" data-act="ot-edit" data-o="${o.id}" data-k="${k.id}" aria-label="Edit tugas" data-tip="Edit tugas">${ic('edit')}</button><button class="btn sm ghost danger" data-act="ot-del" data-o="${o.id}" data-k="${k.id}" aria-label="Hapus tugas" data-tip="Hapus tugas">✕</button>`;
@@ -582,7 +583,7 @@ const LND_ACT = {
     const t = TR(d.id), tes = $('#tesSel') ? $('#tesSel').value : null;
     modal('Setujui pengajuan training?', `<p style="margin:0">${esc(t.judul)} · ${t.peserta.length} peserta · ${rp(trTotal(t))}</p>${noteField('Catatan')}`, 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
-      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`Pengajuan training "${t.judul}" menunggu persetujuan HC`, `#/training/${t.id}`); notify(t.userId, `Training "${t.judul}" disetujui atasan, diteruskan ke HC`, `#/training/${t.id}`); }
+      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('lnd', `Pengajuan training "${t.judul}" menunggu persetujuan HC`, `#/training/${t.id}`); notify(t.userId, `Training "${t.judul}" disetujui atasan, diteruskan ke HC`, `#/training/${t.id}`); }
       else { t.status = 'disetujui'; t.tes = tes || null; t.peserta.forEach(u => { t.prog[u] = t.prog[u] || {}; notify(u, `Training "${t.judul}" disetujui. Isi commitment letter${t.tes ? ' & pretest' : ''} sebelum ${fds(t.tanggal)}.`, '#/lnd-tugas'); }); }
       rerender(); toast('Disetujui');
     });
@@ -591,8 +592,8 @@ const LND_ACT = {
   'tr-cancel': d => { const t = TR(d.id); modal('Batalkan pengajuan training?', '<p style="margin:0">Pengajuan ditarik.</p>', 'Batalkan', () => { t.status = 'dibatalkan'; addLog(t, 'Membatalkan'); rerender(); }, true); },
   'tr-done': d => { const t = TR(d.id); t.terlaksanaAt = Date.now(); addLog(t, 'Menandai training terlaksana'); t.peserta.forEach(u => notify(u, `Training "${t.judul}" selesai. Isi form reaction${t.tes ? ' & posttest' : ''}${u === t.userId ? ' dan unggah training result' : ''}.`, '#/lnd-tugas')); syncTraining(t); rerender(); toast('Tugas sesudah training dibuka'); },
   'tr-commit': d => uploadModal('Unggah commitment letter', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).commit = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah commitment letter'); syncTraining(t); rerender(); toast('Commitment letter terkirim'); }, 'Commitment Letter', TR(d.id).judul),
-  'tr-result': d => uploadModal('Unggah training result', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).result = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah training result'); notifyHCGA(`Training result "${t.judul}" sudah diunggah`, `#/training/${t.id}`); syncTraining(t); rerender(); toast('Training result terkirim'); }, 'Training Result', TR(d.id).judul),
-  'tr-piagam': d => { const t = TR(d.id); modal('Ajukan piagam?', `<p style="margin:0">Piagam untuk training internal <b>${esc(t.judul)}</b> akan dibuat otomatis setelah disetujui HC.</p>`, 'Ajukan', () => { (t.prog[me().id] = t.prog[me().id] || {}).piagam = { status: 'diajukan', at: Date.now() }; addLog(t, 'Mengajukan piagam'); notifyHCGA(`${me().nama} mengajukan piagam "${t.judul}"`, `#/training/${t.id}`); rerender(); toast('Pengajuan piagam terkirim ke HC'); }); },
+  'tr-result': d => uploadModal('Unggah training result', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).result = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah training result'); notifyHC('lnd', `Training result "${t.judul}" sudah diunggah`, `#/training/${t.id}`); syncTraining(t); rerender(); toast('Training result terkirim'); }, 'Training Result', TR(d.id).judul),
+  'tr-piagam': d => { const t = TR(d.id); modal('Ajukan piagam?', `<p style="margin:0">Piagam untuk training internal <b>${esc(t.judul)}</b> akan dibuat otomatis setelah disetujui HC.</p>`, 'Ajukan', () => { (t.prog[me().id] = t.prog[me().id] || {}).piagam = { status: 'diajukan', at: Date.now() }; addLog(t, 'Mengajukan piagam'); notifyHC('lnd', `${me().nama} mengajukan piagam "${t.judul}"`, `#/training/${t.id}`); rerender(); toast('Pengajuan piagam terkirim ke HC'); }); },
   'pg-approve': d => { const t = TR(d.id); S.seq.PGM = (S.seq.PGM || 5) + 1; t.prog[d.u].piagam = { status: 'disetujui', no: `PGM/${TODAY.slice(0, 4)}/${TODAY.slice(5, 7)}/${String(S.seq.PGM).padStart(3, '0')}`, at: Date.now() }; addLog(t, `Menyetujui piagam ${user(d.u).nama}`); notify(d.u, `Piagam "${t.judul}" sudah terbit`, `#/piagam/${t.id}/${d.u}`); rerender(); toast('Piagam terbit'); },
   'pg-reject': d => { const t = TR(d.id); modal('Tolak pengajuan piagam?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) return false; t.prog[d.u].piagam = { status: 'ditolak', at: Date.now() }; addLog(t, `Menolak piagam ${user(d.u).nama}`, fd.get('note')); notify(d.u, `Pengajuan piagam ditolak: ${fd.get('note')}`, `#/training/${t.id}`); rerender(); }, true); },
   'ot-start': d => { const k = OB(d.o).tasks.find(x => x.id === d.k); k.status = 'proses'; rerender(); toast('Tugas mulai dikerjakan'); },
@@ -602,7 +603,7 @@ const LND_ACT = {
       if (kurang.length) { toast('Wajib unggah: ' + kurang.map(dc => DOC_LABEL[dc] || dc).join(', ')); return false; }
       k.note = fd.get('note').trim();
       if (baru.length) { k.files = [...(k.files || []).filter(x => !baru.some(y => y.doc === x.doc)), ...baru]; k.file = k.files.map(x => x.file).join(', '); }
-      k.status = 'menunggu'; if (k.verif === 'atasan') notify(user(o.userId).atasan, `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, '#/lnd-tugas'); else notifyHCGA(`${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, `#/onb/${o.id}`); rerender(); toast('Menunggu acc ' + (k.verif === 'atasan' ? 'atasan' : 'HC')); }); },
+      k.status = 'menunggu'; if (k.verif === 'atasan') notify(user(o.userId).atasan, `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, '#/lnd-tugas'); else notifyHC('lnd', `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, `#/onb/${o.id}`); rerender(); toast('Menunggu acc ' + (k.verif === 'atasan' ? 'atasan' : 'HC')); }); },
   'ot-tarik': d => { const o = OB(d.o), k = o.tasks.find(x => x.id === d.k); modal('Tarik pengajuan tugas?', `<p style="margin:0">${esc(k.judul)} kembali ke status <b>Dikerjakan</b>. Anda bisa memperbaiki catatan/lampiran lalu mengajukan lagi.</p>`, 'Tarik', () => { k.status = 'proses'; rerender(); toast('Pengajuan ditarik'); }); },
   'ot-new': d => otForm(OB(d.o), null),
   'ot-edit': d => { const o = OB(d.o); otForm(o, o.tasks.find(x => x.id === d.k)); },
@@ -637,7 +638,7 @@ const LND_FORMS = {
     Object.assign(t, { id: 'tr' + uid(), no: nextNo('TR'), userId: u.id, tglAju: TODAY, peserta: [u.id, ...TR_PESERTA], tes: null, status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [], prog: {} });
     t.peserta.forEach(p => t.prog[p] = {});
     addLog(t, 'Mengajukan'); S.trainings.push(t);
-    if (u.atasan) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHCGA(`${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
+    if (u.atasan) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHC('lnd', `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
     TR_PESERTA.forEach(p => { notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${t.id}`); const a = user(p).atasan; if (a && a !== u.atasan && a !== u.id) notify(a, `${user(p).nama} didaftarkan ikut training "${t.judul}" (info)`, `#/training/${t.id}`); });
     TR_PESERTA = [];
     save(); go(`#/training/${t.id}`); toast('Pengajuan training terkirim');
@@ -649,7 +650,7 @@ const LND_FORMS = {
     const miss = ans.map((a, i) => a == null ? i + 1 : null).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dijawab: soal ${miss.join(', ')}.</div>`; return; }
     const rec = { ans: ans.map(Number), at: Date.now() };
-    if (isOnb) { src[pre ? 'pre' : 'post'] = rec; if (pre) notifyHCGA(`${me().nama} sudah mengerjakan pretest onboarding`, `#/onb/${src.id}`); syncOnb(src); }
+    if (isOnb) { src[pre ? 'pre' : 'post'] = rec; if (pre) notifyHC('lnd', `${me().nama} sudah mengerjakan pretest onboarding`, `#/onb/${src.id}`); syncOnb(src); }
     else { (src.prog[me().id] = src.prog[me().id] || {})[pre ? 'pre' : 'post'] = rec; syncTraining(src); }
     save(); go('#/lnd-tugas');
     const s = scoreOf(rec, qs.id); toast(s == null ? 'Jawaban terkirim. Nilai muncul setelah HC mengatur kunci jawaban.' : `Jawaban terkirim · nilai ${s}`);
@@ -667,7 +668,7 @@ const LND_FORMS = {
     const miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dinilai: pernyataan ${miss.join(', ')}.</div>`; return; }
     p.s = s; p.at = Date.now();
-    if (e.penilai.every(x => x.s)) notifyHCGA(`Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
+    if (e.penilai.every(x => x.s)) notifyHC('lnd', `Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
     save(); go('#/lnd-tugas'); toast('Penilaian terkirim');
   },
   l360: (fd, f) => {

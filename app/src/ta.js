@@ -136,8 +136,8 @@ function taTasks() {
   });
   return out;
 }
-function taPending() {
-  return { dir: isDir() ? S.fpk.filter(f => f.status === 'menunggu_direktur') : [], hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && isHCGA())) };
+function taPending(semua) {
+  return { dir: isDir() ? S.fpk.filter(f => f.status === 'menunggu_direktur') : [], hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && (semua ? isHCGA() : hcBoleh('ta')))) };
 }
 
 /* ======================= FPK ======================= */
@@ -811,7 +811,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'mclose-nav': d => { closeModal(); go(d.href2); },
   'fpk-approve': d => { const f = FP(d.id); modal(f.status === 'menunggu_ta' ? 'Terima FPK & mulai pencarian?' : 'Setujui FPK?', `<p style="margin:0">${esc(f.jabatan)} · ${esc(f.dept)} · ${f.jumlah} orang</p>${noteField('Catatan')}`, 'Setujui', fd => {
     addLog(f, f.status === 'menunggu_ta' ? 'Menerima FPK & memulai pencarian' : 'Menyetujui', fd.get('note'));
-    const hcm = S.users.filter(u => u.jabatan === 'HCGA Manager').map(u => u.id), ta = S.users.filter(u => u.role === 'admin').map(u => u.id);
+    const hcm = S.users.filter(u => u.jabatan === 'HCGA Manager').map(u => u.id), ta = hcFungsiIds('ta');
     if (f.status === 'menunggu_direktur') { f.status = 'menunggu_hcm'; hcm.forEach(x => notify(x, `FPK ${f.jabatan} disetujui Direktur, menunggu HC Manager`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui Direktur`, `#/fpk/${f.id}`); }
     else if (f.status === 'menunggu_hcm') { f.status = 'menunggu_ta'; ta.forEach(x => notify(x, `FPK baru untuk TA: ${f.jabatan} (${f.dept})`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui HC Manager, diteruskan ke TA`, `#/fpk/${f.id}`); }
     else { f.status = 'mencari'; f.approvedAt = Date.now(); notify(f.userId, `FPK ${f.jabatan} diterima TA, pencarian kandidat dimulai`, `#/fpk/${f.id}`); }
@@ -900,7 +900,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'ofr-cetak': () => window.print(),
   'sig-hapus': (d, el) => { const cv = el.closest('.sigw').querySelector('canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete cv.dataset.isi; },
   'offer-send': d => { const c = CD(d.id), f = FP(c.fpkId); sendModal(`Offering · ${c.nama}`, [{ ke: c.nama, hp: c.hp, email: c.email, ref: `o:${c.id}`, subjek: fillTpl(S.taTpl.offering.subjek, { posisi: f.jabatan }), text: fillTpl(S.taTpl.offering.wa, { nama: c.nama, posisi: f.jabatan, mulai: c.offer.mulai ? fdl(c.offer.mulai) : 'on confirmation', batas: c.offer.batas ? fdl(c.offer.batas) : '-', link: fakeLink('o/' + c.id) }), extra: `<a class="btn sm" href="#/offer/${c.id}" data-act="mclose-nav" data-href2="#/offer/${c.id}">Lihat halaman kandidat</a>` }]); },
-  'offer-tolak': d => { const c = CD(d.id); c.offer.resp = 'tolak'; c.offer.respAt = Date.now(); addLog(c, 'Kandidat menolak offering'); notifyHCGA(`${c.nama} menolak offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
+  'offer-tolak': d => { const c = CD(d.id); c.offer.resp = 'tolak'; c.offer.respAt = Date.now(); addLog(c, 'Kandidat menolak offering'); notifyHC('ta', `${c.nama} menolak offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   'cand-join': d => { const c = CD(d.id), f = FP(c.fpkId);
     modal('Proses bergabung', `<p style="margin:0">Sistem akan:</p><ul class="soon"><li>Membuat akun <b>${esc(c.nama)}</b> (${esc(c.email)}) dan mengirim undangan login</li><li>Mengisi data kontrak: ${esc(c.offer.statusPeg)}, probation 3 bulan</li><li>Memulai onboarding LnD (pretest & daftar tugas) dengan mentor ${esc(user(f.userId).nama)}</li></ul><div class="f"><label>Tanggal mulai bekerja</label><input type="date" name="mulai" value="${c.offer.mulai || TODAY}"></div>`, 'Proses', fd => {
       const id = 'u' + uid(), mulai = fd.get('mulai') || c.offer.mulai || TODAY;
@@ -916,7 +916,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'rv-agenda': d => { const u = user(d.u), r = ensureReview(u), a = user(u.atasan);
     modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div>${wktField('jam', 'Jam', r.agenda?.jam || '10:00', 8 * 60, 17 * 60, 1)}<div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">${esc(u.nama)} dan HC akan mendapat notifikasi. Setelah disimpan, buka link Google Calendar di langkah 4 untuk membuat undangan.</p>`, 'Jadwalkan', fd => {
       r.agenda = { tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('lokasi'), at: Date.now() }; addLog(r, 'Menjadwalkan agenda final', `${hariTgl(r.agenda.tgl)} ${jam(r.agenda.jam)}`);
-      notify(u.id, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} Anda: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} bersama ${a.nama}`, '#/lnd-tugas'); notifyHCGA(`${a.nama} menjadwalkan agenda final ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)}`, `#/review/${u.id}`); rerender(); toast('Agenda final dijadwalkan'); }); },
+      notify(u.id, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} Anda: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} bersama ${a.nama}`, '#/lnd-tugas'); notifyHC('ta', `${a.nama} menjadwalkan agenda final ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)}`, `#/review/${u.id}`); rerender(); toast('Agenda final dijadwalkan'); }); },
   'rv-decide': d => { const u = user(d.u), r = reviewFor(u);
     keputusanModal(u, r, 'Keputusan perusahaan', `<p class="muted" style="margin:0;font-size:12.5px">${r.perf ? `Rekomendasi atasan: ${esc(r.perf.rek)} · ${esc(r.perf.catatan)}` : 'Performance review atasan dilewati.'}</p>`, false); },
   'rv-close': d => { const u = user(d.u), r = ensureReview(u);
@@ -996,7 +996,7 @@ const TA_FORMS = {
     const c = CD(f.dataset.k); if (!c) return; const now = Date.now();
     c.dok = { ...(c.dok || {}), formulir: { isi, at: now, oleh: 'kandidat' }, psiko: { ...psiko, files: ss.map(x => fileRef(x)), at: now, oleh: 'kandidat' } };
     c.log.push({ t: now, by: null, act: 'Kandidat: mengisi formulir interview & psikotest', note: `DISC ${psiko.disc} · MBTI ${psiko.mbti}` });
-    notifyHCGA(`${c.nama} sudah mengisi formulir interview & psikotest`, `#/kandidat/${c.id}`); save(); rerender(); window.scrollTo(0, 0); },
+    notifyHC('ta', `${c.nama} sudah mengisi formulir interview & psikotest`, `#/kandidat/${c.id}`); save(); rerender(); window.scrollTo(0, 0); },
   fpk: (fd, f) => {
     const L = n => fd.get(n).split('\n').map(x => x.trim()).filter(Boolean);
     const x = { company: fd.get('company'), dept: fd.get('dept'), jabatan: fd.get('jabatan').trim(), level: fd.get('level'), gajiMin: +fd.get('gajiMin') || 0, gajiMax: +fd.get('gajiMax') || 0, statusPeg: fd.get('statusPeg'), jumlah: +fd.get('jumlah') || 1, tesSkill: fd.get('tesSkill').trim(), deadline: fd.get('deadline'), tglMinta: fd.get('tglMinta') || TODAY, alasan: fd.get('alasan'), alasanKet: fd.get('alasanKet').trim(), jobdesc: L('jobdesc'), kualifikasi: L('kualifikasi'), umurMin: +fd.get('umurMin'), umurMax: +fd.get('umurMax'), pendidikan: fd.get('pendidikan').trim(), pengalaman: fd.get('pengalaman').trim(), tambahan: fd.get('tambahan').trim(), pertanyaan: L('pertanyaan'), tesList: L('tesList'), target: L('target') };
@@ -1015,10 +1015,10 @@ const TA_FORMS = {
   konfirmasi: (fd, f) => { const c = CD(f.dataset.c), i = c.invites.find(x => x.id === f.dataset.i); i.status = fd.get('r'); i.alasan = fd.get('alasan').trim(); i.respAt = Date.now(); if (i.status === 'hadir') i.gcal = true;
     c.log.push({ t: Date.now(), by: null, act: `Kandidat: ${INV_ST[i.status][0].toLowerCase()}${i.status === 'hadir' && i.cal ? ' · ditambahkan ke event Google Calendar' : ''}`, note: i.alasan });
     if (i.status !== 'hadir') kalBatal(c, i); else if (i.cal) kalSimpan(c, i);
-    notifyHCGA(`${c.nama}: ${INV_ST[i.status][0].toLowerCase()} (${JENIS_INV[i.jenis]} ${fds(i.tgl)})`, `#/kandidat/${c.id}`); i.iv.forEach(x => { if (!HCGA_IDS.includes(x)) notify(x, `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} untuk ${JENIS_INV[i.jenis]} ${fds(i.tgl)}`, `#/kandidat/${c.id}`); });
+    notifyHC('ta', `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} (${JENIS_INV[i.jenis]} ${fds(i.tgl)})`, `#/kandidat/${c.id}`); i.iv.forEach(x => { if (!HCGA_IDS.includes(x)) notify(x, `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} untuk ${JENIS_INV[i.jenis]} ${fds(i.tgl)}`, `#/kandidat/${c.id}`); });
     if (i.status === 'tolak') { c.stage = 'mundur'; c.alasanTolak = i.alasan || 'Tidak bersedia interview'; }
     rerender(); },
-  'offer-resp': (fd, f) => { const c = CD(f.dataset.c), ttd = sigAmbil(f); if (!ttd) { $('#formErr').innerHTML = '<div class="alert">Gambar tanda tangan Anda di kotak terlebih dahulu.</div>'; return; } c.offer.ttd = ttd; c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menyetujui & menandatangani offering', note: '' }); ofrPdf(c); notifyHCGA(`${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
+  'offer-resp': (fd, f) => { const c = CD(f.dataset.c), ttd = sigAmbil(f); if (!ttd) { $('#formErr').innerHTML = '<div class="alert">Gambar tanda tangan Anda di kotak terlebih dahulu.</div>'; return; } c.offer.ttd = ttd; c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menyetujui & menandatangani offering', note: '' }); ofrPdf(c); notifyHC('ta', `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   hrscore: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'h', F_HR.length), cm = F_HR.map((_, i) => (fd.get('hc' + i) || '').trim());
     const wajib = s.map((v, i) => i === HR_OPS && v == null ? 10 : v), notul = (fd.get('notulensi') || '').trim();
     const e = (!notul ? 'Isi notulensi interview.' : '') || scoreErr(wajib, cm) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
@@ -1026,16 +1026,16 @@ const TA_FORMS = {
   uif: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'u', F_UIF.length), cm = F_UIF.map((_, i) => (fd.get('uc' + i) || '').trim());
     const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
     c.uif = { s, c: cm, lanjut: fd.get('lanjut'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now(), tgl: lastInv(c, 'user')?.tgl || TODAY }; addLog(c, 'Mengisi User Interview Feedback', `${f1(avg(s))} / 10 · ${c.uif.lanjut}`);
-    notifyHCGA(`User Interview Feedback ${c.nama}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go('#/lnd-tugas'); toast('Feedback terkirim ke HC'); },
+    notifyHC('ta', `User Interview Feedback ${c.nama}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go('#/lnd-tugas'); toast('Feedback terkirim ke HC'); },
   pfb: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'p', F_PROB.length), cm = F_PROB.map((_, i) => (fd.get('pc' + i) || '').trim());
     const e = scoreErr(s, cm, true); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, 'Mengisi probation feedback', fd.get('kep')); notifyHCGA(`Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Probation feedback terkirim'); },
+    r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, 'Mengisi probation feedback', fd.get('kep')); notifyHC('ta', `Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Probation feedback terkirim'); },
   ecr: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'e', F_ECR_SCALE.length), cm = F_ECR_SCALE.map((_, i) => (fd.get('ec' + i) || '').trim()), open = [0, 1, 2, 3, 4].map(i => fd.get('o' + i).trim());
     let e = scoreErr(s, cm, false); if (!e && open.some(x => !x)) e = 'Lengkapi pertanyaan 6–10.'; if (!e && (!fd.get('alasan').trim() || !fd.get('saran').trim())) e = 'Isi alasan dan masukan untuk perusahaan.'; if (!e && !fd.get('stmt')) e = 'Centang pernyataan persetujuan.';
     if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, 'Mengisi Employment Contract Review', r.ecr.plan); notifyHCGA(`${me().nama} mengisi contract review: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Terima kasih, form terkirim'); },
+    r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, 'Mengisi Employment Contract Review', r.ecr.plan); notifyHC('ta', `${me().nama} mengisi contract review: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Terima kasih, form terkirim'); },
   perf: (fd, f) => { const r = RV(f.dataset.id); if (!fd.get('positif').trim() || !fd.get('catatan').trim()) { $('#formErr').innerHTML = '<div class="alert">Isi hal positif dan catatan tambahan (rekomendasi durasi & kompensasi).</div>'; return; }
-    r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHCGA(`Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
+    r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHC('ta', `Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
   taofr: async (fd, f) => {
     const L = n => (fd.get(n) || '').split('\n').map(x => x.trim()).filter(Boolean), t = { ...(S.taTtd || {}) };
     try { for (const n of ['ttd', 'stempel']) { const x = fd.get(n); if (x && x.name) t[n] = await keDataUrl(x, n === 'ttd' ? 520 : 360); } }

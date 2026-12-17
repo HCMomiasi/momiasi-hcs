@@ -135,6 +135,37 @@ function render() {
   if (p0 === 'pm') { pmFilter(); pmSorot(); }
   hidupkan(parts.join('/') + '|' + S.persona);
   kalIngat();
+  kunciApproval();
+}
+/* ---------- approval per fungsi HC: tombol approve/tolak milik fungsi lain disembunyikan & ditolak bila dipaksa ---------- */
+const trS = id => S.trips.find(x => x.id === id)?.status, apS = (arr, id) => arr.find(x => x.id === id)?.status;
+const APPR_F = {
+  'trip-approve': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null, 'trip-reject': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'settle-verify': () => 'ga', 'settle-revise': () => 'ga', 'kembali-ok': () => 'ga', 'kembali-revisi': () => 'ga',
+  'car-reject': d => apS(S.cars, d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'room-approve': () => 'ga', 'room-reject': () => 'ga', 'rk-ok': () => 'ga', 'rk-tolak': () => 'ga',
+  'ks-ok': () => 'ga', 'ks-tolak': () => 'ga',
+  'aset-approve': d => apS(S.aset, d.id) === 'menunggu_hcga' ? 'ga' : null, 'aset-reject': d => apS(S.aset, d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'tr-approve': d => apS(S.trainings, d.id) === 'menunggu_hcga' ? 'lnd' : null, 'tr-reject': d => apS(S.trainings, d.id) === 'menunggu_hcga' ? 'lnd' : null,
+  'pg-approve': () => 'lnd', 'pg-reject': () => 'lnd',
+  'ot-acc': d => OB(d.o)?.tasks.find(k => k.id === d.k)?.verif === 'hc' ? 'lnd' : null, 'ot-revisi': d => OB(d.o)?.tasks.find(k => k.id === d.k)?.verif === 'hc' ? 'lnd' : null,
+  'fpk-approve': d => apS(S.fpk, d.id) === 'menunggu_ta' ? 'ta' : null, 'fpk-reject': d => apS(S.fpk, d.id) === 'menunggu_ta' ? 'ta' : null,
+};
+const FORM_F = { assign: () => 'ga' };
+function apprFungsi(el) {
+  const f = el.matches('form[data-form]') ? FORM_F[el.dataset.form]?.(el.dataset) : el.dataset.act && APPR_F[el.dataset.act]?.(el.dataset);
+  return f && isHCGA() && !hcBoleh(f) ? f : null;
+}
+const apprTeks = f => `Approval ini dipegang tim ${HC_FUNGSI[f]}`;
+function kunciApproval() {
+  if (!isHCGA()) return;
+  document.querySelectorAll('#view [data-act], #view form[data-form]').forEach(el => {
+    const f = apprFungsi(el); if (!f) return;
+    if (el.matches('form')) { el.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); if (!el.querySelector('.hcf-note')) el.insertAdjacentHTML('afterbegin', `<span class="hcf-note">${ic('eye')}${apprTeks(f)}</span>`); return; }
+    el.hidden = true;
+    const box = el.parentElement;
+    if (box && !box.querySelector(':scope > .hcf-note')) box.insertAdjacentHTML('beforeend', `<span class="hcf-note">${ic('eye')}Dipegang tim ${HC_FUNGSI[f]}</span>`);
+  });
 }
 function go(h) { if (IS_ARTIFACT) { ROUTE = h; render(); window.scrollTo(0, 0); return; } if (location.hash === h) render(); else location.hash = h; }
 function rerender() { save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -249,7 +280,7 @@ const ACT = {
     const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
     modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
-      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
+      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('ga', `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
         t.settlement = { at: Date.now(), verifiedAt: Date.now(), dibayar: rb.aju, langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
         t.status = 'selesai'; addLog(t, `Membayar reimburse ${rp(rb.aju)}`);
@@ -336,7 +367,7 @@ const ACT = {
   'car-accept': d => {
     const c = C(d.id); c.status = 'dijadwalkan'; addLog(c, 'Menerima jadwal');
     notify(c.userId, `Driver ${me().nama.split(' ')[0]} siap mengantar ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}`, `#/mobil/${c.id}`);
-    notifyHCGA(`${me().nama} menerima jadwal ${c.no}`, `#/mobil/${c.id}`); rerender(); toast('Jadwal diterima');
+    notifyHC('ga', `${me().nama} menerima jadwal ${c.no}`, `#/mobil/${c.id}`); rerender(); toast('Jadwal diterima');
   },
   'car-decline': d => {
     const c = C(d.id);
@@ -344,7 +375,7 @@ const ACT = {
       if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; }
       addLog(c, 'Menolak jadwal', fd.get('note'));
       c.status = 'menunggu_hcga'; c.declined = (c.declined || []).concat(me().id); c.assign = null;
-      notifyHCGA(`${me().nama} menolak jadwal ${c.no}: ${fd.get('note')}. Pilih driver lain.`, `#/mobil/${c.id}`);
+      notifyHC('ga', `${me().nama} menolak jadwal ${c.no}: ${fd.get('note')}. Pilih driver lain.`, `#/mobil/${c.id}`);
       rerender(); toast('Jadwal ditolak, dikembalikan ke HCGA');
     }, true);
   },
@@ -424,6 +455,9 @@ const ACT = {
   logout: () => { S.loggedIn = false; save(); go('#/login'); },
   'login-fill': d => { $('#lemail').value = d.email; $('#lpass').value = 'demo1234'; $('#lpass').focus(); },
   forgot: () => modal('Lupa password', `<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div>`, 'Kirim link', () => toast('Link reset password terkirim (simulasi)')),
+  'user-fungsi': d => { if (!isSuper()) return; const u = user(d.id), fs = fungsiOf(u), on = fs.includes(d.f);
+    u.fungsiHC = on ? fs.filter(x => x !== d.f) : [...fs, d.f].sort((a, b) => Object.keys(HC_FUNGSI).indexOf(a) - Object.keys(HC_FUNGSI).indexOf(b));
+    rerender(); toast(`${u.nama.split(' ')[0]} ${on ? 'tidak lagi di' : 'masuk'} fungsi ${HC_FUNGSI[d.f]}`); },
   'akun-off': d => { const u = user(d.id); modal(`Nonaktifkan akun ${esc(u.nama)}?`, '<p style="margin:0">Karyawan tidak bisa login lagi. Riwayat pengajuannya tetap tersimpan untuk laporan.</p>', 'Nonaktifkan', () => { u.akun = 'nonaktif'; rerender(); toast('Akun dinonaktifkan'); }, true); },
   'reg-approve': d => { const u = user(d.id);
     modal(`Setujui akun ${esc(u.nama)}`, `<p class="muted" style="margin:0">${esc(u.email)} · ${esc(u.hp || 'tanpa no. WA')}</p><div class="fgrid">
@@ -599,7 +633,7 @@ const FORMS = {
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
     if (u.atasan) { notify(u.atasan, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); const dg = delegasiAktif(u.atasan); if (dg) notify(dg, `(Delegasi) ${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); }
-    else notifyHCGA(`${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
+    else notifyHC('ga', `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${u.atasan ? user(u.atasan).nama : 'HCGA'}`);
   },
   booking: (fd, f) => {
@@ -626,7 +660,7 @@ const FORMS = {
     if (!alasan) return err('Tulis kenapa dana dikembalikan.');
     if (!bukti) return err('Lampirkan bukti transfer (foto atau PDF).');
     t.kembali = { nominal, alasan, bukti, at: Date.now() }; t.status = 'cek_kembali'; addLog(t, `Mengembalikan dana ${rp(nominal)}`, alasan);
-    notifyHCGA(`${user(t.userId).nama} mengembalikan dana ${t.no} sebesar ${rp(nominal)}`, `#/dinas/${t.id}`);
+    notifyHC('ga', `${user(t.userId).nama} mengembalikan dana ${t.no} sebesar ${rp(nominal)}`, `#/dinas/${t.id}`);
     rerender(); toast('Bukti pengembalian terkirim ke HCGA');
   },
   settle: (fd, f) => {
@@ -641,7 +675,7 @@ const FORMS = {
     } else if (rows.some(x => !x.ket)) { toast('Lengkapi keterangan tiap baris'); return; }
     t.settlement = { at: Date.now(), items: rows }; t.status = 'settlement';
     addLog(t, B ? 'Mengajukan reimburse' : 'Mengajukan settlement');
-    notifyHCGA(`${user(t.userId).nama} mengajukan ${B ? 'reimburse' : 'settlement'} ${t.no}`, `#/dinas/${t.id}`);
+    notifyHC('ga', `${user(t.userId).nama} mengajukan ${B ? 'reimburse' : 'settlement'} ${t.no}`, `#/dinas/${t.id}`);
     rerender(); toast(`${B ? 'Reimburse' : 'Settlement'} terkirim ke HCGA`);
   },
   mobil: (fd, f) => {
@@ -658,7 +692,7 @@ const FORMS = {
     /* booking mobil langsung terjadwal ke mobil yang dipilih pemohon */
     Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'dijadwalkan', assign: { type: 'kantor', vehicleId: vid, driverId: null, note: '' }, log: [] });
     addLog(c, `Memesan ${v.nama} ${v.plat}`); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
-    if (c.pakaiDriver) notifyHCGA(`${pengaju().nama} memakai ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}: siapkan driver`, `#/mobil/${c.id}`);
+    if (c.pakaiDriver) notifyHC('ga', `${pengaju().nama} memakai ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}: siapkan driver`, `#/mobil/${c.id}`);
     save(); go(`#/mobil/${c.id}`); toast(`${v.nama} dijadwalkan untuk Anda`);
   },
   assign: (fd, f) => {
@@ -682,7 +716,7 @@ const FORMS = {
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
     addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
     const ks = konsItems(b.konsumsi).length;
-    if (ks) notifyHCGA(`Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=konsumsi');
+    if (ks) notifyHC('ga', `Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=konsumsi');
     save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${ks ? '. Konsumsi menunggu persetujuan HCGA' : b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
   },
   delegasi: fd => {
@@ -768,7 +802,7 @@ document.addEventListener('click', e => {
   const wa = e.target.closest('a[data-wa]'); if (wa && wa.dataset.wa && !wa.classList.contains('sent')) { markSent(wa.dataset.wa, 'wa'); wa.classList.add('sent'); wa.insertAdjacentHTML('beforeend', ' ✓'); }
   const ml = e.target.closest('a[data-mail]'); if (ml && ml.dataset.mail && !ml.classList.contains('sent')) { markSent(ml.dataset.mail, 'mail'); ml.classList.add('sent'); ml.insertAdjacentHTML('beforeend', ' ✓'); }
   const a = e.target.closest('[data-act]');
-  if (a) { e.preventDefault(); e.stopPropagation(); ACT[a.dataset.act] && ACT[a.dataset.act](a.dataset, a); return; }
+  if (a) { e.preventDefault(); e.stopPropagation(); const af = apprFungsi(a); if (af) { toast(apprTeks(af)); return; } ACT[a.dataset.act] && ACT[a.dataset.act](a.dataset, a); return; }
   const n = e.target.closest('[data-nid]');
   if (n) { const x = S.notifs.find(y => y.id === n.dataset.nid); if (x) { x.read = true; save(); } }
   if (IS_ARTIFACT) { const an = e.target.closest('a[href^="#/"]'); if (an) { e.preventDefault(); go(an.getAttribute('href')); return; } }
@@ -785,6 +819,7 @@ document.addEventListener('submit', e => {
   if (!f) return;
   e.preventDefault();
   f.querySelectorAll('.wcbi[data-wkt]').forEach(i => { const v = wktBaca(f, i.dataset.wkt); if (v) f.elements[i.dataset.wkt].value = v; });   // jam yang diketik manual ikut tersimpan
+  const af = apprFungsi(f); if (af) { toast(apprTeks(af)); return; }
   FORMS[f.dataset.form] && FORMS[f.dataset.form](new FormData(f), f);
 });
 document.addEventListener('input', e => {

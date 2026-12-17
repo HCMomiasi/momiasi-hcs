@@ -1357,6 +1357,18 @@ input[type=text],input[type=number],input[type=date],input[type=time],input[type
 .kopsi{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg)}
 .kopsi .fgrid{margin-top:10px}
 
+/* ---------- fungsi HC (approval per tim) ---------- */
+.hcf-chips{display:inline-flex;gap:4px;flex-wrap:nowrap}
+.hcf-chip{font:600 12px/1 inherit;font-family:inherit;padding:6px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.hcf-chip:hover{border-color:var(--brand);color:var(--brand-ink)}
+.hcf-chip.on{background:var(--brand-soft);border-color:transparent;color:var(--brand-ink)}
+.hcf-chip:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.hcf-note{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.hcf-note svg{width:15px;height:15px;flex:none}
+form .hcf-note{display:flex;margin:0 0 8px}
+.hcf-info{display:flex;align-items:flex-start;gap:8px;margin:0 0 14px}
+.hcf-info svg{width:16px;height:16px;flex:none;margin-top:1px}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1740,8 +1752,8 @@ function navHitung() {
     konsumsi: hc ? n(p.kons) : 0,
     aset: hc ? n(p.aset) : n(p.asetAtasan),
     'ta-fpk': n(T.hc) + n(T.dir),
-    'ta-kandidat': hc ? S.cands.filter(c => c.stage === 'hr' && !c.hr && lastInv(c, 'hr')?.status === 'hadir' && lastInv(c, 'hr').tgl <= TODAY).length : 0,
-    'ta-reminder': hc ? remTodo().length : 0,
+    'ta-kandidat': hcBoleh('ta') ? S.cands.filter(c => c.stage === 'hr' && !c.hr && lastInv(c, 'hr')?.status === 'hadir' && lastInv(c, 'hr').tgl <= TODAY).length : 0,
+    'ta-reminder': hcBoleh('ta') ? remTodo().length : 0,
     training: n(L.atasan) + n(L.hc),
     'lnd-training': n(L.piagam),
   };
@@ -2561,7 +2573,7 @@ function seed() {
     { id: 'u11', nama: 'Hendra Wijaya', posisi: 'Head', jabatan: 'Head of Sales', dept: 'Marketing & Sales', atasan: 'u9', email: 'hendra.wijaya@momiasi.id', akun: 'aktif' },
     { id: 'u12', nama: 'Putri Anggraini', posisi: 'Staff', jabatan: 'Content Creator', dept: 'Branding', atasan: 'u2', email: 'putri.anggraini@momiasi.id', akun: 'aktif' },
     { id: 'u13', nama: 'Bayu Saputra', posisi: 'Staff', jabatan: 'Admin SCM', dept: 'SCM', atasan: 'u14', email: 'bayu.saputra@momiasi.id', akun: 'aktif' },
-    { id: 'u15', nama: 'Lina Marlina', posisi: 'Staff', jabatan: 'HC & GA Officer', dept: 'HCGA', atasan: 'u3', email: 'lina.marlina@momiasi.id', akun: 'aktif' },
+    { id: 'u15', nama: 'Lina Marlina', posisi: 'Staff', jabatan: 'HC & GA Officer', dept: 'HCGA', atasan: 'u3', email: 'lina.marlina@momiasi.id', akun: 'aktif', fungsiHC: ['ga', 'lnd', 'ta'] },
     { id: 'u16', nama: 'Rangga Pramudya', posisi: 'Staff', jabatan: 'Graphic Designer', dept: 'Branding', atasan: 'u6', email: 'rangga.pramudya@momiasi.id', akun: 'aktif' },
     { id: 'u14', nama: 'Rudi Hartanto', posisi: 'Head', jabatan: 'Head of SCM', dept: 'SCM', atasan: 'u9', email: 'rudi.hartanto@momiasi.id', akun: 'aktif' }
   ];
@@ -2797,6 +2809,15 @@ function nextNo(p) {
 }
 function notify(userId, text, link) { S.notifs.unshift({ id: uid(), userId, text, link, t: Date.now(), read: false }); }
 function notifyHCGA(text, link) { HCGA_IDS.forEach(id => notify(id, text, link)); }
+/* ---------- fungsi HC: approval dipisah per tim (GA / LnD / TA), diatur Super Admin di Pengaturan → Karyawan & akun ----------
+   Selama belum ada satu pun anggota HC yang diberi fungsi itu, semua admin HC tetap bisa approve (perilaku lama). */
+const HC_FUNGSI = { ga: 'GA', lnd: 'LnD', ta: 'TA' };
+const HC_FUNGSI_L = { ga: 'General Affairs', lnd: 'Learning & Development', ta: 'Talent Acquisition' };
+const fungsiOf = u => (u && Array.isArray(u.fungsiHC) ? u.fungsiHC : []);
+const fungsiDiatur = f => hcIds().some(id => fungsiOf(user(id)).includes(f));
+function hcBoleh(f) { return isHCGA() && (!fungsiDiatur(f) || fungsiOf(me()).includes(f)); }
+const hcFungsiIds = f => fungsiDiatur(f) ? hcIds().filter(id => fungsiOf(user(id)).includes(f)) : hcIds();
+function notifyHC(f, text, link) { hcFungsiIds(f).forEach(id => notify(id, text, link)); }
 function addLog(o, act, note) { (o.log = o.log || []).push({ t: Date.now(), by: me().id, act, note: note || '' }); }
 
 function delegasiAktif(fromId) {
@@ -3087,10 +3108,11 @@ const opts = (arr, sel) => arr.map(o => { const [v, l] = Array.isArray(o) ? o : 
 const timeOpts = (sel, from = 7 * 60, to = 21 * 60) => { let h = ''; for (let m = from; m <= to; m += 15) { const t = fromMin(m); h += `<option value="${t}" ${t === sel ? 'selected' : ''}>${jam(t)}</option>`; } return h; };
 const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(u)}<span class="ucn">${esc(u.nama)}<span class="s">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''}</span></span></span>`; };
 
-function pending() {
+/* semua = true: daftar lengkap untuk dilihat seluruh tim HC; tanpa itu hanya yang boleh saya approve (antrian & angka) */
+function pending(semua) {
   const m = me().id;
-  const p = { atasan: S.trips.filter(t => t.status === 'menunggu_atasan' && canApproveAtasan(t, m)), asetAtasan: apprMenunggu(m) };
-  if (isHCGA()) {
+  const p = { atasan: S.trips.filter(t => t.status === 'menunggu_atasan' && canApproveAtasan(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
+  if (semua ? isHCGA() : hcBoleh('ga')) {
     p.dinas = S.trips.filter(t => t.status === 'menunggu_hcga');
     p.pesan = S.trips.filter(t => t.status === 'pemesanan');
     p.settle = S.trips.filter(t => t.status === 'settlement' || t.status === 'cek_kembali');
@@ -4201,8 +4223,10 @@ function vLayar(id) {
 }
 
 /* ===== PERSETUJUAN ===== */
+/* pilihan fungsi HC per akun (hanya untuk peran Admin / Super Admin) */
+const fungsiChips = u => ['admin', 'superadmin'].includes(u.role) ? `<div class="hcf-chips" role="group" aria-label="Fungsi HC ${esc(u.nama)}">${Object.keys(HC_FUNGSI).map(f => { const on = fungsiOf(u).includes(f); return `<button type="button" class="hcf-chip${on ? ' on' : ''}" data-act="user-fungsi" data-id="${u.id}" data-f="${f}" aria-pressed="${on}" title="${HC_FUNGSI_L[f]}">${HC_FUNGSI[f]}</button>`; }).join('')}</div>` : '<span class="faint">–</span>';
 function vPersetujuan(q) {
-  const p = pending();
+  const p = isHCGA() ? pending(true) : pending();
   if (!isHCGA()) {
     const g = S.delegasi;
     return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Pengajuan tim Anda yang menunggu keputusan.</p></div></div>
@@ -4216,7 +4240,7 @@ function vPersetujuan(q) {
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
   }
   const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & Uang Muka', p.pesan.length], ['settle', 'Realisasi', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang Rapat', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Permintaan Pembelian', p.aset.length], ['fpk', 'FPK', taPending().hc.length], ['training', 'Pelatihan', lndPending().hc.length], ['piagam', 'Piagam', lndPending().piagam.length], ['akun', 'Pendaftar Akun', regPending().length]];
+  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & Uang Muka', p.pesan.length], ['settle', 'Realisasi', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang Rapat', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Permintaan Pembelian', p.aset.length], ['fpk', 'FPK', taPending(true).hc.length], ['training', 'Pelatihan', lndPending(true).hc.length], ['piagam', 'Piagam', lndPending(true).piagam.length], ['akun', 'Pendaftar Akun', regPending().length]];
   let body = '';
   if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
   if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
@@ -4227,13 +4251,15 @@ function vPersetujuan(q) {
     body = mendadak && meeting ? `<h3 class="psub">Konsumsi non-meeting <span class="muted">· tamu, lembur &amp; kebutuhan lain di luar meeting</span></h3>${mendadak}${meeting}` : mendadak || meeting || empty('Tidak ada pengajuan konsumsi yang menunggu.');
   }
   if (tab === 'akun') body = regTable();
-  if (tab === 'training') body = trTable(lndPending().hc, true);
-  if (tab === 'fpk') body = fpkTable(taPending().hc);
-  if (tab === 'piagam') { const pg = lndPending().piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
+  if (tab === 'training') body = trTable(lndPending(true).hc, true);
+  if (tab === 'fpk') body = fpkTable(taPending(true).hc);
+  if (tab === 'piagam') { const pg = lndPending(true).piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
   if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
-  return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan HCGA.</p></div></div>
+  const tf = { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
+  const lihat = tf && !hcBoleh(tf) ? `<div class="alert info hcf-info">${ic('eye')}<span>Approval ini dipegang <b>tim ${HC_FUNGSI[tf]}</b> (${hcFungsiIds(tf).map(id => esc(user(id).nama.split(' ')[0])).join(', ')}). Anda bisa melihat${tf === 'ta' ? ', kecuali FPK yang menunggu persetujuan HC Manager' : ''}${tf === 'ga' ? ', kecuali yang memang menunggu persetujuan Anda' : ''}.</span></div>` : '';
+  return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.</p></div></div>
   <div class="tabs">${tabs.filter(([k, , n]) => !['mobil', 'ruang'].includes(k) || n || tab === k).map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span></a>`).join('')}</div>
-  ${fbar('appr', { dept: true })}
+  ${lihat}${fbar('appr', { dept: true })}
   <section class="card">${body}</section>`;
 }
 
@@ -4323,7 +4349,7 @@ function vPengaturan(q) {
   if (tab === 'karyawan') {
     const akunPill = a => a === 'aktif' ? '<span class="pill teal">Aktif</span>' : a === 'undangan' ? '<span class="pill amber">Undangan terkirim</span>' : a === 'menunggu' ? '<span class="pill amber">Menunggu persetujuan</span>' : '<span class="pill gray">Nonaktif</span>';
     const nA = S.users.filter(u => u.akun === 'aktif').length, nU = S.users.filter(u => u.akun === 'undangan').length;
-    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
+    body = `<div class="alert info" style="margin-bottom:16px">Akun dibuat oleh Super Admin (satu per satu atau import Excel), sekaligus menentukan perannya. Karyawan menerima email undangan, membuat password sendiri, lalu bisa login. Karyawan juga bisa mendaftar sendiri dari halaman login (email kantor atau pribadi); pendaftar muncul di <a href="#/persetujuan?tab=akun">Persetujuan → Pendaftar akun</a>. Karyawan resign cukup dinonaktifkan.<br><b>Fungsi HC menentukan siapa yang meng-approve</b>: GA (perjalanan dinas, mobil, ruang rapat, konsumsi, permintaan pembelian, Asesmen 360°), LnD (pelatihan, piagam, orientasi, Penilaian 360°), TA (FPK, kandidat, kontrak). Selama satu fungsi belum diisi, semua admin HC tetap bisa approve fungsi itu.</div>` + fbar('users', { dept: true, ph: 'Cari nama atau email…' }) + card('Karyawan & akun', `<div class="tw"><table class="t"><thead><tr><th>Nama & email</th><th class="hide-sm">Departemen</th><th>Level</th><th>Atasan (approver)</th><th>Peran</th><th>Fungsi HC</th><th>Akun</th><th></th></tr></thead><tbody>${S.users.map(u => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.email || '')}</span></td><td class="hide-sm">${esc(u.dept)}</td><td><select data-act-change="user-level" data-id="${u.id}" style="height:32px;width:auto">${opts(LEVELS, u.level || 'Staff')}</select></td><td><select data-act-change="user-atasan" data-id="${u.id}" style="height:32px">${opts([['', '— (langsung HCGA)'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver').map(x => [x.id, x.nama])], u.atasan || '')}</select></td><td><select data-act-change="user-role" data-id="${u.id}" style="height:32px;width:auto">${opts(Object.entries(ROLES), u.role)}</select></td><td>${fungsiChips(u)}</td><td>${akunPill(u.akun)}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap">${u.akun === 'undangan' ? `<button class="btn sm" data-act="invite-view" data-id="${u.id}">Lihat undangan</button>` : u.akun === 'aktif' ? (u.id !== me().id && (isSuper() || !['admin', 'superadmin'].includes(u.role)) ? `<button class="btn sm ghost" data-act="reset-link" data-id="${u.id}">Kirim link reset</button>` : '') + (HCGA_IDS.includes(u.id) ? '' : `<button class="btn sm ghost" data-act="akun-off" data-id="${u.id}">Nonaktifkan</button>`) : `<button class="btn sm" data-act="akun-on" data-id="${u.id}">Aktifkan</button>`}</div></td></tr>`).join('')}</tbody></table></div>`, `<div class="btns"><button class="btn sm" data-act="user-import">${ic('dl')} Import Excel</button><button class="btn sm primary" data-act="user-add">${ic('plus')} Tambah</button></div>`, `${nA} aktif · ${nU} menunggu aktivasi`);
   }
   if (tab === 'peran') {
     const Y = '<span class="ok">✓</span>', N = '<span class="faint">–</span>', T = '<span class="muted" style="font-size:12px">tim sendiri</span>';
@@ -4486,6 +4512,7 @@ Object.assign(EN, {"Permintaan Pembelian": "Purchase Requests", "Permintaan pemb
 Object.assign(EN, {"Kalender Tim": "Team Calendar", "Ruang Kerja · Kalender Tim": "Workspace · Team Calendar", "Kalender baru": "New calendar", "Acara baru": "New event", "Ubah acara": "Edit event", "Simpan acara": "Save event", "Sepanjang hari": "All day", "Berulang sampai": "Repeat until", "Tidak berulang": "Does not repeat", "Setiap hari": "Every day", "Setiap minggu": "Every week", "Setiap bulan": "Every month", "Kirim pengingat H-1 ke PIC & peserta": "Send a reminder 1 day before to PIC & attendees", "H-1 ke PIC & peserta": "1 day before to PIC & attendees", "Kalender HCGA": "HCGA Calendar", "Agenda bersama tim HC. Setiap fungsi bisa punya kalender sendiri.": "Shared agenda for the HC team. Each function can have its own calendar.", "Nama kalender": "Calendar name", "Kategori acara": "Event categories", "Pisahkan dengan koma.": "Separate with commas.", "Kosongkan bila untuk semua tim HC.": "Leave empty for the whole HC team.", "Hapus kalender ini": "Delete this calendar", "Buat kalender": "Create calendar", "Belum ada kalender": "No calendars yet", "Tanpa kategori": "No category", "Tanggal mulai": "Start date", "Tanggal selesai": "End date", "Jam mulai": "Start time", "Jam selesai": "End time", "Kosongkan bila tanpa batas.": "Leave empty for no end.", "Hapus acara": "Delete event", "Hapus acara?": "Delete event?", "Acara ditambahkan": "Event added", "Acara disimpan": "Event saved", "Acara dihapus": "Event deleted", "Kalender disimpan": "Calendar saved", "Kalender dihapus": "Calendar deleted", "Tidak ada acara dalam 45 hari ke depan.": "No events in the next 45 days.", "Isi judul acara": "Enter the event title", "Atur kalender": "Calendar settings", "Setujui & tandai dibayar": "Approve & mark paid", "Setujui & tandai dibayar?": "Approve & mark paid?", "Lampirkan bukti struk untuk": "Attach receipt proof for"});
 Object.assign(EN, {"Tambahkan ke Kalender Tim": "Add to Team Calendar", "Judul acara": "Event title", "Ikut terhapus bila pengajuan dibatalkan.": "Removed automatically if the request is cancelled.", "Tanggal": "Date"});
 Object.assign(EN, {"Nama kendaraan": "Vehicle / service name", "Nama kendaraan pulang": "Return vehicle / service name", "Diminta": "Requested", "(opsional)": "(optional)"});
+Object.assign(EN, {"Fungsi HC": "HC function", "Dipegang tim": "Handled by team", "Approval ini dipegang": "This approval is handled by", "Anda bisa melihat": "You can view it", "kecuali FPK yang menunggu persetujuan HC Manager": "except FPKs awaiting HC Manager approval", "kecuali yang memang menunggu persetujuan Anda": "except items awaiting your own approval", "Semua yang menunggu tindakan tim HC": "Everything awaiting HC team action", "fungsi Anda": "your function", "Approval ini dipegang tim": "This approval is handled by team", "Fungsi HC menentukan siapa yang meng-approve": "HC function decides who approves", "Selama satu fungsi belum diisi, semua admin HC tetap bisa approve fungsi itu.": "Until a function has members, every HC admin can still approve it."});
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const EN_LONG = Object.keys(EN).filter(k => k.length >= 3 && EN[k] !== k && !/^[a-z][a-z-]*$/.test(k) && !['Desember', 'November', 'Oktober', 'September', 'Agustus', 'Juli', 'Juni', 'Mei', 'April', 'Maret', 'Februari', 'Januari', 'Konten', 'Head', 'Staff'].includes(k)).sort((a, b) => b.length - a.length);
 const EN_RE = new RegExp('(^|[^A-Za-z0-9À-ÿ])(' + EN_LONG.map(reEsc).join('|') + ')(?=$|[^A-Za-z0-9À-ÿ])', 'g');
@@ -4658,8 +4685,8 @@ const ASET_ACT = {
   'aset-terima': d => { const a = S.aset.find(x => x.id === d.id); S.seq.AST = (S.seq.AST || 31) + 1; const kode = `AST-${TODAY.slice(2, 4)}${TODAY.slice(5, 7)}-${String(S.seq.AST).padStart(3, '0')}`;
     modal('Barang diterima GA', `<div class="f"><label>Kode aset</label><input type="text" name="kode" value="${kode}"><span class="hint">Tempel stiker kode ini di barang.</span></div><div class="f"><label>Kondisi</label><select name="kondisi">${opts(['Baik', 'Rusak ringan', 'Tidak sesuai pesanan'])}</select></div>`, 'Simpan', fd => { a.terima = { kode: fd.get('kode').trim() || kode, kondisi: fd.get('kondisi'), at: Date.now() }; a.status = 'diterima'; addLog(a, 'Menerima barang di GA', `Kode aset ${a.terima.kode} · ${a.terima.kondisi}`); notify(a.userId, `${a.nama} sudah tiba di GA, segera diserahkan`, `#/aset/${a.id}`); rerender(); toast('Barang dicatat sebagai aset'); }); },
   'aset-serah': d => { const a = S.aset.find(x => x.id === d.id); a.status = 'diserahkan'; a.serahAt = Date.now(); addLog(a, 'Menyerahkan ke karyawan'); notify(a.userId, `${a.nama} sudah diserahkan. Mohon konfirmasi penerimaan.`, `#/aset/${a.id}`); rerender(); toast('Menunggu konfirmasi karyawan'); },
-  'aset-konfirmasi': d => { const a = S.aset.find(x => x.id === d.id); a.status = 'selesai'; a.konfirmAt = Date.now(); addLog(a, 'Mengonfirmasi barang diterima'); notifyHCGA(`${me().nama} mengonfirmasi terima ${a.nama}`, `#/aset/${a.id}`); rerender(); toast('Terima kasih, pengajuan selesai'); },
-  'aset-masalah': d => { const a = S.aset.find(x => x.id === d.id); modal('Laporkan masalah', noteField('Apa masalahnya?', true), 'Kirim ke HCGA', fd => { if (!fd.get('note').trim()) { toast('Jelaskan masalahnya'); return false; } a.status = 'diterima'; addLog(a, 'Melaporkan masalah', fd.get('note')); notifyHCGA(`${me().nama} melaporkan masalah pada ${a.nama}: ${fd.get('note')}`, `#/aset/${a.id}`); rerender(); toast('Laporan terkirim ke HCGA'); }); }
+  'aset-konfirmasi': d => { const a = S.aset.find(x => x.id === d.id); a.status = 'selesai'; a.konfirmAt = Date.now(); addLog(a, 'Mengonfirmasi barang diterima'); notifyHC('ga', `${me().nama} mengonfirmasi terima ${a.nama}`, `#/aset/${a.id}`); rerender(); toast('Terima kasih, pengajuan selesai'); },
+  'aset-masalah': d => { const a = S.aset.find(x => x.id === d.id); modal('Laporkan masalah', noteField('Apa masalahnya?', true), 'Kirim ke HCGA', fd => { if (!fd.get('note').trim()) { toast('Jelaskan masalahnya'); return false; } a.status = 'diterima'; addLog(a, 'Melaporkan masalah', fd.get('note')); notifyHC('ga', `${me().nama} melaporkan masalah pada ${a.nama}: ${fd.get('note')}`, `#/aset/${a.id}`); rerender(); toast('Laporan terkirim ke HCGA'); }); }
 };
 const ASET_FORMS = {
   aset: (fd, f) => {
@@ -4802,7 +4829,7 @@ const KS_ACT = {
   'ks-antar': d => { const k = S.kons.find(x => x.id === d.id); modal('Konsumsi sudah diantar?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} untuk ${esc(user(k.userId).nama)}.</p><div class="f"><label>Total biaya <span class="faint">(opsional)</span></label><input type="number" name="total" min="0" step="500" placeholder="0"><span class="hint">Untuk rekap pengeluaran konsumsi.</span></div>`, 'Sudah diantar', fd => {
     k.status = 'selesai'; k.antar = { total: +fd.get('total') || 0, at: Date.now() };
     addLog(k, 'Mengantar konsumsi', k.antar.total ? 'Biaya ' + rp(k.antar.total) : ''); notify(k.userId, `Konsumsi Anda sudah diantar ke ${LOKASI[k.lok] || 'lokasi'}`, `#/konsumsi/${k.id}`); rerender(); toast('Selesai'); }); },
-  'ks-batal': d => { const k = S.kons.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses HCGA.</p>', 'Batalkan', () => { k.status = 'dibatalkan'; addLog(k, 'Membatalkan'); notifyHCGA(`${me().nama} membatalkan pengajuan konsumsi ${k.no}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan dibatalkan'); }, true); }
+  'ks-batal': d => { const k = S.kons.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses HCGA.</p>', 'Batalkan', () => { k.status = 'dibatalkan'; addLog(k, 'Membatalkan'); notifyHC('ga', `${me().nama} membatalkan pengajuan konsumsi ${k.no}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan dibatalkan'); }, true); }
 };
 const KS_FORMS = {
   kons: (fd, f) => {
@@ -4821,7 +4848,7 @@ const KS_FORMS = {
     Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
     addLog(k, 'Mengajukan'); atasNamaSimpan(k, `mengajukan konsumsi ${ksItems(k).join(' + ')}`, `#/konsumsi/${k.id}`); S.kons.push(k);
     const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;
-    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
+    notifyHC('ga', `${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
     save(); go(`#/konsumsi/${k.id}`); toast('Terkirim ke HCGA');
   }
 };
@@ -4871,7 +4898,7 @@ function navOf() {
 }
 function apprKabari(a, teks) {
   const x = apprNow(a);
-  if (!x) return notifyHCGA(teks, `#/aset/${a.id}`);
+  if (!x) return notifyHC('ga', teks, `#/aset/${a.id}`);
   notify(x.uid, teks, `#/aset/${a.id}`);
   const dg = delegasiAktif(x.uid); if (dg && dg !== a.userId) notify(dg, `(Delegasi) ${teks}`, `#/aset/${a.id}`);
 }
@@ -5063,7 +5090,7 @@ function myLndTasks() {
   const m = me().id, out = { onb: null, onbVerif: [], train: [], evals: [] };
   lndSyncAll();
   out.onb = S.onb.find(o => o.userId === m && o.status === 'berjalan') || null;
-  S.onb.filter(o => o.status === 'berjalan').forEach(o => o.tasks.forEach(k => { if (k.status === 'menunggu' && ((k.verif === 'atasan' && user(o.userId).atasan === m) || (k.verif === 'hc' && isHCGA()))) out.onbVerif.push({ o, k }); }));
+  S.onb.filter(o => o.status === 'berjalan').forEach(o => o.tasks.forEach(k => { if (k.status === 'menunggu' && ((k.verif === 'atasan' && user(o.userId).atasan === m) || (k.verif === 'hc' && hcBoleh('lnd')))) out.onbVerif.push({ o, k }); }));
   S.trainings.filter(t => ['disetujui', 'terlaksana'].includes(t.status) && t.peserta.includes(m)).forEach(t => { const todo = trSteps(t, m).filter(s => !s.done && !s.skip && !s.opt && !s.auto && s.avail); out.train.push({ t, todo }); });
   S.evals.forEach(e => e.penilai.forEach(p => { if (p.uid === m && !p.s) out.evals.push({ e, p }); }));
   return out;
@@ -5074,12 +5101,13 @@ function lndTaskCount() {
   if (x.onb) n += (!x.onb.pre ? 1 : 0) + (x.onb.pemaparanAt && !x.onb.post ? 1 : 0) + x.onb.tasks.filter(k => ['belum', 'proses', 'revisi'].includes(k.status)).length;
   return n;
 }
-function lndPending() {
+function lndPending(semua) {
   const m = me().id;
   const atasan = S.trainings.filter(t => t.status === 'menunggu_atasan' && (user(t.userId).atasan === m || delegasiAktif(user(t.userId).atasan) === m));
-  const hc = isHCGA() ? S.trainings.filter(t => t.status === 'menunggu_hcga') : [];
+  const boleh = semua ? isHCGA() : hcBoleh('lnd');
+  const hc = boleh ? S.trainings.filter(t => t.status === 'menunggu_hcga') : [];
   const piagam = [];
-  if (isHCGA()) S.trainings.forEach(t => t.peserta.forEach(u => { if (t.prog[u]?.piagam?.status === 'diajukan') piagam.push({ t, u }); }));
+  if (boleh) S.trainings.forEach(t => t.peserta.forEach(u => { if (t.prog[u]?.piagam?.status === 'diajukan') piagam.push({ t, u }); }));
   return { atasan, hc, piagam };
 }
 
@@ -5158,7 +5186,7 @@ function onbTaskList(o, mode) {
     let act = '';
     if (isOwner && k.status === 'belum') act = `<button class="btn sm" data-act="ot-start" data-o="${o.id}" data-k="${k.id}">Mulai</button>`;
     if (isOwner && ['proses', 'revisi'].includes(k.status)) act = `<button class="btn sm primary" data-act="ot-submit" data-o="${o.id}" data-k="${k.id}">Ajukan selesai</button>`;
-    const canVerif = k.status === 'menunggu' && ((k.verif === 'hc' && isHCGA()) || (k.verif === 'atasan' && (user(o.userId).atasan === me().id || isHCGA())));
+    const canVerif = k.status === 'menunggu' && ((k.verif === 'hc' && hcBoleh('lnd')) || (k.verif === 'atasan' && (user(o.userId).atasan === me().id || isHCGA())));
     if (canVerif) act = `<button class="btn sm" data-act="ot-revisi" data-o="${o.id}" data-k="${k.id}">Revisi</button><button class="btn sm primary" data-act="ot-acc" data-o="${o.id}" data-k="${k.id}">Acc</button>`;
     if (isOwner && k.status === 'menunggu') act += `<button class="btn sm" data-act="ot-tarik" data-o="${o.id}" data-k="${k.id}">Tarik pengajuan</button>`;
     if (isHCGA()) act += `<button class="btn sm ghost" data-act="ot-edit" data-o="${o.id}" data-k="${k.id}" aria-label="Edit tugas" data-tip="Edit tugas">${ic('edit')}</button><button class="btn sm ghost danger" data-act="ot-del" data-o="${o.id}" data-k="${k.id}" aria-label="Hapus tugas" data-tip="Hapus tugas">✕</button>`;
@@ -5539,7 +5567,7 @@ const LND_ACT = {
     const t = TR(d.id), tes = $('#tesSel') ? $('#tesSel').value : null;
     modal('Setujui pengajuan training?', `<p style="margin:0">${esc(t.judul)} · ${t.peserta.length} peserta · ${rp(trTotal(t))}</p>${noteField('Catatan')}`, 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
-      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`Pengajuan training "${t.judul}" menunggu persetujuan HC`, `#/training/${t.id}`); notify(t.userId, `Training "${t.judul}" disetujui atasan, diteruskan ke HC`, `#/training/${t.id}`); }
+      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('lnd', `Pengajuan training "${t.judul}" menunggu persetujuan HC`, `#/training/${t.id}`); notify(t.userId, `Training "${t.judul}" disetujui atasan, diteruskan ke HC`, `#/training/${t.id}`); }
       else { t.status = 'disetujui'; t.tes = tes || null; t.peserta.forEach(u => { t.prog[u] = t.prog[u] || {}; notify(u, `Training "${t.judul}" disetujui. Isi commitment letter${t.tes ? ' & pretest' : ''} sebelum ${fds(t.tanggal)}.`, '#/lnd-tugas'); }); }
       rerender(); toast('Disetujui');
     });
@@ -5548,8 +5576,8 @@ const LND_ACT = {
   'tr-cancel': d => { const t = TR(d.id); modal('Batalkan pengajuan training?', '<p style="margin:0">Pengajuan ditarik.</p>', 'Batalkan', () => { t.status = 'dibatalkan'; addLog(t, 'Membatalkan'); rerender(); }, true); },
   'tr-done': d => { const t = TR(d.id); t.terlaksanaAt = Date.now(); addLog(t, 'Menandai training terlaksana'); t.peserta.forEach(u => notify(u, `Training "${t.judul}" selesai. Isi form reaction${t.tes ? ' & posttest' : ''}${u === t.userId ? ' dan unggah training result' : ''}.`, '#/lnd-tugas')); syncTraining(t); rerender(); toast('Tugas sesudah training dibuka'); },
   'tr-commit': d => uploadModal('Unggah commitment letter', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).commit = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah commitment letter'); syncTraining(t); rerender(); toast('Commitment letter terkirim'); }, 'Commitment Letter', TR(d.id).judul),
-  'tr-result': d => uploadModal('Unggah training result', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).result = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah training result'); notifyHCGA(`Training result "${t.judul}" sudah diunggah`, `#/training/${t.id}`); syncTraining(t); rerender(); toast('Training result terkirim'); }, 'Training Result', TR(d.id).judul),
-  'tr-piagam': d => { const t = TR(d.id); modal('Ajukan piagam?', `<p style="margin:0">Piagam untuk training internal <b>${esc(t.judul)}</b> akan dibuat otomatis setelah disetujui HC.</p>`, 'Ajukan', () => { (t.prog[me().id] = t.prog[me().id] || {}).piagam = { status: 'diajukan', at: Date.now() }; addLog(t, 'Mengajukan piagam'); notifyHCGA(`${me().nama} mengajukan piagam "${t.judul}"`, `#/training/${t.id}`); rerender(); toast('Pengajuan piagam terkirim ke HC'); }); },
+  'tr-result': d => uploadModal('Unggah training result', '.docx,.doc,.pdf', (name, f) => { const t = TR(d.id); (t.prog[me().id] = t.prog[me().id] || {}).result = { ...fileRef(f), at: Date.now() }; addLog(t, 'Mengunggah training result'); notifyHC('lnd', `Training result "${t.judul}" sudah diunggah`, `#/training/${t.id}`); syncTraining(t); rerender(); toast('Training result terkirim'); }, 'Training Result', TR(d.id).judul),
+  'tr-piagam': d => { const t = TR(d.id); modal('Ajukan piagam?', `<p style="margin:0">Piagam untuk training internal <b>${esc(t.judul)}</b> akan dibuat otomatis setelah disetujui HC.</p>`, 'Ajukan', () => { (t.prog[me().id] = t.prog[me().id] || {}).piagam = { status: 'diajukan', at: Date.now() }; addLog(t, 'Mengajukan piagam'); notifyHC('lnd', `${me().nama} mengajukan piagam "${t.judul}"`, `#/training/${t.id}`); rerender(); toast('Pengajuan piagam terkirim ke HC'); }); },
   'pg-approve': d => { const t = TR(d.id); S.seq.PGM = (S.seq.PGM || 5) + 1; t.prog[d.u].piagam = { status: 'disetujui', no: `PGM/${TODAY.slice(0, 4)}/${TODAY.slice(5, 7)}/${String(S.seq.PGM).padStart(3, '0')}`, at: Date.now() }; addLog(t, `Menyetujui piagam ${user(d.u).nama}`); notify(d.u, `Piagam "${t.judul}" sudah terbit`, `#/piagam/${t.id}/${d.u}`); rerender(); toast('Piagam terbit'); },
   'pg-reject': d => { const t = TR(d.id); modal('Tolak pengajuan piagam?', noteField('Alasan', true), 'Tolak', fd => { if (!fd.get('note').trim()) return false; t.prog[d.u].piagam = { status: 'ditolak', at: Date.now() }; addLog(t, `Menolak piagam ${user(d.u).nama}`, fd.get('note')); notify(d.u, `Pengajuan piagam ditolak: ${fd.get('note')}`, `#/training/${t.id}`); rerender(); }, true); },
   'ot-start': d => { const k = OB(d.o).tasks.find(x => x.id === d.k); k.status = 'proses'; rerender(); toast('Tugas mulai dikerjakan'); },
@@ -5559,7 +5587,7 @@ const LND_ACT = {
       if (kurang.length) { toast('Wajib unggah: ' + kurang.map(dc => DOC_LABEL[dc] || dc).join(', ')); return false; }
       k.note = fd.get('note').trim();
       if (baru.length) { k.files = [...(k.files || []).filter(x => !baru.some(y => y.doc === x.doc)), ...baru]; k.file = k.files.map(x => x.file).join(', '); }
-      k.status = 'menunggu'; if (k.verif === 'atasan') notify(user(o.userId).atasan, `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, '#/lnd-tugas'); else notifyHCGA(`${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, `#/onb/${o.id}`); rerender(); toast('Menunggu acc ' + (k.verif === 'atasan' ? 'atasan' : 'HC')); }); },
+      k.status = 'menunggu'; if (k.verif === 'atasan') notify(user(o.userId).atasan, `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, '#/lnd-tugas'); else notifyHC('lnd', `${user(o.userId).nama} menyelesaikan tugas onboarding: ${k.judul}`, `#/onb/${o.id}`); rerender(); toast('Menunggu acc ' + (k.verif === 'atasan' ? 'atasan' : 'HC')); }); },
   'ot-tarik': d => { const o = OB(d.o), k = o.tasks.find(x => x.id === d.k); modal('Tarik pengajuan tugas?', `<p style="margin:0">${esc(k.judul)} kembali ke status <b>Dikerjakan</b>. Anda bisa memperbaiki catatan/lampiran lalu mengajukan lagi.</p>`, 'Tarik', () => { k.status = 'proses'; rerender(); toast('Pengajuan ditarik'); }); },
   'ot-new': d => otForm(OB(d.o), null),
   'ot-edit': d => { const o = OB(d.o); otForm(o, o.tasks.find(x => x.id === d.k)); },
@@ -5594,7 +5622,7 @@ const LND_FORMS = {
     Object.assign(t, { id: 'tr' + uid(), no: nextNo('TR'), userId: u.id, tglAju: TODAY, peserta: [u.id, ...TR_PESERTA], tes: null, status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [], prog: {} });
     t.peserta.forEach(p => t.prog[p] = {});
     addLog(t, 'Mengajukan'); S.trainings.push(t);
-    if (u.atasan) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHCGA(`${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
+    if (u.atasan) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHC('lnd', `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
     TR_PESERTA.forEach(p => { notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${t.id}`); const a = user(p).atasan; if (a && a !== u.atasan && a !== u.id) notify(a, `${user(p).nama} didaftarkan ikut training "${t.judul}" (info)`, `#/training/${t.id}`); });
     TR_PESERTA = [];
     save(); go(`#/training/${t.id}`); toast('Pengajuan training terkirim');
@@ -5606,7 +5634,7 @@ const LND_FORMS = {
     const miss = ans.map((a, i) => a == null ? i + 1 : null).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dijawab: soal ${miss.join(', ')}.</div>`; return; }
     const rec = { ans: ans.map(Number), at: Date.now() };
-    if (isOnb) { src[pre ? 'pre' : 'post'] = rec; if (pre) notifyHCGA(`${me().nama} sudah mengerjakan pretest onboarding`, `#/onb/${src.id}`); syncOnb(src); }
+    if (isOnb) { src[pre ? 'pre' : 'post'] = rec; if (pre) notifyHC('lnd', `${me().nama} sudah mengerjakan pretest onboarding`, `#/onb/${src.id}`); syncOnb(src); }
     else { (src.prog[me().id] = src.prog[me().id] || {})[pre ? 'pre' : 'post'] = rec; syncTraining(src); }
     save(); go('#/lnd-tugas');
     const s = scoreOf(rec, qs.id); toast(s == null ? 'Jawaban terkirim. Nilai muncul setelah HC mengatur kunci jawaban.' : `Jawaban terkirim · nilai ${s}`);
@@ -5624,7 +5652,7 @@ const LND_FORMS = {
     const miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
     if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dinilai: pernyataan ${miss.join(', ')}.</div>`; return; }
     p.s = s; p.at = Date.now();
-    if (e.penilai.every(x => x.s)) notifyHCGA(`Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
+    if (e.penilai.every(x => x.s)) notifyHC('lnd', `Penilaian 360° ${user(e.userId).nama} sudah lengkap`, `#/l360/${e.id}`);
     save(); go('#/lnd-tugas'); toast('Penilaian terkirim');
   },
   l360: (fd, f) => {
@@ -5791,8 +5819,8 @@ function taTasks() {
   });
   return out;
 }
-function taPending() {
-  return { dir: isDir() ? S.fpk.filter(f => f.status === 'menunggu_direktur') : [], hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && isHCGA())) };
+function taPending(semua) {
+  return { dir: isDir() ? S.fpk.filter(f => f.status === 'menunggu_direktur') : [], hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && (semua ? isHCGA() : hcBoleh('ta')))) };
 }
 
 /* ======================= FPK ======================= */
@@ -6466,7 +6494,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'mclose-nav': d => { closeModal(); go(d.href2); },
   'fpk-approve': d => { const f = FP(d.id); modal(f.status === 'menunggu_ta' ? 'Terima FPK & mulai pencarian?' : 'Setujui FPK?', `<p style="margin:0">${esc(f.jabatan)} · ${esc(f.dept)} · ${f.jumlah} orang</p>${noteField('Catatan')}`, 'Setujui', fd => {
     addLog(f, f.status === 'menunggu_ta' ? 'Menerima FPK & memulai pencarian' : 'Menyetujui', fd.get('note'));
-    const hcm = S.users.filter(u => u.jabatan === 'HCGA Manager').map(u => u.id), ta = S.users.filter(u => u.role === 'admin').map(u => u.id);
+    const hcm = S.users.filter(u => u.jabatan === 'HCGA Manager').map(u => u.id), ta = hcFungsiIds('ta');
     if (f.status === 'menunggu_direktur') { f.status = 'menunggu_hcm'; hcm.forEach(x => notify(x, `FPK ${f.jabatan} disetujui Direktur, menunggu HC Manager`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui Direktur`, `#/fpk/${f.id}`); }
     else if (f.status === 'menunggu_hcm') { f.status = 'menunggu_ta'; ta.forEach(x => notify(x, `FPK baru untuk TA: ${f.jabatan} (${f.dept})`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui HC Manager, diteruskan ke TA`, `#/fpk/${f.id}`); }
     else { f.status = 'mencari'; f.approvedAt = Date.now(); notify(f.userId, `FPK ${f.jabatan} diterima TA, pencarian kandidat dimulai`, `#/fpk/${f.id}`); }
@@ -6555,7 +6583,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'ofr-cetak': () => window.print(),
   'sig-hapus': (d, el) => { const cv = el.closest('.sigw').querySelector('canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); delete cv.dataset.isi; },
   'offer-send': d => { const c = CD(d.id), f = FP(c.fpkId); sendModal(`Offering · ${c.nama}`, [{ ke: c.nama, hp: c.hp, email: c.email, ref: `o:${c.id}`, subjek: fillTpl(S.taTpl.offering.subjek, { posisi: f.jabatan }), text: fillTpl(S.taTpl.offering.wa, { nama: c.nama, posisi: f.jabatan, mulai: c.offer.mulai ? fdl(c.offer.mulai) : 'on confirmation', batas: c.offer.batas ? fdl(c.offer.batas) : '-', link: fakeLink('o/' + c.id) }), extra: `<a class="btn sm" href="#/offer/${c.id}" data-act="mclose-nav" data-href2="#/offer/${c.id}">Lihat halaman kandidat</a>` }]); },
-  'offer-tolak': d => { const c = CD(d.id); c.offer.resp = 'tolak'; c.offer.respAt = Date.now(); addLog(c, 'Kandidat menolak offering'); notifyHCGA(`${c.nama} menolak offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
+  'offer-tolak': d => { const c = CD(d.id); c.offer.resp = 'tolak'; c.offer.respAt = Date.now(); addLog(c, 'Kandidat menolak offering'); notifyHC('ta', `${c.nama} menolak offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   'cand-join': d => { const c = CD(d.id), f = FP(c.fpkId);
     modal('Proses bergabung', `<p style="margin:0">Sistem akan:</p><ul class="soon"><li>Membuat akun <b>${esc(c.nama)}</b> (${esc(c.email)}) dan mengirim undangan login</li><li>Mengisi data kontrak: ${esc(c.offer.statusPeg)}, probation 3 bulan</li><li>Memulai onboarding LnD (pretest & daftar tugas) dengan mentor ${esc(user(f.userId).nama)}</li></ul><div class="f"><label>Tanggal mulai bekerja</label><input type="date" name="mulai" value="${c.offer.mulai || TODAY}"></div>`, 'Proses', fd => {
       const id = crypto.randomUUID(), mulai = fd.get('mulai') || c.offer.mulai || TODAY;
@@ -6571,7 +6599,7 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'rv-agenda': d => { const u = user(d.u), r = ensureReview(u), a = user(u.atasan);
     modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div>${wktField('jam', 'Jam', r.agenda?.jam || '10:00', 8 * 60, 17 * 60, 1)}<div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">${esc(u.nama)} dan HC akan mendapat notifikasi. Setelah disimpan, buka link Google Calendar di langkah 4 untuk membuat undangan.</p>`, 'Jadwalkan', fd => {
       r.agenda = { tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('lokasi'), at: Date.now() }; addLog(r, 'Menjadwalkan agenda final', `${hariTgl(r.agenda.tgl)} ${jam(r.agenda.jam)}`);
-      notify(u.id, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} Anda: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} bersama ${a.nama}`, '#/lnd-tugas'); notifyHCGA(`${a.nama} menjadwalkan agenda final ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)}`, `#/review/${u.id}`); rerender(); toast('Agenda final dijadwalkan'); }); },
+      notify(u.id, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} Anda: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} bersama ${a.nama}`, '#/lnd-tugas'); notifyHC('ta', `${a.nama} menjadwalkan agenda final ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)}`, `#/review/${u.id}`); rerender(); toast('Agenda final dijadwalkan'); }); },
   'rv-decide': d => { const u = user(d.u), r = reviewFor(u);
     keputusanModal(u, r, 'Keputusan perusahaan', `<p class="muted" style="margin:0;font-size:12.5px">${r.perf ? `Rekomendasi atasan: ${esc(r.perf.rek)} · ${esc(r.perf.catatan)}` : 'Performance review atasan dilewati.'}</p>`, false); },
   'rv-close': d => { const u = user(d.u), r = ensureReview(u);
@@ -6651,7 +6679,7 @@ const TA_FORMS = {
     const c = CD(f.dataset.k); if (!c) return; const now = Date.now();
     c.dok = { ...(c.dok || {}), formulir: { isi, at: now, oleh: 'kandidat' }, psiko: { ...psiko, files: ss.map(x => fileRef(x)), at: now, oleh: 'kandidat' } };
     c.log.push({ t: now, by: null, act: 'Kandidat: mengisi formulir interview & psikotest', note: `DISC ${psiko.disc} · MBTI ${psiko.mbti}` });
-    notifyHCGA(`${c.nama} sudah mengisi formulir interview & psikotest`, `#/kandidat/${c.id}`); save(); rerender(); window.scrollTo(0, 0); },
+    notifyHC('ta', `${c.nama} sudah mengisi formulir interview & psikotest`, `#/kandidat/${c.id}`); save(); rerender(); window.scrollTo(0, 0); },
   fpk: (fd, f) => {
     const L = n => fd.get(n).split('\n').map(x => x.trim()).filter(Boolean);
     const x = { company: fd.get('company'), dept: fd.get('dept'), jabatan: fd.get('jabatan').trim(), level: fd.get('level'), gajiMin: +fd.get('gajiMin') || 0, gajiMax: +fd.get('gajiMax') || 0, statusPeg: fd.get('statusPeg'), jumlah: +fd.get('jumlah') || 1, tesSkill: fd.get('tesSkill').trim(), deadline: fd.get('deadline'), tglMinta: fd.get('tglMinta') || TODAY, alasan: fd.get('alasan'), alasanKet: fd.get('alasanKet').trim(), jobdesc: L('jobdesc'), kualifikasi: L('kualifikasi'), umurMin: +fd.get('umurMin'), umurMax: +fd.get('umurMax'), pendidikan: fd.get('pendidikan').trim(), pengalaman: fd.get('pengalaman').trim(), tambahan: fd.get('tambahan').trim(), pertanyaan: L('pertanyaan'), tesList: L('tesList'), target: L('target') };
@@ -6670,10 +6698,10 @@ const TA_FORMS = {
   konfirmasi: (fd, f) => { const c = CD(f.dataset.c), i = c.invites.find(x => x.id === f.dataset.i); i.status = fd.get('r'); i.alasan = fd.get('alasan').trim(); i.respAt = Date.now(); if (i.status === 'hadir') i.gcal = true;
     c.log.push({ t: Date.now(), by: null, act: `Kandidat: ${INV_ST[i.status][0].toLowerCase()}${i.status === 'hadir' && i.cal ? ' · ditambahkan ke event Google Calendar' : ''}`, note: i.alasan });
     if (i.status !== 'hadir') kalBatal(c, i); else if (i.cal) kalSimpan(c, i);
-    notifyHCGA(`${c.nama}: ${INV_ST[i.status][0].toLowerCase()} (${JENIS_INV[i.jenis]} ${fds(i.tgl)})`, `#/kandidat/${c.id}`); i.iv.forEach(x => { if (!HCGA_IDS.includes(x)) notify(x, `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} untuk ${JENIS_INV[i.jenis]} ${fds(i.tgl)}`, `#/kandidat/${c.id}`); });
+    notifyHC('ta', `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} (${JENIS_INV[i.jenis]} ${fds(i.tgl)})`, `#/kandidat/${c.id}`); i.iv.forEach(x => { if (!HCGA_IDS.includes(x)) notify(x, `${c.nama}: ${INV_ST[i.status][0].toLowerCase()} untuk ${JENIS_INV[i.jenis]} ${fds(i.tgl)}`, `#/kandidat/${c.id}`); });
     if (i.status === 'tolak') { c.stage = 'mundur'; c.alasanTolak = i.alasan || 'Tidak bersedia interview'; }
     rerender(); },
-  'offer-resp': (fd, f) => { const c = CD(f.dataset.c), ttd = sigAmbil(f); if (!ttd) { $('#formErr').innerHTML = '<div class="alert">Gambar tanda tangan Anda di kotak terlebih dahulu.</div>'; return; } c.offer.ttd = ttd; c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menyetujui & menandatangani offering', note: '' }); ofrPdf(c); notifyHCGA(`${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
+  'offer-resp': (fd, f) => { const c = CD(f.dataset.c), ttd = sigAmbil(f); if (!ttd) { $('#formErr').innerHTML = '<div class="alert">Gambar tanda tangan Anda di kotak terlebih dahulu.</div>'; return; } c.offer.ttd = ttd; c.offer.resp = 'terima'; c.offer.respAt = Date.now(); c.log.push({ t: Date.now(), by: null, act: 'Kandidat menyetujui & menandatangani offering', note: '' }); ofrPdf(c); notifyHC('ta', `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); notify(FP(c.fpkId).userId, `${c.nama} menerima offering ${FP(c.fpkId).jabatan}`, `#/kandidat/${c.id}`); rerender(); },
   hrscore: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'h', F_HR.length), cm = F_HR.map((_, i) => (fd.get('hc' + i) || '').trim());
     const wajib = s.map((v, i) => i === HR_OPS && v == null ? 10 : v), notul = (fd.get('notulensi') || '').trim();
     const e = (!notul ? 'Isi notulensi interview.' : '') || scoreErr(wajib, cm) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
@@ -6681,16 +6709,16 @@ const TA_FORMS = {
   uif: (fd, f) => { const c = CD(f.dataset.id), s = scoreFrom(fd, 'u', F_UIF.length), cm = F_UIF.map((_, i) => (fd.get('uc' + i) || '').trim());
     const e = scoreErr(s, cm, true) || (!fd.get('alasan').trim() ? 'Isi alasan keputusan.' : ''); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
     c.uif = { s, c: cm, lanjut: fd.get('lanjut'), alasan: fd.get('alasan').trim(), by: me().id, at: Date.now(), tgl: lastInv(c, 'user')?.tgl || TODAY }; addLog(c, 'Mengisi User Interview Feedback', `${f1(avg(s))} / 10 · ${c.uif.lanjut}`);
-    notifyHCGA(`User Interview Feedback ${c.nama}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go('#/lnd-tugas'); toast('Feedback terkirim ke HC'); },
+    notifyHC('ta', `User Interview Feedback ${c.nama}: ${c.uif.lanjut}`, `#/kandidat/${c.id}`); save(); go('#/lnd-tugas'); toast('Feedback terkirim ke HC'); },
   pfb: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'p', F_PROB.length), cm = F_PROB.map((_, i) => (fd.get('pc' + i) || '').trim());
     const e = scoreErr(s, cm, true); if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, 'Mengisi probation feedback', fd.get('kep')); notifyHCGA(`Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Probation feedback terkirim'); },
+    r.pfb = { s, c: cm, keputusan: fd.get('kep'), by: me().id, at: Date.now() }; addLog(r, 'Mengisi probation feedback', fd.get('kep')); notifyHC('ta', `Probation feedback ${user(r.userId).nama}: ${fd.get('kep')}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Probation feedback terkirim'); },
   ecr: (fd, f) => { const r = RV(f.dataset.id), s = scoreFrom(fd, 'e', F_ECR_SCALE.length), cm = F_ECR_SCALE.map((_, i) => (fd.get('ec' + i) || '').trim()), open = [0, 1, 2, 3, 4].map(i => fd.get('o' + i).trim());
     let e = scoreErr(s, cm, false); if (!e && open.some(x => !x)) e = 'Lengkapi pertanyaan 6–10.'; if (!e && (!fd.get('alasan').trim() || !fd.get('saran').trim())) e = 'Isi alasan dan masukan untuk perusahaan.'; if (!e && !fd.get('stmt')) e = 'Centang pernyataan persetujuan.';
     if (e) { $('#formErr').innerHTML = `<div class="alert">${e}</div>`; return; }
-    r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, 'Mengisi Employment Contract Review', r.ecr.plan); notifyHCGA(`${me().nama} mengisi contract review: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Terima kasih, form terkirim'); },
+    r.ecr = { s, c: cm, open, plan: fd.get('plan'), alasan: fd.get('alasan').trim(), saran: fd.get('saran').trim(), at: Date.now() }; addLog(r, 'Mengisi Employment Contract Review', r.ecr.plan); notifyHC('ta', `${me().nama} mengisi contract review: ${r.ecr.plan}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Terima kasih, form terkirim'); },
   perf: (fd, f) => { const r = RV(f.dataset.id); if (!fd.get('positif').trim() || !fd.get('catatan').trim()) { $('#formErr').innerHTML = '<div class="alert">Isi hal positif dan catatan tambahan (rekomendasi durasi & kompensasi).</div>'; return; }
-    r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHCGA(`Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
+    r.perf = { positif: fd.get('positif').trim(), perbaikan: fd.get('perbaikan').trim() || '-', rek: fd.get('rek'), catatan: fd.get('catatan').trim(), by: me().id, at: Date.now() }; addLog(r, 'Mengisi performance review', r.perf.rek); notifyHC('ta', `Hasil final ${user(r.userId).nama}: ${r.perf.rek}`, `#/review/${r.userId}`); save(); go('#/lnd-tugas'); toast('Hasil final terkirim ke HC'); },
   taofr: async (fd, f) => {
     const L = n => (fd.get(n) || '').split('\n').map(x => x.trim()).filter(Boolean), t = { ...(S.taTtd || {}) };
     try { for (const n of ['ttd', 'stempel']) { const x = fd.get(n); if (x && x.name) t[n] = await keDataUrl(x, n === 'ttd' ? 520 : 360); } }
@@ -7547,6 +7575,37 @@ function render() {
   if (p0 === 'pm') { pmFilter(); pmSorot(); }
   hidupkan(parts.join('/') + '|' + S.persona);
   kalIngat();
+  kunciApproval();
+}
+/* ---------- approval per fungsi HC: tombol approve/tolak milik fungsi lain disembunyikan & ditolak bila dipaksa ---------- */
+const trS = id => S.trips.find(x => x.id === id)?.status, apS = (arr, id) => arr.find(x => x.id === id)?.status;
+const APPR_F = {
+  'trip-approve': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null, 'trip-reject': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'settle-verify': () => 'ga', 'settle-revise': () => 'ga', 'kembali-ok': () => 'ga', 'kembali-revisi': () => 'ga',
+  'car-reject': d => apS(S.cars, d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'room-approve': () => 'ga', 'room-reject': () => 'ga', 'rk-ok': () => 'ga', 'rk-tolak': () => 'ga',
+  'ks-ok': () => 'ga', 'ks-tolak': () => 'ga',
+  'aset-approve': d => apS(S.aset, d.id) === 'menunggu_hcga' ? 'ga' : null, 'aset-reject': d => apS(S.aset, d.id) === 'menunggu_hcga' ? 'ga' : null,
+  'tr-approve': d => apS(S.trainings, d.id) === 'menunggu_hcga' ? 'lnd' : null, 'tr-reject': d => apS(S.trainings, d.id) === 'menunggu_hcga' ? 'lnd' : null,
+  'pg-approve': () => 'lnd', 'pg-reject': () => 'lnd',
+  'ot-acc': d => OB(d.o)?.tasks.find(k => k.id === d.k)?.verif === 'hc' ? 'lnd' : null, 'ot-revisi': d => OB(d.o)?.tasks.find(k => k.id === d.k)?.verif === 'hc' ? 'lnd' : null,
+  'fpk-approve': d => apS(S.fpk, d.id) === 'menunggu_ta' ? 'ta' : null, 'fpk-reject': d => apS(S.fpk, d.id) === 'menunggu_ta' ? 'ta' : null,
+};
+const FORM_F = { assign: () => 'ga' };
+function apprFungsi(el) {
+  const f = el.matches('form[data-form]') ? FORM_F[el.dataset.form]?.(el.dataset) : el.dataset.act && APPR_F[el.dataset.act]?.(el.dataset);
+  return f && isHCGA() && !hcBoleh(f) ? f : null;
+}
+const apprTeks = f => `Approval ini dipegang tim ${HC_FUNGSI[f]}`;
+function kunciApproval() {
+  if (!isHCGA()) return;
+  document.querySelectorAll('#view [data-act], #view form[data-form]').forEach(el => {
+    const f = apprFungsi(el); if (!f) return;
+    if (el.matches('form')) { el.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); if (!el.querySelector('.hcf-note')) el.insertAdjacentHTML('afterbegin', `<span class="hcf-note">${ic('eye')}${apprTeks(f)}</span>`); return; }
+    el.hidden = true;
+    const box = el.parentElement;
+    if (box && !box.querySelector(':scope > .hcf-note')) box.insertAdjacentHTML('beforeend', `<span class="hcf-note">${ic('eye')}Dipegang tim ${HC_FUNGSI[f]}</span>`);
+  });
 }
 function go(h) { if (IS_ARTIFACT) { ROUTE = h; render(); window.scrollTo(0, 0); return; } if (location.hash === h) render(); else location.hash = h; }
 function rerender() { save(); const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -7661,7 +7720,7 @@ const ACT = {
     const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
     modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
       addLog(t, 'Menyetujui', fd.get('note'));
-      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHCGA(`${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
+      if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('ga', `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
         t.settlement = { at: Date.now(), verifiedAt: Date.now(), dibayar: rb.aju, langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
         t.status = 'selesai'; addLog(t, `Membayar reimburse ${rp(rb.aju)}`);
@@ -7748,7 +7807,7 @@ const ACT = {
   'car-accept': d => {
     const c = C(d.id); c.status = 'dijadwalkan'; addLog(c, 'Menerima jadwal');
     notify(c.userId, `Driver ${me().nama.split(' ')[0]} siap mengantar ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}`, `#/mobil/${c.id}`);
-    notifyHCGA(`${me().nama} menerima jadwal ${c.no}`, `#/mobil/${c.id}`); rerender(); toast('Jadwal diterima');
+    notifyHC('ga', `${me().nama} menerima jadwal ${c.no}`, `#/mobil/${c.id}`); rerender(); toast('Jadwal diterima');
   },
   'car-decline': d => {
     const c = C(d.id);
@@ -7756,7 +7815,7 @@ const ACT = {
       if (!fd.get('note').trim()) { toast('Alasan wajib diisi'); return false; }
       addLog(c, 'Menolak jadwal', fd.get('note'));
       c.status = 'menunggu_hcga'; c.declined = (c.declined || []).concat(me().id); c.assign = null;
-      notifyHCGA(`${me().nama} menolak jadwal ${c.no}: ${fd.get('note')}. Pilih driver lain.`, `#/mobil/${c.id}`);
+      notifyHC('ga', `${me().nama} menolak jadwal ${c.no}: ${fd.get('note')}. Pilih driver lain.`, `#/mobil/${c.id}`);
       rerender(); toast('Jadwal ditolak, dikembalikan ke HCGA');
     }, true);
   },
@@ -7836,6 +7895,9 @@ const ACT = {
   logout: () => { S.loggedIn = false; save(); go('#/login'); },
   'login-fill': d => { $('#lemail').value = d.email; $('#lpass').value = 'demo1234'; $('#lpass').focus(); },
   forgot: () => modal('Lupa password', `<p style="margin:0">Masukkan email kantor. Link untuk membuat password baru akan dikirim ke email tersebut.</p><div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id" autofocus></div>`, 'Kirim link', () => toast('Link reset password terkirim (simulasi)')),
+  'user-fungsi': d => { if (!isSuper()) return; const u = user(d.id), fs = fungsiOf(u), on = fs.includes(d.f);
+    u.fungsiHC = on ? fs.filter(x => x !== d.f) : [...fs, d.f].sort((a, b) => Object.keys(HC_FUNGSI).indexOf(a) - Object.keys(HC_FUNGSI).indexOf(b));
+    rerender(); toast(`${u.nama.split(' ')[0]} ${on ? 'tidak lagi di' : 'masuk'} fungsi ${HC_FUNGSI[d.f]}`); },
   'akun-off': d => { const u = user(d.id); modal(`Nonaktifkan akun ${esc(u.nama)}?`, '<p style="margin:0">Karyawan tidak bisa login lagi. Riwayat pengajuannya tetap tersimpan untuk laporan.</p>', 'Nonaktifkan', () => { u.akun = 'nonaktif'; rerender(); toast('Akun dinonaktifkan'); }, true); },
   'reg-approve': d => { const u = user(d.id);
     modal(`Setujui akun ${esc(u.nama)}`, `<p class="muted" style="margin:0">${esc(u.email)} · ${esc(u.hp || 'tanpa no. WA')}</p><div class="fgrid">
@@ -8011,7 +8073,7 @@ const FORMS = {
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
     if (u.atasan) { notify(u.atasan, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); const dg = delegasiAktif(u.atasan); if (dg) notify(dg, `(Delegasi) ${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); }
-    else notifyHCGA(`${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
+    else notifyHC('ga', `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${u.atasan ? user(u.atasan).nama : 'HCGA'}`);
   },
   booking: (fd, f) => {
@@ -8038,7 +8100,7 @@ const FORMS = {
     if (!alasan) return err('Tulis kenapa dana dikembalikan.');
     if (!bukti) return err('Lampirkan bukti transfer (foto atau PDF).');
     t.kembali = { nominal, alasan, bukti, at: Date.now() }; t.status = 'cek_kembali'; addLog(t, `Mengembalikan dana ${rp(nominal)}`, alasan);
-    notifyHCGA(`${user(t.userId).nama} mengembalikan dana ${t.no} sebesar ${rp(nominal)}`, `#/dinas/${t.id}`);
+    notifyHC('ga', `${user(t.userId).nama} mengembalikan dana ${t.no} sebesar ${rp(nominal)}`, `#/dinas/${t.id}`);
     rerender(); toast('Bukti pengembalian terkirim ke HCGA');
   },
   settle: (fd, f) => {
@@ -8053,7 +8115,7 @@ const FORMS = {
     } else if (rows.some(x => !x.ket)) { toast('Lengkapi keterangan tiap baris'); return; }
     t.settlement = { at: Date.now(), items: rows }; t.status = 'settlement';
     addLog(t, B ? 'Mengajukan reimburse' : 'Mengajukan settlement');
-    notifyHCGA(`${user(t.userId).nama} mengajukan ${B ? 'reimburse' : 'settlement'} ${t.no}`, `#/dinas/${t.id}`);
+    notifyHC('ga', `${user(t.userId).nama} mengajukan ${B ? 'reimburse' : 'settlement'} ${t.no}`, `#/dinas/${t.id}`);
     rerender(); toast(`${B ? 'Reimburse' : 'Settlement'} terkirim ke HCGA`);
   },
   mobil: (fd, f) => {
@@ -8070,7 +8132,7 @@ const FORMS = {
     /* booking mobil langsung terjadwal ke mobil yang dipilih pemohon */
     Object.assign(c, { id: 'c' + uid(), no: nextNo('BM'), userId: pengaju().id, status: 'dijadwalkan', assign: { type: 'kantor', vehicleId: vid, driverId: null, note: '' }, log: [] });
     addLog(c, `Memesan ${v.nama} ${v.plat}`); atasNamaSimpan(c, `memesan mobil ke ${c.tujuan}`, `#/mobil/${c.id}`); S.cars.push(c);
-    if (c.pakaiDriver) notifyHCGA(`${pengaju().nama} memakai ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}: siapkan driver`, `#/mobil/${c.id}`);
+    if (c.pakaiDriver) notifyHC('ga', `${pengaju().nama} memakai ${v.nama} ${v.plat} ke ${c.tujuan}, ${relDay(c.tanggal).toLowerCase()} ${jam(c.mulai)}: siapkan driver`, `#/mobil/${c.id}`);
     save(); go(`#/mobil/${c.id}`); toast(`${v.nama} dijadwalkan untuk Anda`);
   },
   assign: (fd, f) => {
@@ -8094,7 +8156,7 @@ const FORMS = {
     Object.assign(b, { id: 'b' + uid(), no: nextNo('RM'), userId: pengaju().id, status: 'disetujui', log: [] });
     addLog(b, 'Memesan'); atasNamaSimpan(b, `memesan ${room(b.roomId).nama} (${b.judul})`, `#/ruang/${b.id}`); S.roomb.push(b);
     const ks = konsItems(b.konsumsi).length;
-    if (ks) notifyHCGA(`Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=konsumsi');
+    if (ks) notifyHC('ga', `Konsumsi meeting perlu disetujui: ${konsTeks(b.konsumsi)} untuk "${b.judul}" (${pengaju().nama}, ${relDay(b.tanggal).toLowerCase()} ${jam(b.mulai)})`, '#/persetujuan?tab=konsumsi');
     save(); go(`#/ruang?v=kalender&d=${b.tanggal}`); toast(`${room(b.roomId).nama} berhasil dipesan${ks ? '. Konsumsi menunggu persetujuan HCGA' : b.gcal ? ', undangan Google Calendar dikirim' : ''}`);
   },
   delegasi: fd => {
@@ -8180,7 +8242,7 @@ document.addEventListener('click', e => {
   const wa = e.target.closest('a[data-wa]'); if (wa && wa.dataset.wa && !wa.classList.contains('sent')) { markSent(wa.dataset.wa, 'wa'); wa.classList.add('sent'); wa.insertAdjacentHTML('beforeend', ' ✓'); }
   const ml = e.target.closest('a[data-mail]'); if (ml && ml.dataset.mail && !ml.classList.contains('sent')) { markSent(ml.dataset.mail, 'mail'); ml.classList.add('sent'); ml.insertAdjacentHTML('beforeend', ' ✓'); }
   const a = e.target.closest('[data-act]');
-  if (a) { e.preventDefault(); e.stopPropagation(); ACT[a.dataset.act] && ACT[a.dataset.act](a.dataset, a); return; }
+  if (a) { e.preventDefault(); e.stopPropagation(); const af = apprFungsi(a); if (af) { toast(apprTeks(af)); return; } ACT[a.dataset.act] && ACT[a.dataset.act](a.dataset, a); return; }
   const n = e.target.closest('[data-nid]');
   if (n) { const x = S.notifs.find(y => y.id === n.dataset.nid); if (x) { x.read = true; save(); } }
   if (IS_ARTIFACT) { const an = e.target.closest('a[href^="#/"]'); if (an) { e.preventDefault(); go(an.getAttribute('href')); return; } }
@@ -8197,6 +8259,7 @@ document.addEventListener('submit', e => {
   if (!f) return;
   e.preventDefault();
   f.querySelectorAll('.wcbi[data-wkt]').forEach(i => { const v = wktBaca(f, i.dataset.wkt); if (v) f.elements[i.dataset.wkt].value = v; });   // jam yang diketik manual ikut tersimpan
+  const af = apprFungsi(f); if (af) { toast(apprTeks(af)); return; }
   FORMS[f.dataset.form] && FORMS[f.dataset.form](new FormData(f), f);
 });
 document.addEventListener('input', e => {

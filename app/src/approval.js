@@ -43,7 +43,7 @@ function navOf() {
 }
 function apprKabari(a, teks) {
   const x = apprNow(a);
-  if (!x) return notifyHCGA(teks, `#/aset/${a.id}`);
+  if (!x) return notifyHC('ga', teks, `#/aset/${a.id}`);
   notify(x.uid, teks, `#/aset/${a.id}`);
   const dg = delegasiAktif(x.uid); if (dg && dg !== a.userId) notify(dg, `(Delegasi) ${teks}`, `#/aset/${a.id}`);
 }

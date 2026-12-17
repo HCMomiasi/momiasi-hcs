@@ -112,7 +112,7 @@ const KS_ACT = {
   'ks-antar': d => { const k = S.kons.find(x => x.id === d.id); modal('Konsumsi sudah diantar?', `<p style="margin:0 0 12px">${ksItems(k).join(' + ')} untuk ${esc(user(k.userId).nama)}.</p><div class="f"><label>Total biaya <span class="faint">(opsional)</span></label><input type="number" name="total" min="0" step="500" placeholder="0"><span class="hint">Untuk rekap pengeluaran konsumsi.</span></div>`, 'Sudah diantar', fd => {
     k.status = 'selesai'; k.antar = { total: +fd.get('total') || 0, at: Date.now() };
     addLog(k, 'Mengantar konsumsi', k.antar.total ? 'Biaya ' + rp(k.antar.total) : ''); notify(k.userId, `Konsumsi Anda sudah diantar ke ${LOKASI[k.lok] || 'lokasi'}`, `#/konsumsi/${k.id}`); rerender(); toast('Selesai'); }); },
-  'ks-batal': d => { const k = S.kons.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses HCGA.</p>', 'Batalkan', () => { k.status = 'dibatalkan'; addLog(k, 'Membatalkan'); notifyHCGA(`${me().nama} membatalkan pengajuan konsumsi ${k.no}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan dibatalkan'); }, true); }
+  'ks-batal': d => { const k = S.kons.find(x => x.id === d.id); modal('Batalkan pengajuan?', '<p style="margin:0">Pengajuan ditarik dan tidak diproses HCGA.</p>', 'Batalkan', () => { k.status = 'dibatalkan'; addLog(k, 'Membatalkan'); notifyHC('ga', `${me().nama} membatalkan pengajuan konsumsi ${k.no}`, `#/konsumsi/${k.id}`); rerender(); toast('Pengajuan dibatalkan'); }, true); }
 };
 const KS_FORMS = {
   kons: (fd, f) => {
@@ -131,7 +131,7 @@ const KS_FORMS = {
     Object.assign(k, { id: 'k' + uid(), no: nextNo('KS'), userId: pengaju().id, status: 'menunggu_hcga', log: [] });
     addLog(k, 'Mengajukan'); atasNamaSimpan(k, `mengajukan konsumsi ${ksItems(k).join(' + ')}`, `#/konsumsi/${k.id}`); S.kons.push(k);
     const sisa = k.tanggal === TODAY ? toMin(k.jam) - nowMin() : 999;
-    notifyHCGA(`${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
+    notifyHC('ga', `${sisa < 120 ? 'Mendadak · ' : ''}${pengaju().nama} mengajukan konsumsi ${ksItems(k).join(' + ')} untuk ${relDay(k.tanggal).toLowerCase()} ${jam(k.jam)} (${LOKASI[k.lok]})`, `#/konsumsi/${k.id}`);
     save(); go(`#/konsumsi/${k.id}`); toast('Terkirim ke HCGA');
   }
 };

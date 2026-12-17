@@ -80,7 +80,7 @@ function seed() {
     { id: 'u11', nama: 'Hendra Wijaya', posisi: 'Head', jabatan: 'Head of Sales', dept: 'Marketing & Sales', atasan: 'u9', email: 'hendra.wijaya@momiasi.id', akun: 'aktif' },
     { id: 'u12', nama: 'Putri Anggraini', posisi: 'Staff', jabatan: 'Content Creator', dept: 'Branding', atasan: 'u2', email: 'putri.anggraini@momiasi.id', akun: 'aktif' },
     { id: 'u13', nama: 'Bayu Saputra', posisi: 'Staff', jabatan: 'Admin SCM', dept: 'SCM', atasan: 'u14', email: 'bayu.saputra@momiasi.id', akun: 'aktif' },
-    { id: 'u15', nama: 'Lina Marlina', posisi: 'Staff', jabatan: 'HC & GA Officer', dept: 'HCGA', atasan: 'u3', email: 'lina.marlina@momiasi.id', akun: 'aktif' },
+    { id: 'u15', nama: 'Lina Marlina', posisi: 'Staff', jabatan: 'HC & GA Officer', dept: 'HCGA', atasan: 'u3', email: 'lina.marlina@momiasi.id', akun: 'aktif', fungsiHC: ['ga', 'lnd', 'ta'] },
     { id: 'u16', nama: 'Rangga Pramudya', posisi: 'Staff', jabatan: 'Graphic Designer', dept: 'Branding', atasan: 'u6', email: 'rangga.pramudya@momiasi.id', akun: 'aktif' },
     { id: 'u14', nama: 'Rudi Hartanto', posisi: 'Head', jabatan: 'Head of SCM', dept: 'SCM', atasan: 'u9', email: 'rudi.hartanto@momiasi.id', akun: 'aktif' }
   ];
@@ -317,6 +317,15 @@ function nextNo(p) {
 }
 function notify(userId, text, link) { S.notifs.unshift({ id: uid(), userId, text, link, t: Date.now(), read: false }); }
 function notifyHCGA(text, link) { HCGA_IDS.forEach(id => notify(id, text, link)); }
+/* ---------- fungsi HC: approval dipisah per tim (GA / LnD / TA), diatur Super Admin di Pengaturan → Karyawan & akun ----------
+   Selama belum ada satu pun anggota HC yang diberi fungsi itu, semua admin HC tetap bisa approve (perilaku lama). */
+const HC_FUNGSI = { ga: 'GA', lnd: 'LnD', ta: 'TA' };
+const HC_FUNGSI_L = { ga: 'General Affairs', lnd: 'Learning & Development', ta: 'Talent Acquisition' };
+const fungsiOf = u => (u && Array.isArray(u.fungsiHC) ? u.fungsiHC : []);
+const fungsiDiatur = f => hcIds().some(id => fungsiOf(user(id)).includes(f));
+function hcBoleh(f) { return isHCGA() && (!fungsiDiatur(f) || fungsiOf(me()).includes(f)); }
+const hcFungsiIds = f => fungsiDiatur(f) ? hcIds().filter(id => fungsiOf(user(id)).includes(f)) : hcIds();
+function notifyHC(f, text, link) { hcFungsiIds(f).forEach(id => notify(id, text, link)); }
 function addLog(o, act, note) { (o.log = o.log || []).push({ t: Date.now(), by: me().id, act, note: note || '' }); }
 
 function delegasiAktif(fromId) {
