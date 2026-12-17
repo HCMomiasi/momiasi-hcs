@@ -1357,3 +1357,17 @@ form .hcf-note{display:flex;margin:0 0 8px}
 /* tombol yang belum bisa dipakai (mis. hapus divisi yang masih berisi): tetap bisa diklik untuk melihat alasannya */
 .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .alurseg{margin:0 0 14px}
+/* daftar nama + kotak cari (pilih.js) */
+.pilih{position:fixed;z-index:65;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px var(--shadow);overflow:hidden}
+.pilih-c{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line-2);color:var(--muted);flex:none}
+.pilih-c svg{width:16px;height:16px;flex:none}
+.pilih-c input{flex:1;min-width:0;height:40px;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;padding:0;box-shadow:none}
+.pilih-l{list-style:none;margin:0;padding:4px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+.pilih-o{padding:7px 10px 7px 28px;border-radius:6px;font-size:13.5px;line-height:1.35;color:var(--ink);cursor:pointer;position:relative}
+.pilih-o.akt{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.pilih-o.on{color:var(--brand-ink);font-weight:600}
+.pilih-o.on::before{content:"";position:absolute;left:10px;top:50%;width:8px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-70%) rotate(-45deg)}
+.pilih-o.kosong{color:var(--muted)}
+.pilih-o.dis{color:var(--faint);cursor:default}
+.pilih-g{padding:10px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pilih-n{padding:14px 10px;color:var(--muted);font-size:13px;text-align:center}
