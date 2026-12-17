@@ -1117,7 +1117,9 @@ body.pmdragging .pmk:hover{border-color:var(--line)}
   @page{size:A4;margin:14mm}
 }
 .pmold{margin:0 8px 8px;border:0;background:none;color:var(--muted);font-size:12.5px;text-align:left;padding:4px 4px;cursor:pointer;border-radius:6px}.pmold:hover{color:var(--brand);background:var(--surface)}
-.nav a.nsub .cnt+svg{margin-left:6px}
+.nav a.nsub .cnt+svg{margin-left:-6px}
+/* menu induk + angka: nama panjang turun ke baris 2, bukan terpotong */
+.nav a.nsub>span:not(.cnt){white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 .pmfly a .cnt{margin-left:auto}
 
 /* ===== Tema "Kartu lembut": latar mint, kartu putih tanpa garis, sudut membulat, tombol kapsul ===== */

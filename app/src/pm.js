@@ -310,7 +310,26 @@ const NAV_GRUP = [
   { id: 'lrn', nama: 'Pembelajaran', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
 /* angka penanda (badge) menu yang ada di dalam menu induk */
-const navCnt = k => k === 'ta-reminder' ? remTodo().length : 0;
+/* angka = pekerjaan yang menunggu tindakan saya di menu itu (dihitung sekali per render) */
+let NAVC = null;
+function navHitung() {
+  const p = pending(), m = me().id, hc = isHCGA(), T = taPending(), L = lndPending(), n = a => a.length;
+  const sayaDinas = S.trips.filter(t => t.userId === m && ['perlu_settle', 'pengembalian'].includes(tstat(t)));
+  const c = {
+    dinas: n(p.atasan) + n(sayaDinas) + (hc ? n(p.dinas) + n(p.pesan) + n(p.settle) : 0),
+    mobil: hc ? n(p.mobil) : 0,
+    ruang: hc ? n(p.ruang) + n(p.ruangKons) : 0,
+    konsumsi: hc ? n(p.kons) : 0,
+    aset: hc ? n(p.aset) : n(p.asetAtasan),
+    'ta-fpk': n(T.hc) + n(T.dir),
+    'ta-kandidat': hc ? S.cands.filter(c => c.stage === 'hr' && !c.hr && lastInv(c, 'hr')?.status === 'hadir' && lastInv(c, 'hr').tgl <= TODAY).length : 0,
+    'ta-reminder': hc ? remTodo().length : 0,
+    training: n(L.atasan) + n(L.hc),
+    'lnd-training': n(L.piagam),
+  };
+  return c;
+}
+const navCnt = k => { if (!NAVC) NAVC = navHitung(); return NAVC[k] || 0; };
 const cntHtml = n => n ? `<span class="cnt">${n}</span>` : '';
 const navGrupOf = k => NAV_GRUP.find(g => g.isi.includes(k));
 const grupItems = g => g.isi.filter(k => navOf().some(x => x[0] === k)).map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1]]);

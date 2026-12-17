@@ -15,12 +15,13 @@ function navHtml(cur, counts, laci) {
     if (k === 'pm') { h += pmNavItem(cur, laci); return; }
     const ng = navGrupOf(k);
     if (ng) { if (grupDone[ng.id]) return; const gh = grupNavItem(ng, cur, laci); if (gh !== null) { grupDone[ng.id] = true; h += gh; return; } }
-    h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${k === 'ta-reminder' && remTodo().length ? `<span class="cnt">${remTodo().length}</span>` : ''}</a>`;
+    h += `<a href="#/${k}" class="${cur === k ? 'on' : ''} ${SOON.includes(k) ? 'soonl' : ''}">${ic(i)}<span>${SOON.includes(k) ? 'Submodul segera hadir' : l}</span>${k === 'persetujuan' && counts ? `<span class="cnt">${counts}</span>` : ''}${lc ? `<span class="cnt">${lc}</span>` : ''}${cntHtml(navCnt(k))}</a>`;
   });
   return h;
 }
 function renderShell(cur, title) {
   $('#prefs').innerHTML = prefControls();
+  NAVC = null;
   const u = me(), cnt = pendingCount();
   $('#nav').innerHTML = navHtml(cur, cnt);
   $('#who').innerHTML = `<button type="button" class="mebtn" data-act="akun-saya" title="Akun saya">${avHtml(u)}<span class="who"><b>${esc(u.nama)}</b><span>${esc(u.jabatan)}</span></span></button><button class="ibtn" data-act="logout" title="Keluar" aria-label="Keluar" style="margin-left:auto">${ic('logout')}</button>`;
