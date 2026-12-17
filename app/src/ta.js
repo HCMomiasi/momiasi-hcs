@@ -749,7 +749,7 @@ function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
   return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengaturan Talenta</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
-  <p class="muted" style="margin:0 0 14px;font-size:13px">Template pesan ke karyawan (pengingat probation & kontrak, akun, 360°) diatur di <a class="link" href="#/pengaturan?tab=pesan">Pengaturan → Templat Pesan</a>.</p>
+  <p class="muted" style="margin:0 0 14px;font-size:13px">Template pesan ke karyawan (pengingat probation & kontrak, akun, 360°) diatur di <a class="link" href="#/templat">Templat Pesan</a>.</p>
   <form data-form="tatpl">${Object.entries(taTpls()).filter(([k]) => !/^kontrak_/.test(k)).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>

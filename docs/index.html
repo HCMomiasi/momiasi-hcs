@@ -3136,7 +3136,7 @@ const NAV_ALL = {
   'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
   pm: ['Papan Kanban', 'kanban', 'kerja'],
   kal: ['Kalender Tim', 'cal', 'kerja'],
-  laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
+  laporan: ['Laporan', 'chart', 'sys'], templat: ['Templat Pesan', 'mail', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
   timkoor: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
@@ -3145,8 +3145,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -4377,9 +4377,13 @@ function vLaporan(q) {
 
 /* ===== PENGATURAN: template pesan akun ===== */
 const AKUN_CONTOH = k => { const kt = AKUN_TPL[k].grup.startsWith('kontrak'); return { nama: kt ? 'Rina Pratiwi' : me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : kt ? situsHCS() + (/atasan/.test(k) ? '#/review/…' : '#/lnd-tugas') : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: fdl(addDays(TODAY, 7)), akhir: fdl(addDays(TODAY, 30)), atasan: me().nama, jenis: /^prob/.test(k) ? 'masa probation' : 'kontrak PKWT' }; };
+function vTemplat() {
+  if (!isHCGA()) return noAccess();
+  return `<div class="page-head"><div><div class="eyebrow">Sistem</div><h1>Templat Pesan</h1><p class="muted">Pesan WhatsApp & email yang dikirim tim HCGA ke karyawan. Semua tim HCGA bisa mengubahnya.</p></div></div>${vAkunTpl()}`;
+}
 function vAkunTpl() {
   const grup = Object.keys(AKUN_GRUP).map(g => [g, Object.keys(AKUN_TPL).filter(k => AKUN_TPL[k].grup === g)]);
-  return `<p class="muted" style="margin:0 0 12px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat. Template untuk kandidat ada di <a class="link" href="#/ta-set">Pengaturan Talenta</a>.</p>
+  return `<p class="muted" style="margin:0 0 12px;max-width:680px">Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat. Template untuk kandidat ada di <a class="link" href="#/ta-set">Pengaturan Talenta</a>.</p>
   <nav class="tplnav" aria-label="Kelompok template">${grup.map(([g, ks]) => `<a href="#" data-act="tpl-lompat" data-g="${g}">${AKUN_GRUP[g]} <span class="c">${ks.length}</span></a>`).join('')}</nav>
   <form data-form="akuntpl" data-live="akuntpl" novalidate>${grup.map(([g, ks]) => `<h2 class="tplgrup" id="tg-${g}">${AKUN_GRUP[g]}</h2>` + ks.map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k] || !!akunTplLama(k).wa;
     return card(esc(t.judul), `<div class="card-b form"><p class="muted" style="margin:0 0 12px;font-size:13px">${esc(t.ket)}</p>
@@ -4408,11 +4412,11 @@ function vDivisi() {
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=divisi" class="${tab === 'divisi' ? 'on' : ''}">Divisi</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=divisi" class="${tab === 'divisi' ? 'on' : ''}">Divisi</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'divisi') body = vDivisi();
-  if (tab === 'pesan') body = vAkunTpl();
+  if (tab === 'pesan') { setTimeout(() => go('#/templat'), 0); body = ''; }   // dulu tab di sini, sekarang menu sendiri
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
     body = `<form data-form="tarif">
@@ -6518,7 +6522,7 @@ function vTaSet() {
   if (!isHCGA()) return noAccess();
   const vars = '{nama} {posisi} {tanggal} {jam} {lokasi} {interviewer} {link} {mulai} {batas} {jenis} {akhir} {atasan}';
   return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Pengaturan Talenta</h1><p class="muted">Template pesan WhatsApp & email, aspek penilaian, dan alamat interview. Silakan sesuaikan isi pesannya.</p></div></div>
-  <p class="muted" style="margin:0 0 14px;font-size:13px">Template pesan ke karyawan (pengingat probation & kontrak, akun, 360°) diatur di <a class="link" href="#/pengaturan?tab=pesan">Pengaturan → Templat Pesan</a>.</p>
+  <p class="muted" style="margin:0 0 14px;font-size:13px">Template pesan ke karyawan (pengingat probation & kontrak, akun, 360°) diatur di <a class="link" href="#/templat">Templat Pesan</a>.</p>
   <form data-form="tatpl">${Object.entries(taTpls()).filter(([k]) => !/^kontrak_/.test(k)).map(([k, t]) => card(esc(t.judul), `<div class="card-b form"><div class="f"><label>Subjek email</label><input type="text" name="${k}_subjek" value="${esc(t.subjek)}"></div><div class="f"><label>Isi pesan (WhatsApp & email)</label><textarea name="${k}_wa" rows="9" style="font-family:inherit">${esc(t.wa)}</textarea></div></div>`)).join('')}
   <p class="muted" style="font-size:12.5px">Variabel yang bisa dipakai: ${vars}</p>
   <div class="form-foot"><button class="btn primary">Simpan template</button></div></form>
@@ -6914,7 +6918,7 @@ function vA360(q) {
   if (!isHCGA()) return noAccess();
   const rows = S.a360.slice().sort((a, b) => b.at - a.at);
   const perlu = S.reviews.filter(r => r.status === 'berjalan' && !S.a360.some(s => s.userId === r.userId && s.at > Date.now() - 120 * 864e5)).map(r => ({ r, u: user(r.userId) })).filter(x => x.u && !sudahKeluar(x.u)).sort((a, b) => a.r.akhir.localeCompare(b.r.akhir));
-  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Asesmen 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns">${isSuper() ? `<a class="btn" href="#/pengaturan?tab=pesan">Template pesan</a>` : ''}<a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
+  return `<div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>Asesmen 360°</h1><p class="muted">Penilaian kinerja karyawan dari atasan (Lead), rekan (Colleagues), dan bawahan (Superior). Jawaban anonim; hasilnya masuk ke review probation & kontrak.</p></div><div class="btns"><a class="btn" href="#/templat">Templat pesan</a><a class="btn primary" href="#/asm360/baru">${ic('plus')} Kirim assessment</a></div></div>
   ${perlu.length ? card('Perlu dikirim', `<div class="list">${perlu.slice(0, 8).map(({ r, u }) => row({ href: `#/asm360/baru?u=${u.id}`, title: esc(u.nama), sub: `${r.jenis === 'probation' ? 'Probation' : 'PKWT'} berakhir ${fd(r.akhir)} · ${esc(u.dept)}`, right: `<a class="btn sm" href="#/asm360/baru?u=${u.id}">Kirim 360°</a>` })).join('')}</div>`, '', 'review probation & kontrak yang sedang berjalan') : ''}
   ${card('Assessment', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Karyawan dinilai</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(s => { const h = a360Hasil(s);
     return `<tr class="click" data-href="#/asm360/${s.id}"><td>${userCell(s.userId)}</td><td class="r num">${h.n}/${h.tot}</td><td class="hide-sm">${fd(s.batas)}</td><td class="r num">${h.avg != null ? `<b>${f1(h.avg)}</b> / 10` : '–'}</td><td>${a360Pill(s, h)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada assessment 360°.'))}`;
@@ -7749,7 +7753,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = avHtml(u);
 }
 
-const TITLES = { karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
+const TITLES = { templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -7790,6 +7794,7 @@ function render() {
   else if (p0 === 'jadwal') html = vJadwal();
   else if (p0 === 'laporan') html = vLaporan(q);
   else if (p0 === 'pengaturan') html = vPengaturan(q);
+  else if (p0 === 'templat') html = vTemplat();
   else if (SOON.includes(p0)) html = vSoon(p0);
   else if (p0 === 'dash-ga') html = vDashGA();
   else if (p0 === 'dash-ta') html = vDashTAReal();

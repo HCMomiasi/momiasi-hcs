@@ -56,7 +56,7 @@ const NAV_ALL = {
   'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
   pm: ['Papan Kanban', 'kanban', 'kerja'],
   kal: ['Kalender Tim', 'cal', 'kerja'],
-  laporan: ['Laporan', 'chart', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
+  laporan: ['Laporan', 'chart', 'sys'], templat: ['Templat Pesan', 'mail', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
 };
 const ROLE_NAV = {
   timkoor: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
@@ -65,8 +65,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -1297,9 +1297,13 @@ function vLaporan(q) {
 
 /* ===== PENGATURAN: template pesan akun ===== */
 const AKUN_CONTOH = k => { const kt = AKUN_TPL[k].grup.startsWith('kontrak'); return { nama: kt ? 'Rina Pratiwi' : me().nama.split(' ')[0], email: me().email, link: /^a360/.test(k) ? situsHCS() + '#/isi360/…' : kt ? situsHCS() + (/atasan/.test(k) ? '#/review/…' : '#/lnd-tugas') : situsHCS() + '?aktivasi=1#…', situs: situsHCS(), dinilai: 'Rina Pratiwi', posisi: 'Content Writer', peran: 'rekan kerja (Colleagues)', jumlah: 29, batas: fdl(addDays(TODAY, 7)), akhir: fdl(addDays(TODAY, 30)), atasan: me().nama, jenis: /^prob/.test(k) ? 'masa probation' : 'kontrak PKWT' }; };
+function vTemplat() {
+  if (!isHCGA()) return noAccess();
+  return `<div class="page-head"><div><div class="eyebrow">Sistem</div><h1>Templat Pesan</h1><p class="muted">Pesan WhatsApp & email yang dikirim tim HCGA ke karyawan. Semua tim HCGA bisa mengubahnya.</p></div></div>${vAkunTpl()}`;
+}
 function vAkunTpl() {
   const grup = Object.keys(AKUN_GRUP).map(g => [g, Object.keys(AKUN_TPL).filter(k => AKUN_TPL[k].grup === g)]);
-  return `<p class="muted" style="margin:0 0 12px;max-width:680px">Teks pesan WhatsApp & email yang dikirim HCGA ke karyawan. Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat. Template untuk kandidat ada di <a class="link" href="#/ta-set">Pengaturan Talenta</a>.</p>
+  return `<p class="muted" style="margin:0 0 12px;max-width:680px">Klik variabel untuk menyisipkannya; isinya diganti otomatis saat pesan dibuat. Template untuk kandidat ada di <a class="link" href="#/ta-set">Pengaturan Talenta</a>.</p>
   <nav class="tplnav" aria-label="Kelompok template">${grup.map(([g, ks]) => `<a href="#" data-act="tpl-lompat" data-g="${g}">${AKUN_GRUP[g]} <span class="c">${ks.length}</span></a>`).join('')}</nav>
   <form data-form="akuntpl" data-live="akuntpl" novalidate>${grup.map(([g, ks]) => `<h2 class="tplgrup" id="tg-${g}">${AKUN_GRUP[g]}</h2>` + ks.map(k => { const t = akunTpl(k), ubah = !!(S.akunTpl || {})[k] || !!akunTplLama(k).wa;
     return card(esc(t.judul), `<div class="card-b form"><p class="muted" style="margin:0 0 12px;font-size:13px">${esc(t.ket)}</p>
@@ -1328,11 +1332,11 @@ function vDivisi() {
 /* ===== PENGATURAN ===== */
 function vPengaturan(q) {
   const tab = q.tab || 'tarif';
-  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=divisi" class="${tab === 'divisi' ? 'on' : ''}">Divisi</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a><a href="#/pengaturan?tab=pesan" class="${tab === 'pesan' ? 'on' : ''}">Templat Pesan</a></div>`;
+  const tabs = `<div class="tabs"><a href="#/pengaturan?tab=tarif" class="${tab === 'tarif' ? 'on' : ''}">Tarif & Kebijakan</a><a href="#/pengaturan?tab=karyawan" class="${tab === 'karyawan' ? 'on' : ''}">Karyawan & Peran</a><a href="#/pengaturan?tab=divisi" class="${tab === 'divisi' ? 'on' : ''}">Divisi</a><a href="#/pengaturan?tab=peran" class="${tab === 'peran' ? 'on' : ''}">Hak Akses Peran</a><a href="#/pengaturan?tab=ruang" class="${tab === 'ruang' ? 'on' : ''}">Ruang Rapat</a><a href="#/pengaturan?tab=alur" class="${tab === 'alur' ? 'on' : ''}">Alur Persetujuan</a></div>`;
   let body = '';
   if (tab === 'alur') body = vAlur(q);
   if (tab === 'divisi') body = vDivisi();
-  if (tab === 'pesan') body = vAkunTpl();
+  if (tab === 'pesan') { setTimeout(() => go('#/templat'), 0); body = ''; }   // dulu tab di sini, sekarang menu sendiri
   if (tab === 'tarif') {
     const num = (n, v) => `<input type="number" name="${n}" value="${v}" min="0" step="1000">`;
     body = `<form data-form="tarif">
