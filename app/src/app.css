@@ -1356,3 +1356,4 @@ form .hcf-note{display:flex;margin:0 0 8px}
 
 /* tombol yang belum bisa dipakai (mis. hapus divisi yang masih berisi): tetap bisa diklik untuk melihat alasannya */
 .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.alurseg{margin:0 0 14px}

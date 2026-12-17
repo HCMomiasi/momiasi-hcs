@@ -91,7 +91,7 @@ const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(
 /* semua = true: daftar lengkap untuk dilihat seluruh tim HC; tanpa itu hanya yang boleh saya approve (antrian & angka) */
 function pending(semua) {
   const m = me().id;
-  const p = { atasan: S.trips.filter(t => t.status === 'menunggu_atasan' && canApproveAtasan(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
+  const p = { atasan: S.trips.filter(t => dinasBoleh(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
   if (semua ? isHCGA() : hcBoleh('ga')) {
     p.dinas = S.trips.filter(t => t.status === 'menunggu_hcga');
     p.pesan = S.trips.filter(t => t.status === 'pemesanan');
@@ -116,12 +116,12 @@ function pendingCount() {
 /* ===== trip rows / table ===== */
 function tripRow(t, who) {
   const u = user(t.userId);
-  return row({ href: `#/dinas/${t.id}`, tag: 'Dinas', title: `${esc(t.tujuan)} · ${esc(t.kegiatan)}`, sub: `${who ? esc(u.nama) + ' · ' : ''}${range(t.berangkat, t.pulang)} · ${t.no}`, right: pill(tstat(t)) });
+  return row({ href: `#/dinas/${t.id}`, tag: 'Dinas', title: `${esc(t.tujuan)} · ${esc(t.kegiatan)}`, sub: `${who ? esc(u.nama) + ' · ' : ''}${range(t.berangkat, t.pulang)} · ${t.no}`, right: tripPill(t) });
 }
 function tripTable(list, who) {
   if (!list.length) return empty('Belum ada data.');
   return `<div class="tw"><table class="t"><thead><tr><th>No.</th>${who ? '<th>Karyawan</th>' : ''}<th>Tujuan & kegiatan</th><th class="hide-sm">Tanggal</th><th class="r hide-sm">CA</th><th>Status</th></tr></thead><tbody>${list.map(t =>
-    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${pill(tstat(t))}</td></tr>`).join('')}</tbody></table></div>`;
+    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${tripPill(t)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ===== BERANDA ===== */
@@ -532,9 +532,11 @@ function timeline(log) {
 
 function tripAction(t) {
   const m = me(), st = tstat(t);
-  if (t.status === 'menunggu_atasan' && canApproveAtasan(t, m.id) && t.userId !== m.id) {
-    const deleg = user(t.userId).atasan !== m.id ? ` Anda menyetujui sebagai delegasi ${esc(user(user(t.userId).atasan).nama)}.` : '';
-    return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Setelah disetujui, pengajuan diteruskan ke HCGA.${deleg}</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
+  if (dinasBoleh(t, m.id)) {
+    const giliran = t.appr?.length ? apprNow(t).uid : user(t.userId).atasan, sisa = t.appr?.length ? t.appr.filter(x => !x.at).length - 1 : 0;
+    const lanjut = sisa ? `diteruskan ke ${esc(user(t.appr.filter(x => !x.at)[1].uid).nama)}${sisa > 1 ? ` (masih ${sisa} lapis)` : ''}` : 'diteruskan ke tim GA';
+    const deleg = giliran !== m.id ? ` Anda menyetujui sebagai delegasi ${esc(user(giliran).nama)}.` : '';
+    return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Setelah disetujui, pengajuan ${lanjut}.${deleg}</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
   }
   if (isHCGA() && t.status === 'menunggu_hcga') {
     if (t.kategori === 'B') { const rb = rombongan(t); return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Sudah disetujui atasan. Periksa struk di tabel peserta, lalu transfer <b>${rp(rb.aju)}</b> ke ${esc(user(t.userId).nama)}. Setelah disetujui, perjalanan langsung selesai.</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui & tandai dibayar</button></div></div>`; }
@@ -646,7 +648,7 @@ function vDinasDetail(id) {
   const t = S.trips.find(x => x.id === id);
   if (!t) return notFound();
   const u = user(t.userId), a = allowance(t), k = kelas(t), st = tstat(t);
-  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || u.atasan === me().id;
+  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || apprTerlibat(t, me().id) || u.atasan === me().id;
   if (!canSee) return noAccess();
   const printable = ['pemesanan', 'siap', 'settlement', 'selesai'].includes(t.status);
   let h = `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
@@ -686,6 +688,7 @@ function vDinasDetail(id) {
     h += card('Batas reimburse', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)}${t.peserta?.length ? '' : ` · ${REIMB[klaimOf(t, t.userId)]}`}</div>${rb.nB ? kv(`Bensin <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.nB} orang</small>`, rp(rb.bensin)) : ''}${rb.nM ? kv(`Makan <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.n} orang</small>`, rp(rb.makan)) : ''}${kv('Maksimal', rp(rb.max), 'total')}<p class="muted" style="font-size:12px;margin:8px 0 0">Tanpa uang muka. Dibayar ke ${esc(u.nama)} setelah struk diverifikasi HCGA.</p></div>`);
   } else
   h += card('Uang muka (CA)', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)} · ${t.peserta?.length ? `${t.peserta.length + 1} orang · ` : ''}${rp(a.per)} × ${a.days} hari</div>${caItemsOf(t).map(x => `<div class="kv"><span>${esc(x.jenis.replace(' (daily allowance)', ''))}${x.ket ? `<br><small class="faint">${esc(x.ket)}</small>` : ''}</span><span class="num">${rp(x.nominal)}</span></div>`).join('')}${kv('Total CA', rp(t.ca), 'total')}${kv('Penerima (PIC)', esc(user(t.caPic || t.userId).nama))}${kv('Status', t.caPaidAt ? 'Dicairkan ' + fdt(t.caPaidAt).split(' · ')[0] : 'Belum dicairkan')}</div>`);
+  if (t.appr?.length) h += apprCard(t, 'trips');
   h += card('Riwayat', `<div class="card-b">${timeline(t.log)}</div>`);
   h += `</div></div>`;
   return h;
@@ -1282,7 +1285,7 @@ function vLaporan(q) {
     <div>${card('Kepadatan ruang meeting', `<div class="card-b">${heatCard(4)}</div>`, '', '4 minggu terakhir')}</div>
   </div>
   ${card('Biaya perjalanan dinas per departemen', R.dinas.length ? `<div class="tw"><table class="t"><thead><tr><th>Departemen</th><th class="r">Perjalanan</th><th class="r">Hari dinas</th><th class="r">CA dicairkan</th><th class="r">Realisasi (terverifikasi)</th></tr></thead><tbody>${R.dinas.map(x => `<tr><td>${esc(x.dept)}</td><td class="r num">${x.n}</td><td class="r num">${x.hari}</td><td class="r num">${rp(x.ca)}</td><td class="r num">${rp(x.real)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="r num">${sum(R.dinas, 'n')}</td><td class="r num">${sum(R.dinas, 'hari')}</td><td class="r num">${rp(sum(R.dinas, 'ca'))}</td><td class="r num">${rp(sum(R.dinas, 'real'))}</td></tr></tfoot></table></div>` : empty('Tidak ada perjalanan dinas di bulan ini.'), dl('dinas'), `berangkat di ${mLabel(ym)} · tidak termasuk tiket & hotel`)}
-  ${card('CA belum di-settle', R.caOpen.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Karyawan</th><th>Tujuan</th><th class="r">CA</th><th>Status</th><th class="r">Lewat sejak pulang</th></tr></thead><tbody>${R.caOpen.map(({ t, umur }) => `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td><td>${userCell(t.userId)}</td><td>${esc(t.tujuan)}<span class="s">pulang ${fds(t.pulang)}</span></td><td class="r num">${rp(t.ca)}</td><td>${pill(tstat(t))}</td><td class="r num">${umur} hari</td></tr>`).join('')}</tbody></table></div>` : empty('Semua CA sudah di-settle.'), dl('ca'), 'semua periode')}
+  ${card('CA belum di-settle', R.caOpen.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Karyawan</th><th>Tujuan</th><th class="r">CA</th><th>Status</th><th class="r">Lewat sejak pulang</th></tr></thead><tbody>${R.caOpen.map(({ t, umur }) => `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td><td>${userCell(t.userId)}</td><td>${esc(t.tujuan)}<span class="s">pulang ${fds(t.pulang)}</span></td><td class="r num">${rp(t.ca)}</td><td>${tripPill(t)}</td><td class="r num">${umur} hari</td></tr>`).join('')}</tbody></table></div>` : empty('Semua CA sudah di-settle.'), dl('ca'), 'semua periode')}
   <div class="cols">
   ${card('Pemakaian mobil kantor', `<div class="tw"><table class="t"><thead><tr><th>Kendaraan</th><th class="r">Trip</th><th class="r">Jarak</th><th class="r">BBM</th><th class="r">Tol & parkir</th></tr></thead><tbody>${R.mobil.map(x => `<tr><td>${esc(x.v.nama.replace('Daihatsu ', '').replace('Toyota ', ''))}<span class="s num">${x.v.plat}</span></td><td class="r num">${x.n}</td><td class="r num">${x.km} km</td><td class="r num">${rp(x.bbm)}</td><td class="r num">${rp(x.tolpk)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="r num">${sum(R.mobil, 'n')}</td><td class="r num">${sum(R.mobil, 'km')} km</td><td class="r num">${rp(sum(R.mobil, 'bbm'))}</td><td class="r num">${rp(sum(R.mobil, 'tolpk'))}</td></tr></tfoot></table></div>
     <div class="card-b" style="border-top:1px solid var(--line-2)">${kv('Mobil eksternal & transportasi umum', `${R.ext.length} trip · ${rp(R.ext.reduce((a, c) => a + (c.assign.biaya || 0), 0))}`)}</div>`, dl('mobil'))}

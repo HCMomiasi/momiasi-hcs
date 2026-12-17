@@ -1371,6 +1371,7 @@ form .hcf-note{display:flex;margin:0 0 8px}
 
 /* tombol yang belum bisa dipakai (mis. hapus divisi yang masih berisi): tetap bisa diklik untuk melihat alasannya */
 .btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.alurseg{margin:0 0 14px}
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -3118,7 +3119,7 @@ const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(
 /* semua = true: daftar lengkap untuk dilihat seluruh tim HC; tanpa itu hanya yang boleh saya approve (antrian & angka) */
 function pending(semua) {
   const m = me().id;
-  const p = { atasan: S.trips.filter(t => t.status === 'menunggu_atasan' && canApproveAtasan(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
+  const p = { atasan: S.trips.filter(t => dinasBoleh(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
   if (semua ? isHCGA() : hcBoleh('ga')) {
     p.dinas = S.trips.filter(t => t.status === 'menunggu_hcga');
     p.pesan = S.trips.filter(t => t.status === 'pemesanan');
@@ -3143,12 +3144,12 @@ function pendingCount() {
 /* ===== trip rows / table ===== */
 function tripRow(t, who) {
   const u = user(t.userId);
-  return row({ href: `#/dinas/${t.id}`, tag: 'Dinas', title: `${esc(t.tujuan)} · ${esc(t.kegiatan)}`, sub: `${who ? esc(u.nama) + ' · ' : ''}${range(t.berangkat, t.pulang)} · ${t.no}`, right: pill(tstat(t)) });
+  return row({ href: `#/dinas/${t.id}`, tag: 'Dinas', title: `${esc(t.tujuan)} · ${esc(t.kegiatan)}`, sub: `${who ? esc(u.nama) + ' · ' : ''}${range(t.berangkat, t.pulang)} · ${t.no}`, right: tripPill(t) });
 }
 function tripTable(list, who) {
   if (!list.length) return empty('Belum ada data.');
   return `<div class="tw"><table class="t"><thead><tr><th>No.</th>${who ? '<th>Karyawan</th>' : ''}<th>Tujuan & kegiatan</th><th class="hide-sm">Tanggal</th><th class="r hide-sm">CA</th><th>Status</th></tr></thead><tbody>${list.map(t =>
-    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${pill(tstat(t))}</td></tr>`).join('')}</tbody></table></div>`;
+    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${tripPill(t)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ===== BERANDA ===== */
@@ -3559,9 +3560,11 @@ function timeline(log) {
 
 function tripAction(t) {
   const m = me(), st = tstat(t);
-  if (t.status === 'menunggu_atasan' && canApproveAtasan(t, m.id) && t.userId !== m.id) {
-    const deleg = user(t.userId).atasan !== m.id ? ` Anda menyetujui sebagai delegasi ${esc(user(user(t.userId).atasan).nama)}.` : '';
-    return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Setelah disetujui, pengajuan diteruskan ke HCGA.${deleg}</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
+  if (dinasBoleh(t, m.id)) {
+    const giliran = t.appr?.length ? apprNow(t).uid : user(t.userId).atasan, sisa = t.appr?.length ? t.appr.filter(x => !x.at).length - 1 : 0;
+    const lanjut = sisa ? `diteruskan ke ${esc(user(t.appr.filter(x => !x.at)[1].uid).nama)}${sisa > 1 ? ` (masih ${sisa} lapis)` : ''}` : 'diteruskan ke tim GA';
+    const deleg = giliran !== m.id ? ` Anda menyetujui sebagai delegasi ${esc(user(giliran).nama)}.` : '';
+    return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Setelah disetujui, pengajuan ${lanjut}.${deleg}</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
   }
   if (isHCGA() && t.status === 'menunggu_hcga') {
     if (t.kategori === 'B') { const rb = rombongan(t); return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Sudah disetujui atasan. Periksa struk di tabel peserta, lalu transfer <b>${rp(rb.aju)}</b> ke ${esc(user(t.userId).nama)}. Setelah disetujui, perjalanan langsung selesai.</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui & tandai dibayar</button></div></div>`; }
@@ -3673,7 +3676,7 @@ function vDinasDetail(id) {
   const t = S.trips.find(x => x.id === id);
   if (!t) return notFound();
   const u = user(t.userId), a = allowance(t), k = kelas(t), st = tstat(t);
-  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || u.atasan === me().id;
+  const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || apprTerlibat(t, me().id) || u.atasan === me().id;
   if (!canSee) return noAccess();
   const printable = ['pemesanan', 'siap', 'settlement', 'selesai'].includes(t.status);
   let h = `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
@@ -3713,6 +3716,7 @@ function vDinasDetail(id) {
     h += card('Batas reimburse', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)}${t.peserta?.length ? '' : ` · ${REIMB[klaimOf(t, t.userId)]}`}</div>${rb.nB ? kv(`Bensin <small class="faint">${rp(rb.b.transport)} × ${rb.days} hari × ${rb.nB} orang</small>`, rp(rb.bensin)) : ''}${rb.nM ? kv(`Makan <small class="faint">${rp(rb.b.lunch)} × ${rb.days} hari × ${rb.n} orang</small>`, rp(rb.makan)) : ''}${kv('Maksimal', rp(rb.max), 'total')}<p class="muted" style="font-size:12px;margin:8px 0 0">Tanpa uang muka. Dibayar ke ${esc(u.nama)} setelah struk diverifikasi HCGA.</p></div>`);
   } else
   h += card('Uang muka (CA)', `<div class="card-b"><div class="muted" style="font-size:12.5px;margin-bottom:6px">${esc(a.label)} · ${t.peserta?.length ? `${t.peserta.length + 1} orang · ` : ''}${rp(a.per)} × ${a.days} hari</div>${caItemsOf(t).map(x => `<div class="kv"><span>${esc(x.jenis.replace(' (daily allowance)', ''))}${x.ket ? `<br><small class="faint">${esc(x.ket)}</small>` : ''}</span><span class="num">${rp(x.nominal)}</span></div>`).join('')}${kv('Total CA', rp(t.ca), 'total')}${kv('Penerima (PIC)', esc(user(t.caPic || t.userId).nama))}${kv('Status', t.caPaidAt ? 'Dicairkan ' + fdt(t.caPaidAt).split(' · ')[0] : 'Belum dicairkan')}</div>`);
+  if (t.appr?.length) h += apprCard(t, 'trips');
   h += card('Riwayat', `<div class="card-b">${timeline(t.log)}</div>`);
   h += `</div></div>`;
   return h;
@@ -4309,7 +4313,7 @@ function vLaporan(q) {
     <div>${card('Kepadatan ruang meeting', `<div class="card-b">${heatCard(4)}</div>`, '', '4 minggu terakhir')}</div>
   </div>
   ${card('Biaya perjalanan dinas per departemen', R.dinas.length ? `<div class="tw"><table class="t"><thead><tr><th>Departemen</th><th class="r">Perjalanan</th><th class="r">Hari dinas</th><th class="r">CA dicairkan</th><th class="r">Realisasi (terverifikasi)</th></tr></thead><tbody>${R.dinas.map(x => `<tr><td>${esc(x.dept)}</td><td class="r num">${x.n}</td><td class="r num">${x.hari}</td><td class="r num">${rp(x.ca)}</td><td class="r num">${rp(x.real)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="r num">${sum(R.dinas, 'n')}</td><td class="r num">${sum(R.dinas, 'hari')}</td><td class="r num">${rp(sum(R.dinas, 'ca'))}</td><td class="r num">${rp(sum(R.dinas, 'real'))}</td></tr></tfoot></table></div>` : empty('Tidak ada perjalanan dinas di bulan ini.'), dl('dinas'), `berangkat di ${mLabel(ym)} · tidak termasuk tiket & hotel`)}
-  ${card('CA belum di-settle', R.caOpen.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Karyawan</th><th>Tujuan</th><th class="r">CA</th><th>Status</th><th class="r">Lewat sejak pulang</th></tr></thead><tbody>${R.caOpen.map(({ t, umur }) => `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td><td>${userCell(t.userId)}</td><td>${esc(t.tujuan)}<span class="s">pulang ${fds(t.pulang)}</span></td><td class="r num">${rp(t.ca)}</td><td>${pill(tstat(t))}</td><td class="r num">${umur} hari</td></tr>`).join('')}</tbody></table></div>` : empty('Semua CA sudah di-settle.'), dl('ca'), 'semua periode')}
+  ${card('CA belum di-settle', R.caOpen.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Karyawan</th><th>Tujuan</th><th class="r">CA</th><th>Status</th><th class="r">Lewat sejak pulang</th></tr></thead><tbody>${R.caOpen.map(({ t, umur }) => `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td><td>${userCell(t.userId)}</td><td>${esc(t.tujuan)}<span class="s">pulang ${fds(t.pulang)}</span></td><td class="r num">${rp(t.ca)}</td><td>${tripPill(t)}</td><td class="r num">${umur} hari</td></tr>`).join('')}</tbody></table></div>` : empty('Semua CA sudah di-settle.'), dl('ca'), 'semua periode')}
   <div class="cols">
   ${card('Pemakaian mobil kantor', `<div class="tw"><table class="t"><thead><tr><th>Kendaraan</th><th class="r">Trip</th><th class="r">Jarak</th><th class="r">BBM</th><th class="r">Tol & parkir</th></tr></thead><tbody>${R.mobil.map(x => `<tr><td>${esc(x.v.nama.replace('Daihatsu ', '').replace('Toyota ', ''))}<span class="s num">${x.v.plat}</span></td><td class="r num">${x.n}</td><td class="r num">${x.km} km</td><td class="r num">${rp(x.bbm)}</td><td class="r num">${rp(x.tolpk)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class="r num">${sum(R.mobil, 'n')}</td><td class="r num">${sum(R.mobil, 'km')} km</td><td class="r num">${rp(sum(R.mobil, 'bbm'))}</td><td class="r num">${rp(sum(R.mobil, 'tolpk'))}</td></tr></tfoot></table></div>
     <div class="card-b" style="border-top:1px solid var(--line-2)">${kv('Mobil eksternal & transportasi umum', `${R.ext.length} trip · ${rp(R.ext.reduce((a, c) => a + (c.assign.biaya || 0), 0))}`)}</div>`, dl('mobil'))}
@@ -4878,6 +4882,9 @@ const ALUR_MAX = 3;
 const ALUR_LEVELS = ['Koordinator', 'Manager', 'Direktur'];
 function alurDefault() { return { aset: { Intern: ['lv:Koordinator', 'lv:Manager'], Staff: ['lv:Koordinator', 'lv:Manager'], Officer: ['lv:Koordinator', 'lv:Manager'], Supervisor: ['lv:Manager'], Koordinator: ['lv:Manager'], Manager: ['lv:Direktur'], Direktur: [] } }; }
 const alurAktif = u => u && u.akun === 'aktif';
+/* perjalanan dinas: selama Super Admin belum menyimpan alur 'dinas', semua level cukup lewat atasan langsung (perilaku lama) */
+const alurDinasDiatur = () => !!S.alur && Object.prototype.hasOwnProperty.call(S.alur, 'dinas');
+const alurLapis = (jenis, lv) => jenis === 'dinas' && !alurDinasDiatur() ? ['atasan'] : (S.alur?.[jenis]?.[lv] || []);
 const lapisLabel = s => s === 'atasan' ? 'Atasan langsung' : s.startsWith('lv:') ? s.slice(3) : s.startsWith('u:') ? 'Ditunjuk' : s;
 function alurCari(u, s) {
   if (s.startsWith('u:')) return S.users.find(x => x.id === s.slice(2));
@@ -4889,7 +4896,7 @@ function alurCari(u, s) {
 /* hasil: [{ s, uid, skip }] — skip berisi alasan bila lapis dilewati */
 function alurRinci(u, jenis) {
   const seen = new Set([u.id]);
-  return (S.alur?.[jenis]?.[u.level || 'Staff'] || []).map(s => {
+  return alurLapis(jenis, u.level || 'Staff').map(s => {
     const x = alurCari(u, s);
     if (!x) return { s, skip: s === 'atasan' ? 'belum punya atasan' : s.startsWith('u:') ? 'orangnya sudah tidak ada' : `tidak ada ${s.slice(3)} di garis atasannya` };
     if (!alurAktif(x)) return { s, skip: `akun ${x.nama} tidak aktif` };
@@ -4909,19 +4916,24 @@ const alurTeks = list => [...list.map(x => `${esc(user(x.uid).nama)} (${esc(x.s.
 /* karyawan yang menjadi approver (koordinator, orang yang ditunjuk) ikut mendapat menu Persetujuan */
 function navOf() {
   const n = NAV[S.persona];
-  if (S.persona === 'driver' || n.some(x => x[0] === 'persetujuan') || !S.aset.some(a => apprTerlibat(a, me().id))) return n;
+  if (S.persona === 'driver' || n.some(x => x[0] === 'persetujuan') || ![...S.aset, ...S.trips].some(a => apprTerlibat(a, me().id))) return n;
   const k = NAV_ALL.persetujuan;
   return [n[0], ['persetujuan', k[0], k[1], k[2]], ...n.slice(1)];
 }
-function apprKabari(a, teks) {
+function apprKabari(a, teks, link = `#/aset/${a.id}`) {
   const x = apprNow(a);
-  if (!x) return notifyHC('ga', teks, `#/aset/${a.id}`);
-  notify(x.uid, teks, `#/aset/${a.id}`);
-  const dg = delegasiAktif(x.uid); if (dg && dg !== a.userId) notify(dg, `(Delegasi) ${teks}`, `#/aset/${a.id}`);
+  if (!x) return notifyHC('ga', teks, link);
+  notify(x.uid, teks, link);
+  const dg = delegasiAktif(x.uid); if (dg && dg !== a.userId) notify(dg, `(Delegasi) ${teks}`, link);
 }
+/* perjalanan dinas: pengajuan baru punya t.appr (alur berlapis); pengajuan lama tanpa appr tetap ke atasan langsung */
+const dinasBoleh = (t, id) => t.status === 'menunggu_atasan' && t.userId !== id && (t.appr?.length ? apprBoleh(t, id) : canApproveAtasan(t, id));
+const dinasKabari = (t, teks) => apprKabari(t, teks, `#/dinas/${t.id}`);
+/* status di daftar: alur berlapis menampilkan nama approver yang sedang giliran */
+const tripPill = t => t.status === 'menunggu_atasan' && t.appr?.length && apprNow(t) ? `<span class="pill amber">Menunggu ${esc(user(apprNow(t).uid).nama.split(' ')[0])}</span>` : pill(tstat(t));
 
 /* ---------- kartu status alur di halaman pengajuan ---------- */
-function apprCard(a) {
+function apprCard(a, k = 'aset') {
   if (!a.appr?.length) return '';
   const now = apprNow(a), hcDone = !['menunggu_atasan', 'menunggu_hcga', 'ditolak', 'dibatalkan'].includes(a.status);
   const stop = ['ditolak', 'dibatalkan'].includes(a.status);
@@ -4930,27 +4942,29 @@ function apprCard(a) {
     const u = user(x.uid), wakil = x.by && x.by !== x.uid ? ` · oleh ${esc(user(x.by).nama)} (delegasi)` : '';
     const role = `Lapis ${i + 1} · ${esc(x.s.startsWith('lv:') ? lapisLabel(x.s) : u.jabatan || lapisLabel(x.s))}${wakil}`;
     const st = x.tolak ? `<span class="apx">Ditolak</span><span class="s">${fdt(x.at)}</span>` : x.at ? `<span class="apok">Disetujui</span><span class="s">${fdt(x.at)}</span>` : x === now ? '<span class="apnow">Menunggu</span>' : `<span class="faint">${stop ? 'Tidak diproses' : 'Belum giliran'}</span>`;
-    const ganti = !x.at && !stop && isHCGA() ? `<button class="btn sm" data-act="appr-ganti" data-id="${a.id}" data-i="${i}">Ganti</button>` : '';
+    const ganti = !x.at && !stop && isHCGA() ? `<button class="btn sm" data-act="appr-ganti" data-k="${k}" data-id="${a.id}" data-i="${i}">Ganti</button>` : '';
     return li(x.tolak ? 'bad' : x.at ? 'done' : x === now ? 'cur' : '', role, esc(u.nama), st, x.note, ganti);
-  }).join('')}${li(hcDone ? 'done' : a.status === 'menunggu_hcga' ? 'cur' : a.status === 'ditolak' && !a.appr.some(x => x.tolak) ? 'bad' : '', 'Tahap akhir', 'HCGA', hcDone ? '<span class="apok">Disetujui</span>' : a.status === 'menunggu_hcga' ? '<span class="apnow">Menunggu</span>' : a.status === 'ditolak' && !a.appr.some(x => x.tolak) ? '<span class="apx">Ditolak</span>' : `<span class="faint">${stop ? 'Tidak diproses' : 'Belum giliran'}</span>`)}</ol>`);
+  }).join('')}${li(hcDone ? 'done' : a.status === 'menunggu_hcga' ? 'cur' : a.status === 'ditolak' && !a.appr.some(x => x.tolak) ? 'bad' : '', 'Tahap akhir', k === 'trips' ? 'Tim GA' : 'HCGA', hcDone ? '<span class="apok">Disetujui</span>' : a.status === 'menunggu_hcga' ? '<span class="apnow">Menunggu</span>' : a.status === 'ditolak' && !a.appr.some(x => x.tolak) ? '<span class="apx">Ditolak</span>' : `<span class="faint">${stop ? 'Tidak diproses' : 'Belum giliran'}</span>`)}</ol>`);
 }
 
 /* ---------- pengaturan: alur per level pengaju ---------- */
-const ALUR_JENIS = { aset: 'Permintaan pembelian' };
+const ALUR_JENIS = { dinas: 'Perjalanan dinas', aset: 'Permintaan pembelian' };
 function alurSelect(jenis, lv, i, val) {
   const org = S.users.filter(u => alurAktif(u) && u.posisi !== 'Driver').sort((a, b) => a.nama.localeCompare(b.nama)).map(u => ['u:' + u.id, `${u.nama} · ${u.jabatan || u.level}`]);
   if (val && val.startsWith('u:') && !org.some(o => o[0] === val)) org.push([val, `${user(val.slice(2))?.nama || 'Tidak dikenal'} (tidak aktif)`]);
   return `<select name="${jenis}|${lv}|${i}" aria-label="Pengaju ${lv}, lapis ${i + 1}"><option value="">Tidak ada</option><optgroup label="Ikut garis atasan pengaju">${opts([['atasan', 'Atasan langsung'], ...ALUR_LEVELS.map(l => ['lv:' + l, l])], val)}</optgroup><optgroup label="Orang tertentu">${opts(org, val)}</optgroup></select>`;
 }
 function vAlur(q) {
-  const jenis = 'aset', cfg = S.alur?.[jenis] || {};
+  const jenis = ALUR_JENIS[q.j] ? q.j : 'dinas', cfg = Object.fromEntries(LEVELS.map(lv => [lv, alurLapis(jenis, lv)]));
   const cekU = S.users.filter(u => alurAktif(u) && u.posisi !== 'Driver').sort((a, b) => a.nama.localeCompare(b.nama));
   const rinci = cekU.map(u => ({ u, r: alurRinci(u, jenis) }));
   const kosong = rinci.filter(x => x.r.length && x.r.every(y => y.skip)), sebagian = rinci.filter(x => x.r.some(y => y.skip) && x.r.some(y => !y.skip));
-  return `<form data-form="alur">${card(ALUR_JENIS[jenis], `<div class="tw"><table class="t alur"><thead><tr><th>Pengaju</th>${[...Array(ALUR_MAX)].map((_, i) => `<th>Lapis ${i + 1}</th>`).join('')}<th>Tahap akhir</th></tr></thead><tbody>${LEVELS.map(lv => `<tr><td><b>${lv}</b><span class="s">${cekU.filter(u => (u.level || 'Staff') === lv).length} orang</span></td>${[...Array(ALUR_MAX)].map((_, i) => `<td>${alurSelect(jenis, lv, i, cfg[lv]?.[i] || '')}</td>`).join('')}<td>HCGA</td></tr>`).join('')}</tbody></table></div>
-    <div class="card-b muted" style="font-size:12.5px">Semua lapis kosong berarti pengajuan langsung ke HCGA. Koordinator, Manager, dan Direktur dicari dari garis atasan pengaju; lapis yang tidak ada orangnya dilewati. Perubahan berlaku untuk pengajuan baru.</div>`, '', 'per level pengaju')}
+  const sub = `<div class="kseg alurseg" role="tablist" aria-label="Jenis pengajuan">${Object.entries(ALUR_JENIS).map(([k, l]) => `<a role="tab" href="#/pengaturan?tab=alur&j=${k}" class="${k === jenis ? 'on' : ''}" aria-selected="${k === jenis}">${l}</a>`).join('')}</div>`;
+  const ket = jenis === 'dinas' ? (alurDinasDiatur() ? '' : `<div class="alert info" style="margin:0 0 14px">Alur perjalanan dinas belum diatur, jadi semua pengajuan masih <b>atasan langsung → GA</b> seperti sebelumnya. Ubah lapisnya lalu simpan untuk mulai memakai alur berlapis. Berlaku untuk kategori A dan B.</div>`) : '';
+  return `${sub}${ket}<form data-form="alur"><input type="hidden" name="jenis" value="${jenis}">${card(ALUR_JENIS[jenis], `<div class="tw"><table class="t alur"><thead><tr><th>Pengaju</th>${[...Array(ALUR_MAX)].map((_, i) => `<th>Lapis ${i + 1}</th>`).join('')}<th>Tahap akhir</th></tr></thead><tbody>${LEVELS.map(lv => `<tr><td><b>${lv}</b><span class="s">${cekU.filter(u => (u.level || 'Staff') === lv).length} orang</span></td>${[...Array(ALUR_MAX)].map((_, i) => `<td>${alurSelect(jenis, lv, i, cfg[lv]?.[i] || '')}</td>`).join('')}<td>${jenis === 'dinas' ? 'GA' : 'HCGA'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card-b muted" style="font-size:12.5px">Semua lapis kosong berarti pengajuan langsung ke ${jenis === 'dinas' ? 'tim GA' : 'HCGA'}. Koordinator, Manager, dan Direktur dicari dari garis atasan pengaju; lapis yang tidak ada orangnya dilewati. Perubahan berlaku untuk pengajuan baru.</div>`, '', 'per level pengaju')}
     <div class="form-foot" style="margin:0 0 20px"><button class="btn primary">Simpan alur</button></div></form>
-  ${kosong.length ? `<div class="alert" style="margin:16px 0"><b>${kosong.length} orang langsung ke HCGA</b> karena semua lapisnya kosong: ${kosong.map(x => esc(x.u.nama)).join(', ')}. Periksa kolom atasan dan level mereka di tab Karyawan & peran.</div>` : ''}
+  ${kosong.length ? `<div class="alert" style="margin:16px 0"><b>${kosong.length} orang langsung ke ${jenis === 'dinas' ? 'tim GA' : 'HCGA'}</b> karena semua lapisnya kosong: ${kosong.map(x => esc(x.u.nama)).join(', ')}. Periksa kolom atasan dan level mereka di tab Karyawan & peran.</div>` : ''}
   ${card('Hasil per karyawan', `<div class="tw"><table class="t"><thead><tr><th>Pengaju</th><th>Level</th><th>Alur persetujuan</th></tr></thead><tbody>${rinci.map(({ u, r }) => `<tr><td><b>${esc(u.nama)}</b><span class="s">${esc(u.dept || '')}</span></td><td>${esc(u.level || 'Staff')}</td><td>${alurTeks(r.filter(x => !x.skip))}${r.filter(x => x.skip).map(x => `<span class="s">${esc(lapisLabel(x.s))} dilewati: ${esc(x.skip)}</span>`).join('')}</td></tr>`).join('')}</tbody></table></div>`, '', sebagian.length ? `${sebagian.length} orang tidak melalui semua lapis` : 'berdasarkan alur yang tersimpan')}`;
 }
 
@@ -4976,7 +4990,7 @@ const APPR_ACT = {
       notify(a.userId, `Pengajuan ${a.nama} ditolak ${me().nama}: ${note}`, `#/aset/${a.id}`);
       rerender(); toast('Pengajuan ditolak');
     }, true); },
-  'appr-ganti': d => { const a = S.aset.find(x => x.id === d.id), x = a.appr[+d.i];
+  'appr-ganti': d => { const dn = d.k === 'trips', a = (dn ? S.trips : S.aset).find(x => x.id === d.id), x = a.appr[+d.i];
     const ada = a.appr.map(y => y.uid);
     const list = S.users.filter(u => alurAktif(u) && u.posisi !== 'Driver' && u.id !== a.userId && !ada.includes(u.id)).sort((p, q) => p.nama.localeCompare(q.nama));
     modal(`Ganti approver lapis ${+d.i + 1}`, `<p style="margin:0">Pengganti ${esc(user(x.uid).nama)} untuk pengajuan ini saja.</p><div class="f"><label>Approver baru</label><select name="uid"><option value="">Pilih orang</option>${opts(list.map(u => [u.id, `${u.nama} · ${u.jabatan || u.level}`]))}</select></div>${noteField('Alasan', true)}`, 'Ganti', fd => {
@@ -4986,16 +5000,17 @@ const APPR_ACT = {
       const lama = user(x.uid).nama, giliran = apprNow(a) === x;
       x.uid = uid; x.s = 'u:' + uid;
       addLog(a, `Mengganti approver ${lama} menjadi ${user(uid).nama}`, note);
-      if (giliran) apprKabari(a, `Pembelian ${a.nama} dari ${user(a.userId).nama} menunggu persetujuan Anda`);
+      if (giliran) dn ? dinasKabari(a, `Dinas ${user(a.userId).nama} ke ${a.tujuan} menunggu persetujuan Anda`) : apprKabari(a, `Pembelian ${a.nama} dari ${user(a.userId).nama} menunggu persetujuan Anda`);
       rerender(); toast('Approver diganti');
     }); }
 };
 const APPR_FORMS = {
   alur: fd => {
-    const out = { ...(S.alur || {}) };
-    Object.keys(ALUR_JENIS).forEach(j => { out[j] = Object.fromEntries(LEVELS.map(lv => [lv, []])); });
-    for (const [k, v] of fd.entries()) { const [j, lv] = k.split('|'); if (v && !out[j][lv].includes(v)) out[j][lv].push(v); }
-    S.alur = out; rerender(); toast('Alur disimpan, berlaku untuk pengajuan baru');
+    const out = { ...(S.alur || {}) }, j0 = fd.get('jenis');
+    if (!ALUR_JENIS[j0]) return;
+    out[j0] = Object.fromEntries(LEVELS.map(lv => [lv, []]));
+    for (const [k, v] of fd.entries()) { const [j, lv] = k.split('|'); if (j === j0 && v && !out[j][lv].includes(v)) out[j][lv].push(v); }
+    S.alur = out; rerender(); toast(`Alur ${ALUR_JENIS[j0].toLowerCase()} disimpan, berlaku untuk pengajuan baru`);
   }
 };
 
@@ -7736,6 +7751,17 @@ const ACT = {
     const pesan = [t.hotel && 'hotel', (perluTiket(t.moda) || perluTiket(t.modaPulang)) && 'tiket'].filter(Boolean).join(' & ');
     const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
     modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
+      if (t.status === 'menunggu_atasan' && t.appr?.length) {
+        if (!dinasBoleh(t, me().id)) { toast('Pengajuan ini sudah diproses'); return; }
+        const note = fd.get('note').trim();
+        Object.assign(apprNow(t), { at: Date.now(), by: me().id }, note ? { note } : {});
+        addLog(t, 'Menyetujui', note);
+        if (!t.appr.some(y => !y.at)) t.status = 'menunggu_hcga';
+        const nx = apprNow(t);
+        dinasKabari(t, `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan ${nx ? 'Anda' : 'GA'}`);
+        notify(t.userId, `Dinas ke ${t.tujuan} disetujui ${me().nama}, diteruskan ke ${nx ? user(nx.uid).nama : 'GA'}`, `#/dinas/${t.id}`);
+        rerender(); toast(`Disetujui, diteruskan ke ${nx ? user(nx.uid).nama : 'tim GA'}`); return;
+      }
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('ga', `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
@@ -7751,6 +7777,7 @@ const ACT = {
     const t = T(d.id);
     modal('Tolak perjalanan dinas?', noteField('Alasan penolakan', true), 'Tolak', fd => {
       if (!fd.get('note').trim()) { toast('Alasan penolakan wajib diisi'); return false; }
+      if (t.status === 'menunggu_atasan' && t.appr?.length) { if (!dinasBoleh(t, me().id)) { toast('Pengajuan ini sudah diproses'); return; } Object.assign(apprNow(t), { at: Date.now(), by: me().id, tolak: true, note: fd.get('note').trim() }); }
       t.rejectedAt = t.status === 'menunggu_atasan' ? 'atasan' : 'hcga';
       t.status = 'ditolak'; addLog(t, 'Menolak', fd.get('note'));
       notify(t.userId, `Dinas ke ${t.tujuan} ditolak: ${fd.get('note')}`, `#/dinas/${t.id}`);
@@ -8106,15 +8133,14 @@ const FORMS = {
     if (!perluTiket(t.moda) && !perluTiket(t.modaPulang)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih; delete t.modaPulangPilih;
-    const u = pengaju();
-    Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [] });
+    const u = pengaju(), appr = alurUntuk(u, 'dinas');
+    Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: appr.length ? 'menunggu_atasan' : 'menunggu_hcga', log: [] }, appr.length ? { appr } : {});
     addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     S.trips.push(t);
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
-    if (u.atasan) { notify(u.atasan, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); const dg = delegasiAktif(u.atasan); if (dg) notify(dg, `(Delegasi) ${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); }
-    else notifyHC('ga', `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
-    save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${u.atasan ? user(u.atasan).nama : 'HCGA'}`);
+    dinasKabari(t, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`);
+    save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${appr.length ? user(appr[0].uid).nama : 'tim GA'}`);
   },
   booking: (fd, f) => {
     const t = T(f.dataset.id);

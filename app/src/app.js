@@ -279,6 +279,17 @@ const ACT = {
     const pesan = [t.hotel && 'hotel', (perluTiket(t.moda) || perluTiket(t.modaPulang)) && 'tiket'].filter(Boolean).join(' & ');
     const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
     modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
+      if (t.status === 'menunggu_atasan' && t.appr?.length) {
+        if (!dinasBoleh(t, me().id)) { toast('Pengajuan ini sudah diproses'); return; }
+        const note = fd.get('note').trim();
+        Object.assign(apprNow(t), { at: Date.now(), by: me().id }, note ? { note } : {});
+        addLog(t, 'Menyetujui', note);
+        if (!t.appr.some(y => !y.at)) t.status = 'menunggu_hcga';
+        const nx = apprNow(t);
+        dinasKabari(t, `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan ${nx ? 'Anda' : 'GA'}`);
+        notify(t.userId, `Dinas ke ${t.tujuan} disetujui ${me().nama}, diteruskan ke ${nx ? user(nx.uid).nama : 'GA'}`, `#/dinas/${t.id}`);
+        rerender(); toast(`Disetujui, diteruskan ke ${nx ? user(nx.uid).nama : 'tim GA'}`); return;
+      }
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('ga', `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
@@ -294,6 +305,7 @@ const ACT = {
     const t = T(d.id);
     modal('Tolak perjalanan dinas?', noteField('Alasan penolakan', true), 'Tolak', fd => {
       if (!fd.get('note').trim()) { toast('Alasan penolakan wajib diisi'); return false; }
+      if (t.status === 'menunggu_atasan' && t.appr?.length) { if (!dinasBoleh(t, me().id)) { toast('Pengajuan ini sudah diproses'); return; } Object.assign(apprNow(t), { at: Date.now(), by: me().id, tolak: true, note: fd.get('note').trim() }); }
       t.rejectedAt = t.status === 'menunggu_atasan' ? 'atasan' : 'hcga';
       t.status = 'ditolak'; addLog(t, 'Menolak', fd.get('note'));
       notify(t.userId, `Dinas ke ${t.tujuan} ditolak: ${fd.get('note')}`, `#/dinas/${t.id}`);
@@ -649,15 +661,14 @@ const FORMS = {
     if (!perluTiket(t.moda) && !perluTiket(t.modaPulang)) t.zona = '';
     if (!t.hotel) t.hotelInfo = null;
     delete t.kegPilih; delete t.modaPilih; delete t.modaPulangPilih;
-    const u = pengaju();
-    Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [] });
+    const u = pengaju(), appr = alurUntuk(u, 'dinas');
+    Object.assign(t, { id: 't' + uid(), no: nextNo('PD'), status: appr.length ? 'menunggu_atasan' : 'menunggu_hcga', log: [] }, appr.length ? { appr } : {});
     addLog(t, 'Mengajukan'); atasNamaSimpan(t, `mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     S.trips.push(t);
     if (t.caPic !== u.id) notify(t.caPic, `${u.nama} menunjuk Anda sebagai penerima CA dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
     t.peserta.filter(x => x !== t.caPic).forEach(x => notify(x, `${u.nama} mengikutkan Anda dalam perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)})`, `#/dinas/${t.id}`));
-    if (u.atasan) { notify(u.atasan, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); const dg = delegasiAktif(u.atasan); if (dg) notify(dg, `(Delegasi) ${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`); }
-    else notifyHC('ga', `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`, `#/dinas/${t.id}`);
-    save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${u.atasan ? user(u.atasan).nama : 'HCGA'}`);
+    dinasKabari(t, `${u.nama} mengajukan perjalanan dinas ke ${t.tujuan}`);
+    save(); go(`#/dinas/${t.id}`); toast(`Terkirim ke ${appr.length ? user(appr[0].uid).nama : 'tim GA'}`);
   },
   booking: (fd, f) => {
     const t = T(f.dataset.id);
