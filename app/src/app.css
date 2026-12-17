@@ -1377,3 +1377,8 @@ form .hcf-note{display:flex;margin:0 0 8px}
 .tplnav a:hover{border-color:var(--line-strong);background:var(--surface-2)}
 .tplnav .c{color:var(--muted);font-weight:500}
 .tplgrup{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:28px 0 10px;scroll-margin-top:72px}
+/* ringkasan penilaian di modal keputusan */
+.rvsum{background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:10px 14px;margin:0 0 14px}
+.rvsum .rc-nh{margin-bottom:6px}
+.rvsum dl.d{margin:0;font-size:13px}
+.rvsum ul{margin:0}
