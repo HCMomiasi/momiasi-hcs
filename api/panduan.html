@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momiasi HCS API · Panduan Integrasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f6f8f5;--card:#fff;--ink:#1d2a24;--muted:#5d6b64;--faint:#8a968f;--line:#e2e8e3;--brand:#2f7d63;--brand-soft:#e4f2ec;--code:#f1f4f1;--amber:#a86a00;--amber-soft:#fdf3df;--red:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a221f;--ink:#e4ece8;--muted:#a3b1aa;--faint:#76847d;--line:#2a3531;--brand:#6cc6a3;--brand-soft:#1f3a30;--code:#151c19;--amber:#f0b44c;--amber-soft:#3a2d14;--red:#f2867f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-left)) 80px}
+header{display:flex;flex-direction:column;gap:6px;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:600}
+h1{font-size:30px;line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:44px 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted);font-size:16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--faint);font-size:13px;margin-top:6px}
+code,pre{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-size:13px}
+code{background:var(--code);padding:1px 6px;border-radius:6px;border:1px solid var(--line)}
+pre{background:var(--code);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-x:auto;line-height:1.55;margin:0 0 16px}
+pre code{background:none;border:0;padding:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 16px}
+.note{background:var(--amber-soft);border:1px solid color-mix(in srgb,var(--amber) 30%,transparent);border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.note b{color:var(--amber)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:color-mix(in srgb,var(--code) 70%,var(--card))}
+tr:last-child td{border-bottom:0}
+td{overflow-wrap:anywhere}
+.get{display:inline-block;font:600 11px/1 "JetBrains Mono",monospace;color:var(--brand);background:var(--brand-soft);padding:4px 6px;border-radius:5px;margin-right:6px}
+ol,ul{padding-left:22px;margin:0 0 14px}li{margin:4px 0}
+.muted{color:var(--muted)}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{counter-increment:s;position:relative;padding-left:38px;margin:0 0 12px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand);font-weight:700;font-size:13px;display:grid;place-items:center}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:13px}
+@media (max-width:560px){h1{font-size:24px}.wrap{padding-top:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="eyebrow">Momiasi HCS · Integrasi</span>
+  <h1>Panduan API untuk MOTION ERP</h1>
+  <p class="lead">API baca-saja untuk mengambil data karyawan, perjalanan dinas, permintaan pembelian, dan permintaan karyawan (FPK) dari Momiasi HCS.</p>
+  <div class="meta"><span>Versi 1.0.0</span><span>Spesifikasi: <code>openapi.yaml</code> (OpenAPI 3.0)</span><span>Pemilik: Tim HCGA</span></div>
+</header>
+
+<h2>Ringkasan</h2>
+<div class="tw"><table>
+<tr><th style="width:170px">Base URL</th><td><code>https://yfrdbidnkceuvulsccdr.supabase.co/functions/v1/api/v1</code></td></tr>
+<tr><th>Autentikasi</th><td>Header <code>X-API-Key: &lt;kunci&gt;</code> di setiap permintaan</td></tr>
+<tr><th>Metode</th><td>Hanya <code>GET</code>. API tidak bisa membuat, mengubah, atau menghapus data HCS.</td></tr>
+<tr><th>Format</th><td>JSON UTF-8. Tanggal <code>YYYY-MM-DD</code>, waktu ISO 8601 (UTC), nominal Rupiah berupa angka.</td></tr>
+<tr><th>Dipanggil dari</th><td>Server/backend saja. Tidak ada header CORS, jadi panggilan langsung dari browser akan ditolak.</td></tr>
+</table></div>
+
+<h2>Mulai dalam 3 langkah</h2>
+<ol class="steps">
+  <li><b>Terima kunci API dari tim HCGA</b> lewat jalur pribadi. Simpan sebagai secret di server (mis. variabel <code>HCS_API_KEY</code>). Jangan taruh di kode frontend, aplikasi mobile, log, atau repositori.</li>
+  <li><b>Uji koneksi</b> dengan endpoint status:
+<pre><code>curl -s https://yfrdbidnkceuvulsccdr.supabase.co/functions/v1/api/v1/status \
+  -H "X-API-Key: $HCS_API_KEY"</code></pre>
+  Respons yang benar: <code>{"ok":true,"klien":"motion-erp","versi":"1.0.0",…}</code></li>
+  <li><b>Impor <code>openapi.yaml</code></b> ke Postman, Insomnia, atau generator klien (OpenAPI Generator) untuk melihat semua field dan mencoba endpoint.</li>
+</ol>
+
+<h2>Endpoint</h2>
+<div class="tw"><table>
+<thead><tr><th>Endpoint</th><th>Isi</th><th>Filter</th></tr></thead>
+<tbody>
+<tr><td><span class="get">GET</span><code>/status</code></td><td>Cek kunci & waktu server</td><td class="muted">–</td></tr>
+<tr><td><span class="get">GET</span><code>/karyawan</code><br><span class="get">GET</span><code>/karyawan/{id}</code></td><td>Nama, email, perusahaan, divisi, jabatan, level, atasan, status akun & kontrak, tanggal bergabung/kontrak/keluar</td><td><code>status</code>, <code>divisi</code>, <code>diubah_sejak</code></td></tr>
+<tr><td><span class="get">GET</span><code>/perjalanan-dinas</code><br><span class="get">GET</span><code>/perjalanan-dinas/{id}</code></td><td>Nomor PD, karyawan & peserta, tujuan, tanggal, moda & nama kendaraan per arah, status, uang muka (CA), settlement beserta rinciannya</td><td><code>status</code>, <code>divisi</code>, <code>dari</code>, <code>sampai</code>, <code>diubah_sejak</code></td></tr>
+<tr><td><span class="get">GET</span><code>/permintaan-pembelian</code><br><span class="get">GET</span><code>/permintaan-pembelian/{id}</code></td><td>Nomor, pengaju, barang, jumlah, harga, estimasi total, status, data pembelian (vendor, total, order), penerimaan & kode aset</td><td><code>status</code>, <code>divisi</code>, <code>dari</code>, <code>sampai</code>, <code>diubah_sejak</code></td></tr>
+<tr><td><span class="get">GET</span><code>/fpk</code><br><span class="get">GET</span><code>/fpk/{id}</code></td><td>Nomor FPK, posisi, divisi, jumlah, status kepegawaian, deadline, kualifikasi, status</td><td><code>status</code>, <code>divisi</code>, <code>dari</code>, <code>sampai</code>, <code>diubah_sejak</code></td></tr>
+</tbody></table></div>
+<p class="muted">Semua daftar mendukung <code>limit</code> (1–500, bawaan 100) dan <code>offset</code>. Respons daftar selalu berbentuk <code>{"data":[…],"total":n,"limit":100,"offset":0}</code>; detail berbentuk <code>{"data":{…}}</code>.</p>
+
+<h3>Contoh: perjalanan dinas yang sedang menunggu verifikasi settlement</h3>
+<pre><code>curl -s "https://yfrdbidnkceuvulsccdr.supabase.co/functions/v1/api/v1/perjalanan-dinas?status=settlement" \
+  -H "X-API-Key: $HCS_API_KEY"</code></pre>
+<pre><code>{
+  "data": [{
+    "id": "t8",
+    "nomor": "PD/2026/12/014",
+    "karyawan": { "id": "…", "nama": "…", "divisi": "Marketing & Sales", "jabatan": "…" },
+    "kategori": "A",
+    "tujuan": "Bandung",
+    "berangkat": "2026-12-08", "pulang": "2026-12-10",
+    "transportasi": {
+      "berangkat": { "moda": "Kereta", "kendaraan": "KA Papandayan" },
+      "pulang":    { "moda": "Travel", "kendaraan": "Travel Bhinneka" }
+    },
+    "status": "settlement", "status_label": "Verifikasi settlement",
+    "uang_muka": { "nominal": 600000, "dibayar_pada": "2026-12-05T03:12:00.000Z" },
+    "settlement": { "total": 720000, "dibayar": null, "rincian": [ … ] },
+    "diperbarui": "2026-12-11T09:40:12.000Z"
+  }],
+  "total": 1, "limit": 100, "offset": 0
+}</code></pre>
+
+<h2>Sinkronisasi berkala yang disarankan</h2>
+<ol>
+  <li>Tarikan pertama: ambil semua halaman (<code>offset</code> naik per <code>limit</code> sampai melewati <code>total</code>).</li>
+  <li>Simpan nilai <code>diperbarui</code> terbesar yang diterima.</li>
+  <li>Tarikan berikutnya: kirim nilai itu sebagai <code>diubah_sejak</code>, sehingga hanya data yang berubah yang ikut. Perbarui data di MOTION berdasarkan <code>id</code>.</li>
+  <li>Jadwal wajar: tiap 15–60 menit. Tidak perlu lebih sering dari 1 menit.</li>
+</ol>
+<p class="muted">Gunakan <code>id</code> sebagai kunci unik (tetap selamanya). <code>nomor</code> (mis. PD/2026/12/021) untuk ditampilkan ke pengguna.</p>
+
+<h2>Arti status</h2>
+<div class="tw"><table>
+<thead><tr><th style="width:190px">Modul</th><th>Urutan status</th></tr></thead>
+<tbody>
+<tr><td>Perjalanan dinas</td><td><code>menunggu_atasan</code> → <code>menunggu_hcga</code> → <code>pemesanan</code> → <code>siap</code> → <code>dinas</code> → <code>perlu_settle</code> → <code>settlement</code> → (<code>pengembalian</code> → <code>cek_kembali</code>) → <code>selesai</code>. Bisa juga <code>ditolak</code> / <code>dibatalkan</code>. Kategori B (dalam kota) langsung <code>selesai</code> setelah dibayar HCGA.</td></tr>
+<tr><td>Permintaan pembelian</td><td><code>menunggu_atasan</code> → <code>menunggu_hcga</code> → <code>proses_beli</code> → <code>dipesan</code> → <code>diterima</code> → <code>diserahkan</code> → <code>selesai</code>. Bisa juga <code>ditolak</code> / <code>dibatalkan</code>.</td></tr>
+<tr><td>FPK</td><td><code>menunggu_direktur</code> → <code>menunggu_hcm</code> → <code>menunggu_ta</code> → <code>mencari</code> → <code>terpenuhi</code>. Bisa juga <code>ditolak</code> / <code>dibatalkan</code>.</td></tr>
+</tbody></table></div>
+<p class="muted">Setiap data juga membawa <code>status_label</code> berbahasa Indonesia yang siap ditampilkan.</p>
+
+<h2>Kode kesalahan</h2>
+<div class="tw"><table>
+<thead><tr><th style="width:90px">HTTP</th><th style="width:220px">kode</th><th>Arti</th></tr></thead>
+<tbody>
+<tr><td>400</td><td><code>parameter_tidak_valid</code></td><td>Format tanggal atau parameter salah</td></tr>
+<tr><td>401</td><td><code>kunci_tidak_valid</code></td><td>Header <code>X-API-Key</code> kosong, salah, atau kunci sudah dicabut</td></tr>
+<tr><td>404</td><td><code>tidak_ditemukan</code></td><td>Alamat atau data dengan <code>id</code> itu tidak ada</td></tr>
+<tr><td>405</td><td><code>metode_tidak_didukung</code></td><td>Selain <code>GET</code></td></tr>
+<tr><td>500</td><td><code>galat_server</code></td><td>Kesalahan di server HCS; coba lagi beberapa saat kemudian</td></tr>
+</tbody></table></div>
+<p class="muted">Bentuk respons kesalahan: <code>{"error":{"kode":"kunci_tidak_valid","pesan":"…"}}</code></p>
+
+<h2>Data yang tidak tersedia lewat API</h2>
+<div class="note"><b>Sengaja tidak dikeluarkan:</b> gaji dan rentang gaji, NIK KTP, nomor rekening, nomor HP, file bukti/lampiran, data kandidat, penilaian kinerja, dan catatan internal HC. Bila MOTION memerlukan data lain, ajukan ke tim HCGA.</div>
+
+<h2>Keamanan kunci</h2>
+<ul>
+  <li>Satu kunci untuk satu sistem (MOTION ERP). Setiap pemakaian tercatat di log HCS.</li>
+  <li>Bila kunci diduga bocor, segera kabari tim HCGA. Kunci lama akan dicabut dan diganti; kunci lama langsung berhenti bekerja.</li>
+  <li>Selalu panggil lewat HTTPS. Jangan kirim kunci lewat query string.</li>
+</ul>
+
+<footer>Momiasi HCS · Tim HCGA Momiasi Indonesia · Dokumen ini menyertai file <code>openapi.yaml</code> versi 1.0.0.</footer>
+</div>
+</body>
+</html>

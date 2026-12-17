@@ -1,0 +1,456 @@
+openapi: 3.0.3
+info:
+  title: Momiasi HCS API
+  version: 1.0.0
+  description: |
+    API baca-saja (read-only) dari Momiasi HCS untuk integrasi sistem internal, mis. MOTION ERP.
+
+    **Autentikasi** — setiap permintaan wajib membawa header `X-API-Key`. Kunci diberikan oleh tim HCGA
+    dan dapat dicabut kapan saja. Simpan kunci di server (environment variable / secret manager), jangan di
+    kode frontend, aplikasi mobile, atau repositori. API ini sengaja tidak mengirim header CORS, sehingga
+    tidak bisa dipanggil langsung dari browser.
+
+    **Format** — JSON UTF-8. Tanggal `YYYY-MM-DD`, waktu ISO 8601 (UTC). Nominal dalam Rupiah (angka bulat).
+
+    **Sinkronisasi bertahap** — simpan nilai `diperbarui` terbesar dari tarikan terakhir, lalu kirim sebagai
+    `diubah_sejak` pada tarikan berikutnya agar hanya data yang berubah yang diambil.
+
+    **Data yang tidak pernah dikeluarkan** — gaji/rentang gaji, NIK KTP, rekening, nomor HP, file bukti,
+    dan catatan internal HC.
+  contact:
+    name: Tim HCGA Momiasi Indonesia
+servers:
+  - url: https://yfrdbidnkceuvulsccdr.supabase.co/functions/v1/api/v1
+security:
+  - ApiKey: []
+tags:
+  - name: Umum
+  - name: Karyawan
+  - name: Perjalanan Dinas
+  - name: Permintaan Pembelian
+  - name: Rekrutmen (FPK)
+
+paths:
+  /status:
+    get:
+      tags: [Umum]
+      summary: Cek koneksi & kunci API
+      operationId: cekStatus
+      responses:
+        '200':
+          description: Kunci valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, example: true }
+                  klien: { type: string, example: motion-erp }
+                  versi: { type: string, example: 1.0.0 }
+                  waktu_server: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/TidakSah' }
+
+  /karyawan:
+    get:
+      tags: [Karyawan]
+      summary: Daftar karyawan
+      operationId: daftarKaryawan
+      parameters:
+        - name: status
+          in: query
+          description: Status akun HCS.
+          schema: { type: string, enum: [aktif, nonaktif] }
+        - $ref: '#/components/parameters/Divisi'
+        - $ref: '#/components/parameters/DiubahSejak'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: OK (urut nama A–Z)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Halaman'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Karyawan' } }
+        '400': { $ref: '#/components/responses/ParameterSalah' }
+        '401': { $ref: '#/components/responses/TidakSah' }
+  /karyawan/{id}:
+    get:
+      tags: [Karyawan]
+      summary: Detail satu karyawan
+      operationId: detailKaryawan
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Karyawan' } } }
+        '401': { $ref: '#/components/responses/TidakSah' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+
+  /perjalanan-dinas:
+    get:
+      tags: [Perjalanan Dinas]
+      summary: Daftar perjalanan dinas
+      operationId: daftarPerjalananDinas
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/StatusDinas' }
+        - $ref: '#/components/parameters/Divisi'
+        - name: dari
+          in: query
+          description: Tanggal berangkat paling awal (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - name: sampai
+          in: query
+          description: Tanggal berangkat paling akhir (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/DiubahSejak'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: OK (urut tanggal berangkat terbaru)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Halaman'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/PerjalananDinas' } }
+        '400': { $ref: '#/components/responses/ParameterSalah' }
+        '401': { $ref: '#/components/responses/TidakSah' }
+  /perjalanan-dinas/{id}:
+    get:
+      tags: [Perjalanan Dinas]
+      summary: Detail satu perjalanan dinas
+      operationId: detailPerjalananDinas
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/PerjalananDinas' } } }
+        '401': { $ref: '#/components/responses/TidakSah' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+
+  /permintaan-pembelian:
+    get:
+      tags: [Permintaan Pembelian]
+      summary: Daftar permintaan pembelian (purchase request)
+      operationId: daftarPermintaanPembelian
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/StatusPembelian' }
+        - $ref: '#/components/parameters/Divisi'
+        - name: dari
+          in: query
+          description: Tanggal pengajuan paling awal (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - name: sampai
+          in: query
+          description: Tanggal pengajuan paling akhir (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/DiubahSejak'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: OK (urut tanggal pengajuan terbaru)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Halaman'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/PermintaanPembelian' } }
+        '400': { $ref: '#/components/responses/ParameterSalah' }
+        '401': { $ref: '#/components/responses/TidakSah' }
+  /permintaan-pembelian/{id}:
+    get:
+      tags: [Permintaan Pembelian]
+      summary: Detail satu permintaan pembelian
+      operationId: detailPermintaanPembelian
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/PermintaanPembelian' } } }
+        '401': { $ref: '#/components/responses/TidakSah' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+
+  /fpk:
+    get:
+      tags: [Rekrutmen (FPK)]
+      summary: Daftar permintaan karyawan (FPK)
+      operationId: daftarFpk
+      parameters:
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/StatusFpk' }
+        - $ref: '#/components/parameters/Divisi'
+        - name: dari
+          in: query
+          description: Tanggal permintaan paling awal (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - name: sampai
+          in: query
+          description: Tanggal permintaan paling akhir (YYYY-MM-DD).
+          schema: { type: string, format: date }
+        - $ref: '#/components/parameters/DiubahSejak'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: OK (urut tanggal permintaan terbaru)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Halaman'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Fpk' } }
+        '400': { $ref: '#/components/responses/ParameterSalah' }
+        '401': { $ref: '#/components/responses/TidakSah' }
+  /fpk/{id}:
+    get:
+      tags: [Rekrutmen (FPK)]
+      summary: Detail satu FPK
+      operationId: detailFpk
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { data: { $ref: '#/components/schemas/Fpk' } } }
+        '401': { $ref: '#/components/responses/TidakSah' }
+        '404': { $ref: '#/components/responses/TidakDitemukan' }
+
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: ID internal HCS (bukan nomor dokumen).
+      schema: { type: string }
+    Divisi:
+      name: divisi
+      in: query
+      description: Nama divisi, tidak peka huruf besar/kecil. Untuk dinas/pembelian/FPK memakai divisi pengaju.
+      schema: { type: string, example: Marketing & Sales }
+    DiubahSejak:
+      name: diubah_sejak
+      in: query
+      description: Hanya data yang berubah pada/sesudah waktu ini (YYYY-MM-DD atau ISO 8601).
+      schema: { type: string, example: '2026-12-01T00:00:00Z' }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+
+  responses:
+    TidakSah:
+      description: Header X-API-Key tidak ada, salah, atau sudah dicabut.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Galat' } } }
+    ParameterSalah:
+      description: Format parameter tidak valid.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Galat' } } }
+    TidakDitemukan:
+      description: Data atau alamat tidak ditemukan.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Galat' } } }
+
+  schemas:
+    Galat:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            kode: { type: string, enum: [kunci_tidak_valid, parameter_tidak_valid, tidak_ditemukan, metode_tidak_didukung, galat_server] }
+            pesan: { type: string }
+    Halaman:
+      type: object
+      properties:
+        total: { type: integer, description: Jumlah seluruh data yang cocok dengan filter. }
+        limit: { type: integer }
+        offset: { type: integer }
+    Orang:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string }
+        nama: { type: string, nullable: true }
+        divisi: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+
+    Karyawan:
+      type: object
+      properties:
+        id: { type: string, example: 3f6c1b1e-2a8f-4c55-9d0a-6b1e2c7d8f90 }
+        nama: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        perusahaan: { type: string, example: Momiasi Indonesia }
+        divisi: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+        posisi: { type: string, nullable: true, example: Staff }
+        level: { type: string, nullable: true }
+        atasan: { $ref: '#/components/schemas/Orang' }
+        status_akun: { type: string, enum: [aktif, nonaktif] }
+        status_kontrak: { type: string, nullable: true, example: PKWT, description: 'Mis. Probation, PKWT, PKWTT.' }
+        tanggal_bergabung: { type: string, format: date, nullable: true }
+        kontrak_mulai: { type: string, format: date, nullable: true }
+        kontrak_berakhir: { type: string, format: date, nullable: true }
+        probation_berakhir: { type: string, format: date, nullable: true }
+        tanggal_keluar: { type: string, format: date, nullable: true }
+        diperbarui: { type: string, format: date-time, nullable: true }
+
+    StatusDinas:
+      type: string
+      enum: [menunggu_atasan, menunggu_hcga, pemesanan, siap, dinas, perlu_settle, settlement, pengembalian, cek_kembali, selesai, ditolak, dibatalkan]
+    Moda:
+      type: object
+      properties:
+        moda: { type: string, nullable: true, example: Kereta }
+        kendaraan: { type: string, nullable: true, example: KA Papandayan }
+    PerjalananDinas:
+      type: object
+      properties:
+        id: { type: string }
+        nomor: { type: string, example: PD/2026/12/021 }
+        karyawan: { $ref: '#/components/schemas/Orang' }
+        kategori: { type: string, enum: [A, B], description: 'A = perjalanan dinas, B = kunjungan operasional dalam kota.' }
+        kategori_label: { type: string }
+        tujuan: { type: string, nullable: true }
+        lokasi:
+          type: object
+          nullable: true
+          properties:
+            alamat: { type: string, nullable: true }
+            lat: { type: number, nullable: true }
+            lng: { type: number, nullable: true }
+        wilayah: { type: string, nullable: true }
+        negara: { type: string, nullable: true }
+        kegiatan: { type: string, nullable: true }
+        keperluan: { type: string, nullable: true }
+        berangkat: { type: string, format: date, nullable: true }
+        pulang: { type: string, format: date, nullable: true }
+        peserta: { type: array, items: { $ref: '#/components/schemas/Orang' } }
+        transportasi:
+          type: object
+          properties:
+            berangkat: { $ref: '#/components/schemas/Moda' }
+            pulang: { $ref: '#/components/schemas/Moda' }
+        perlu_hotel: { type: boolean }
+        status:
+          allOf: [ { $ref: '#/components/schemas/StatusDinas' } ]
+          description: "siap / dinas / perlu_settle dihitung dari tanggal hari ini (WIB), sama seperti tampilan HCS."
+        status_label: { type: string, example: Menunggu HCGA }
+        uang_muka:
+          type: object
+          properties:
+            nominal: { type: integer, example: 600000 }
+            dibayar_pada: { type: string, format: date-time, nullable: true }
+        settlement:
+          type: object
+          nullable: true
+          properties:
+            diajukan_pada: { type: string, format: date-time, nullable: true }
+            diverifikasi_pada: { type: string, format: date-time, nullable: true }
+            total: { type: integer }
+            dibayar: { type: integer, nullable: true }
+            rincian:
+              type: array
+              items:
+                type: object
+                properties:
+                  keterangan: { type: string, nullable: true }
+                  nominal: { type: integer }
+        diperbarui: { type: string, format: date-time }
+
+    StatusPembelian:
+      type: string
+      enum: [menunggu_atasan, menunggu_hcga, proses_beli, dipesan, diterima, diserahkan, selesai, ditolak, dibatalkan]
+    PermintaanPembelian:
+      type: object
+      properties:
+        id: { type: string }
+        nomor: { type: string }
+        tanggal: { type: string, format: date, nullable: true }
+        pengaju: { $ref: '#/components/schemas/Orang' }
+        kategori: { type: string, nullable: true }
+        nama_barang: { type: string, nullable: true }
+        jumlah: { type: number }
+        harga_satuan: { type: number }
+        estimasi_total: { type: number }
+        keperluan: { type: string, nullable: true }
+        tautan: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/StatusPembelian' }
+        status_label: { type: string }
+        pembelian:
+          type: object
+          nullable: true
+          properties:
+            vendor: { type: string, nullable: true }
+            total: { type: number, nullable: true }
+            nomor_order: { type: string, nullable: true }
+            estimasi_tiba: { type: string, format: date, nullable: true }
+        penerimaan:
+          type: object
+          nullable: true
+          properties:
+            kode_aset: { type: string, nullable: true }
+            kondisi: { type: string, nullable: true }
+            diterima_pada: { type: string, format: date-time, nullable: true }
+        diserahkan_pada: { type: string, format: date-time, nullable: true }
+        diperbarui: { type: string, format: date-time }
+
+    StatusFpk:
+      type: string
+      enum: [menunggu_direktur, menunggu_hcm, menunggu_ta, mencari, terpenuhi, ditolak, dibatalkan]
+    Fpk:
+      type: object
+      properties:
+        id: { type: string }
+        nomor: { type: string, example: FPK/2026/12/001 }
+        tanggal_permintaan: { type: string, format: date, nullable: true }
+        pengaju: { $ref: '#/components/schemas/Orang' }
+        perusahaan: { type: string, nullable: true }
+        divisi: { type: string, nullable: true }
+        jabatan: { type: string, nullable: true }
+        level: { type: string, nullable: true }
+        jumlah: { type: integer }
+        status_kepegawaian: { type: string, nullable: true }
+        deadline: { type: string, format: date, nullable: true }
+        alasan: { type: string, nullable: true }
+        pendidikan: { type: string, nullable: true }
+        pengalaman: { type: string, nullable: true }
+        deskripsi_pekerjaan: { type: array, items: { type: string } }
+        kualifikasi: { type: array, items: { type: string } }
+        dibuat_manual: { type: boolean, description: 'true bila FPK dicatat langsung oleh HC tanpa alur persetujuan.' }
+        status: { $ref: '#/components/schemas/StatusFpk' }
+        status_label: { type: string }
+        diperbarui: { type: string, format: date-time }
