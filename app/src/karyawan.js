@@ -84,7 +84,7 @@ function vKaryawanDetail(id) {
   return `<a class="back" href="#/karyawan">${ic('left')} Data karyawan</a>
   <div class="page-head"><div><div class="eyebrow">Administrasi</div><h1>${esc(x.nama)}</h1><p class="muted">${esc(x.jabatan || '–')} · ${esc(x.dept || '–')}</p></div><div class="btns">${!krAktif(k) ? `${k.keluar ? `<button class="btn" data-act="kr-back" data-id="${k.id}">Aktifkan lagi</button>` : ''}` : `<button class="btn" data-act="kr-out" data-id="${k.id}">Tandai keluar</button>`}${!u ? `<button class="btn danger" data-act="kr-del" data-id="${k.id}">Hapus</button>` : ''}<button class="btn primary" data-act="kr-edit" data-id="${k.id}">${ic('edit')} Edit data</button></div></div>
   <div class="cols-main"><div>${hist}</div><div>
-    ${card('Kontrak', `<div class="card-b">${kv('Status', stPeg(k))}${kv('Tanggal join', fdy(k.join))}${kv('Awal kontrak', fdy(k.kontrakMulai))}${k.statusKontrak === 'Probation' ? kv('Akhir probation', fdy(k.probAkhir)) : ''}${kv('Akhir kontrak', fdy(k.kontrakAkhir))}${k.keluar ? kv('Keluar', fdy(k.keluar)) : ''}${e && krAktif(k) ? `<div class="kbar" role="img" aria-label="${pct ?? 0}% masa ${k.statusKontrak === 'Probation' ? 'probation' : 'kontrak'} sudah berjalan"><i style="width:${pct ?? 0}%;background:var(--${daysBetween(TODAY, e) <= 7 ? 'red' : daysBetween(TODAY, e) <= 30 ? 'amber' : 'brand'})"></i></div><div class="muted" style="font-size:12.5px;margin-top:6px">${k.statusKontrak === 'Probation' ? 'Probation' : 'Kontrak'} berakhir: ${sisaL(daysBetween(TODAY, e))}</div><button class="btn sm" style="margin-top:12px" data-act="kr-remind" data-id="${k.id}">${ic('bell')} Kirim reminder</button>` : ''}</div>`)}
+    ${card('Kontrak', `<div class="card-b">${kv('Status', stPeg(k))}${kv('Tanggal join', fdy(k.join))}${kv('Awal kontrak', fdy(k.kontrakMulai))}${k.statusKontrak === 'Probation' || k.probAkhir ? kv('Akhir probation', fdy(k.probAkhir)) : ''}${kv('Akhir kontrak', fdy(k.kontrakAkhir))}${k.keluar ? kv('Keluar', fdy(k.keluar)) : ''}${e && krAktif(k) ? `<div class="kbar" role="img" aria-label="${pct ?? 0}% masa ${k.statusKontrak === 'Probation' ? 'probation' : 'kontrak'} sudah berjalan"><i style="width:${pct ?? 0}%;background:var(--${daysBetween(TODAY, e) <= 7 ? 'red' : daysBetween(TODAY, e) <= 30 ? 'amber' : 'brand'})"></i></div><div class="muted" style="font-size:12.5px;margin-top:6px">${k.statusKontrak === 'Probation' ? 'Probation' : 'Kontrak'} berakhir: ${sisaL(daysBetween(TODAY, e))}</div><button class="btn sm" style="margin-top:12px" data-act="kr-remind" data-id="${k.id}">${ic('bell')} Kirim reminder</button>` : ''}</div>`)}
     ${card('Data kerja', `<div class="card-b">${kv('Level', esc(x.level))}${kv('Divisi', esc(x.dept || '–'))}${kv('Perusahaan', esc(x.company))}${kv('Atasan', x.atasan ? esc(user(x.atasan).nama) : '–')}${kv('Email', esc(x.email || '–'))}${kv('No. WhatsApp', esc(x.hp || '–'))}${kv('Akun HCS', u ? ({ aktif: 'Aktif', undangan: 'Undangan terkirim', nonaktif: 'Nonaktif' })[u.akun] || esc(u.akun) : 'Belum punya akun')}</div>`)}
     ${card('Riwayat reminder', rem.length ? `<div class="list">${rem.map(remRow).join('')}</div>` : empty('Belum pernah diingatkan.'))}
   </div></div>`;
@@ -103,7 +103,7 @@ function krForm(k) {
   <div class="f"><label>Email</label><input type="email" name="email" value="${esc(x.email || '')}"${dis(u)}></div><div class="f"><label>No. WhatsApp</label><input type="text" inputmode="tel" name="hp" value="${esc(x.hp || '')}" placeholder="08…"></div>
   <div class="f"><label>Status kepegawaian</label><select name="statusKontrak">${opts([['', 'Belum diisi'], ...PEG.map(s => [s, s])], c.statusKontrak || '')}</select></div><div class="f"><label>Tanggal join</label><input type="date" name="join" value="${c.join || ''}"></div>
   <div class="f"><label>Awal kontrak</label><input type="date" name="kontrakMulai" value="${c.kontrakMulai || ''}"></div><div class="f"><label>Akhir kontrak</label><input type="date" name="kontrakAkhir" value="${c.kontrakAkhir || ''}"></div>
-  <div class="f"><label>Akhir probation</label><input type="date" name="probAkhir" value="${c.probAkhir || ''}"><span class="hint">Isi bila status Probation</span></div></div>`;
+  <div class="f"><label>Akhir probation</label><input type="date" name="probAkhir" value="${c.probAkhir || ''}"><span class="hint">Isi bila status Probation, atau PKWT yang masih masa probation</span></div></div>`;
 }
 function krCheck(v) {
   if (v.kontrakMulai && v.kontrakAkhir && v.kontrakAkhir <= v.kontrakMulai) return 'Akhir kontrak harus setelah awal kontrak';
@@ -113,7 +113,7 @@ function krCheck(v) {
   return '';
 }
 /* review yang sedang berjalan mengikuti tanggal kontrak terbaru */
-function krReviewSync(k) { const u = krUser(k), r = u && reviewFor(u), e = contractEnd(k), j = k.statusKontrak === 'Probation' ? 'probation' : k.statusKontrak === 'PKWT' ? 'pkwt' : null; if (!r || !e || !j || r.keputusan) return; if (r.jenis !== j) { r.jenis = j; addLog(r, 'Jenis review diubah', j === 'probation' ? 'Probation' : 'PKWT'); } if (r.akhir !== e) { r.akhir = e; addLog(r, 'Tanggal akhir disesuaikan', fdy(e)); } }
+function krReviewSync(k) { const u = krUser(k), r = u && reviewFor(u), e = contractEnd(k), j = jenisAkhir(k); if (!r || !e || !j || r.keputusan) return; if (r.jenis !== j) { r.jenis = j; addLog(r, 'Jenis review diubah', j === 'probation' ? 'Probation' : 'PKWT'); } if (r.akhir !== e) { r.akhir = e; addLog(r, 'Tanggal akhir disesuaikan', fdy(e)); } }
 function krSave(k, v, idn) {
   const u = krUser(k);
   if (u) {
@@ -186,7 +186,7 @@ const TPL_TAMBAHAN = {
   kontrak_atasan_na: { judul: 'Reminder kontrak · atasan dari karyawan belum punya akun', wa: 'Halo {atasan},\n\nKami informasikan {jenis} {nama} ({posisi}) akan berakhir pada {akhir}.\n\nMohon infokan ke HC paling lambat {batas} apakah {nama} diperpanjang, diangkat tetap, atau tidak diperpanjang.\n\nTerima kasih,\nTim HCGA Momiasi Indonesia', subjek: 'Konfirmasi {jenis} – {nama}' }
 };
 const taTpls = () => ({ ...S.taTpl, ...Object.fromEntries(Object.entries(TPL_TAMBAHAN).map(([k, t]) => [k, S.taTpl[k] || { ...t }])) });
-const remL = k => k.statusKontrak === 'Probation' ? 'masa probation' : k.statusKontrak === 'Magang' ? 'masa magang' : 'kontrak PKWT';
+const remL = k => jenisAkhir(k) === 'probation' ? 'masa probation' : k.statusKontrak === 'Magang' ? 'masa magang' : 'kontrak PKWT';
 /* pengingat untuk periode kontrak yang sekarang (perpanjangan = mulai dari nol lagi) */
 function krReminders(k, all) {
   const e = contractEnd(k), own = (k.reminders || []).slice();

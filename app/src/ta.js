@@ -102,11 +102,21 @@ const kalBatalSemua = c => Promise.all(c.invites.filter(i => i.cal && i.tgl >= T
 const lastInv = (c, jenis) => c.invites.filter(i => i.jenis === jenis).slice(-1)[0];
 const nextWorkday = n => { let x = addDays(TODAY, n); while ([0, 6].includes(dt(x).getDay())) x = addDays(x, 1); return x; };
 const hariTgl = s => `${HARIL[dt(s).getDay()]}, ${fdl(s)}`;
-function contractEnd(x) { const k = KT(x); return k.statusKontrak === 'Probation' ? k.probAkhir : k.statusKontrak === 'PKWT' || (k.statusKontrak === 'Magang' && k === x) ? k.kontrakAkhir : null; }
+/* Karyawan PKWT yang masih menjalani probation (tanggal akhir probation diisi, sebelum akhir kontrak):
+   yang diingatkan lebih dulu adalah akhir probation; setelah review probation selesai, beralih ke akhir kontrak. */
+function probDalamPkwt(x) {
+  const k = KT(x);
+  if (k.statusKontrak !== 'PKWT' || !k.probAkhir || (k.kontrakAkhir && k.probAkhir >= k.kontrakAkhir)) return false;
+  const id = k.userId || null, rv = id ? S.reviews.filter(r => r.userId === id && r.jenis === 'probation') : [];
+  if (rv.some(r => r.status === 'selesai' && r.akhir === k.probAkhir)) return false;
+  return k.probAkhir >= addDays(TODAY, -7) || rv.some(r => r.status === 'berjalan');
+}
+const jenisAkhir = x => { const k = KT(x); return k.statusKontrak === 'Probation' || probDalamPkwt(x) ? 'probation' : k.statusKontrak === 'PKWT' ? 'pkwt' : null; };
+function contractEnd(x) { const k = KT(x); return k.statusKontrak === 'Probation' || probDalamPkwt(x) ? k.probAkhir : k.statusKontrak === 'PKWT' || (k.statusKontrak === 'Magang' && k === x) ? k.kontrakAkhir : null; }
 function reviewFor(u) { return S.reviews.find(r => r.userId === u.id && r.status === 'berjalan'); }
 function ensureReview(u) {
   let r = reviewFor(u);
-  if (!r) { r = { id: 'rv' + uid(), userId: u.id, jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', akhir: contractEnd(u), status: 'berjalan', reminders: [], log: [] }; S.reviews.push(r); }
+  if (!r) { r = { id: 'rv' + uid(), userId: u.id, jenis: jenisAkhir(u) || 'pkwt', akhir: contractEnd(u), status: 'berjalan', reminders: [], log: [] }; S.reviews.push(r); }
   return r;
 }
 const jenisL = r => r.jenis === 'probation' ? 'masa probation' : 'kontrak PKWT';
@@ -613,8 +623,8 @@ function vTaKontrak(q) {
   const emps = S.users.filter(u => ['Probation', 'PKWT'].includes(KT(u).statusKontrak) && !sudahKeluar(u));
   const soon = emps.filter(u => { const e = contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; }).sort((a, b) => contractEnd(a).localeCompare(contractEnd(b)));
   let body = '';
-  const rvJenis = u => reviewFor(u)?.jenis || (KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt');
-  const akRow = u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: rvJenis(u), reminders: [] }))}</td><td class="r" style="width:${isSuper() ? 210 : 110}px;white-space:nowrap">${isSuper() ? `<button class="btn sm ghost" data-act="rv-close" data-u="${u.id}">Tutup tanpa PR</button> ` : ''}<a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; };
+  const rvJenis = u => reviewFor(u)?.jenis || jenisAkhir(u) || 'pkwt';
+  const akRow = u => { const r = reviewFor(u), e = contractEnd(u), n = daysBetween(TODAY, e); return `<tr class="click" data-href="#/review/${u.id}"><td style="width:210px"><b>${esc(u.nama)}</b><span class="s">${esc(u.jabatan)} · ${KT(u).statusKontrak}${probDalamPkwt(u) ? " · masa probation" : ""}</span></td><td class="num" style="width:120px">${fds(e)}<span class="s" style="color:var(--${n <= 7 ? 'red' : 'amber'})">${n < 0 ? 'lewat ' + -n + ' hari' : n + ' hari lagi'}</span></td><td>${stepLine(rvSteps(r || { jenis: rvJenis(u), reminders: [] }))}</td><td class="r" style="width:${isSuper() ? 210 : 110}px;white-space:nowrap">${isSuper() ? `<button class="btn sm ghost" data-act="rv-close" data-u="${u.id}">Tutup tanpa PR</button> ` : ''}<a class="btn sm" href="#/review/${u.id}">Kelola</a></td></tr>`; };
   const akTabel = (list, kosong) => list.length ? `<div class="tw"><table class="t lines"><thead><tr><th>Karyawan</th><th>Berakhir</th><th>Line proses</th><th></th></tr></thead><tbody>${list.map(akRow).join('')}</tbody></table></div>` : `<div class="card-b muted" style="font-size:13px">${kosong}</div>`;
   const sProb = soon.filter(u => rvJenis(u) === 'probation'), sPkwt = soon.filter(u => rvJenis(u) !== 'probation');
   if (tab === 'aksi') body = soon.length ? fbar('kaksi', { status: false, ph: 'Cari karyawan…' })
@@ -631,7 +641,7 @@ function vReview(uidv) {
   if (!u.id) return notFound();
   if (!(isHCGA() || u.atasan === me().id)) return noAccess();
   const r = reviewFor(u) || S.reviews.filter(x => x.userId === u.id).slice(-1)[0];
-  const e = contractEnd(u), jn = KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt';
+  const e = contractEnd(u), jn = jenisAkhir(u) || 'pkwt';
   const rr = r || { jenis: jn, reminders: [], log: [] };
   const hc = isHCGA();
   const sa = isSuper() && r && r.status === 'berjalan', ub = `data-u="${u.id}"`;
@@ -775,7 +785,7 @@ function vDashTAReal() {
     <div>${card('Pipeline kandidat', `<div class="card-b">${fun}</div>`, '', 'semua lowongan')}${card('Sumber kandidat', `<div class="card-b">${hbar(src, v => v + ' orang')}</div>`)}</div>
     <div>${card('Karyawan baru bergabung', `<div class="card-b">${colChart(m6.map((m, i) => ({ label: BLN[+m.slice(5) - 1], value: hires[i], tip: `${BULAN[+m.slice(5) - 1]}: ${hires[i]} orang` })), v => v + ' org', v => String(v))}</div>`, '', '6 bulan terakhir')}
       ${card('Interview terdekat', iv.length ? `<div class="list">${iv.map(x => row({ href: `#/kandidat/${x.c.id}`, tag: x.i.jenis === 'hr' ? 'HR' : 'User', title: esc(x.c.nama), sub: `${relDay(x.i.tgl)} ${jam(x.i.jam)} · ${esc(FP(x.c.fpkId).jabatan)}`, right: invPill(x.i.status) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-jadwal">Jadwal</a>')}
-      ${card('Probation & kontrak berakhir ≤ 30 hari', ending.length ? `<div class="list">${ending.map(u => row({ href: `#/review/${u.id}`, title: esc(u.nama), sub: `${KT(u).statusKontrak} · berakhir ${fd(contractEnd(u))}`, right: stepLine(rvSteps(reviewFor(u) || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] })) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-kontrak">Kelola</a>')}</div>
+      ${card('Probation & kontrak berakhir ≤ 30 hari', ending.length ? `<div class="list">${ending.map(u => row({ href: `#/review/${u.id}`, title: esc(u.nama), sub: `${KT(u).statusKontrak}${probDalamPkwt(u) ? " · masa probation" : ""} · berakhir ${fd(contractEnd(u))}`, right: stepLine(rvSteps(reviewFor(u) || { jenis: KT(u).statusKontrak === 'Probation' ? 'probation' : 'pkwt', reminders: [] })) })).join('')}</div>` : empty('Tidak ada.'), '<a class="link" href="#/ta-kontrak">Kelola</a>')}</div>
   </div>
   ${card('Posisi terbuka', fpkTable(open))}`;
 }
