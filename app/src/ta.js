@@ -737,12 +737,33 @@ function rvRingkas(r) {
   rows.push(['Kekuatan utama', li(kuat)], ['Area perbaikan', li(baiki)]);
   return rows;
 }
+/* kesimpulan otomatis dari employment review karyawan, 360° dan hasil final atasan (bukan ditulis HC) */
+function rvKesimpulan(r) {
+  const u = user(r.userId), prob = r.jenis === 'probation', h3 = a360Untuk(r), out = [];
+  const bersih = t => String(t).trim().replace(/[.;,\s]+$/, ''), kecil = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+  const tingkat = v => v >= 8.5 ? 'sangat baik' : v >= 7.5 ? 'baik' : v >= 6.5 ? 'cukup' : 'perlu perhatian';
+  if (h3 && h3 !== 'muat' && h3.n) out.push(`Assessment 360° rata-rata ${f1(h3.avg)}/10 dari ${h3.n} penilai (${tingkat(h3.avg)})${h3.kuat && h3.kuat.length ? `, dengan kekuatan menonjol: ${h3.kuat.slice(0, 2).map(x => kecil(bersih(x))).join('; ')}` : ''}.`);
+  if (r.ecr) out.push(`Dalam ${ecrNama(r)}, ${u.nama} menyatakan "${r.ecr.plan}" dengan kepuasan rata-rata ${f1(avg(r.ecr.s))}/10${r.ecr.alasan && r.ecr.alasan !== '-' ? ` (${kecil(bersih(r.ecr.alasan))})` : ''}.`);
+  if (r.perf) {
+    const at = user(r.perf.by);
+    out.push(`Hasil final ${prob ? 'probation' : 'PKWT'} dari ${at.nama}: "${r.perf.rek}"${r.perf.catatan ? `, ${kecil(bersih(r.perf.catatan))}` : ''}.`);
+    const baiki = r.perf.perbaikan && r.perf.perbaikan !== '-' ? r.perf.perbaikan.split('\n').map(x => x.replace(/^\s*(\d+[.)]|[-•*])\s*/, '').trim()).filter(Boolean)[0] : (h3 && h3.masukan && h3.masukan[0]);
+    if (baiki) out.push(`Area yang perlu dikembangkan: ${kecil(bersih(baiki))}.`);
+  }
+  if (!out.length) return '';
+  const rek = r.perf ? F_PERF_REK.indexOf(r.perf.rek) : -1, plan = r.ecr ? r.ecr.plan : '';
+  const akhir = /^Tidak bersedia/.test(plan) ? `${u.nama} tidak bersedia melanjutkan, sehingga perlu dikonfirmasi sebelum keputusan diambil.`
+    : rek === 2 ? 'Secara keseluruhan, penilaian belum mendukung kelanjutan hubungan kerja.'
+    : rek === 0 && (!h3 || h3 === 'muat' || !h3.n || h3.avg >= 7) && (!plan || /^Bersedia/.test(plan)) ? 'Secara keseluruhan, penilaian mendukung kelanjutan hubungan kerja.'
+    : r.perf ? 'Secara keseluruhan, masih ada catatan yang perlu dipertimbangkan sebelum keputusan diambil.' : 'Hasil final dari atasan belum ada, jadi kesimpulan belum lengkap.';
+  return out.join(' ') + ' ' + akhir;
+}
 function vPR(id) {
   const r = RV(id); if (!r) return notFound();
   const u = user(r.userId); if (!(isHCGA() || u.atasan === me().id)) return noAccess();
   const sec = (t, body) => `<h3 class="prh">${t}</h3>${body}`;
   const tbl = (labels, s, c) => `<table class="lt sc"><tr><th>Aspek</th><th>Nilai</th><th>Catatan</th></tr>${labels.map((l, i) => `<tr><td>${esc(l)}</td><td style="text-align:center">${s[i]}</td><td>${c && c[i] && c[i] !== '-' ? esc(c[i]) : ''}</td></tr>`).join('')}<tr><td><b>Rata-rata</b></td><td style="text-align:center"><b>${f1(avg(s))}</b></td><td></td></tr></table>`;
-  return `<div class="ptool"><a class="back" style="margin:0" href="#/review/${u.id}">${ic('left')} Kembali</a><div class="btns">${isHCGA() ? `<button class="btn" data-act="rv-kesimpulan" data-id="${r.id}">${ic('edit')} ${r.kesimpulan ? 'Ubah' : 'Tulis'} kesimpulan HC</button>` : ''}<button class="btn primary" data-act="print">${ic('dl')} Unduh / cetak PDF</button></div></div>
+  return `<div class="ptool"><a class="back" style="margin:0" href="#/review/${u.id}">${ic('left')} Kembali</a><button class="btn primary" data-act="print">${ic('dl')} Unduh / cetak PDF</button></div>
   <div class="paper"><div class="ph"><div class="lw">${LOGO()}</div><div class="meta">HCGA Momiasi<br>Dicetak ${fdt(Date.now())}</div></div>
     <h2>PERFORMANCE REVIEW ${r.jenis === 'probation' ? 'PROBATION' : 'KONTRAK (PKWT)'}</h2><div class="nomor">${esc(u.nama)} · ${esc(u.jabatan)} · ${esc(u.dept)}</div>
     <table class="lt"><tr><td>Atasan langsung</td><td>${esc(user(u.atasan).nama)}</td></tr><tr><td>Company</td><td>${esc(u.company || 'Momiasi Indonesia')}</td></tr><tr><td>Status</td><td>${r.jenis === 'probation' ? 'Probation' : 'PKWT'} · berakhir ${fdl(r.akhir)}</td></tr><tr><td>Presentasi final</td><td>${r.agenda ? `${hariTgl(r.agenda.tgl)}, ${jam(r.agenda.jam)}` : '–'}</td></tr></table>
@@ -754,7 +775,7 @@ function vPR(id) {
       if (!h3 || !h3.n) return sec('Hasil Assessment 360°', `<div class="prbox">${rvSk(r, 'a360') ? 'Dilewati' + (r.skip.a360.alasan ? ': ' + esc(r.skip.a360.alasan) : '') : 'Belum ada hasil.'}</div>`);
       return sec('Hasil Assessment 360°', A360_URUT.filter(k => h3.per[k].n).map(k => `<table class="lt sc"><tr><th>${A360_KAT[k].l} <span style="font-weight:400">(${A360_KAT[k].dari.toLowerCase()} · ${h3.per[k].n} penilai)</span></th><th style="width:70px">Nilai</th></tr>${h3.per[k].asp.map(x => `<tr><td>${esc(x.n)}</td><td style="text-align:center">${f1(x.v)}</td></tr>`).join('')}<tr><td><b>Rata-rata</b></td><td style="text-align:center"><b>${f1(h3.per[k].avg)}</b></td></tr></table>`).join('') + `<table class="lt"><tr><td><b>Rata-rata keseluruhan</b></td><td><b>${f1(h3.avg)}</b> / 10 · ${h3.n} dari ${h3.tot} penilai</td></tr><tr><td>Kekuatan</td><td>${li(h3.kuat)}</td></tr><tr><td>Masukan evaluasi</td><td>${li(h3.masukan)}</td></tr></table>`); })()}
     ${sec('Final ' + (r.jenis === 'probation' ? 'Probation' : 'PKWT') + ' · Performance review pendamping', r.perf ? `<table class="lt"><tr><td>Pendamping / penilai</td><td>${esc(user(r.perf.by).nama)} · ${esc(user(r.perf.by).jabatan)}</td></tr><tr><td>Hal positif yang menonjol</td><td style="white-space:pre-line">${esc(r.perf.positif)}</td></tr><tr><td>Hal yang perlu diperbaiki</td><td>${esc(r.perf.perbaikan)}</td></tr><tr><td>Kesan & rekomendasi</td><td><b>${esc(r.perf.rek)}</b></td></tr><tr><td>Catatan tambahan</td><td>${esc(r.perf.catatan)}</td></tr></table>` : `<div class="prbox">${rvSk(r, 'perf') ? 'Dilewati' + (r.skip.perf.alasan ? ': ' + esc(r.skip.perf.alasan) : '') : 'Belum diisi.'}</div>`)}
-    ${sec('Ringkasan penilaian', `<table class="lt">${rvRingkas(r).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}<tr><td><b>Kesimpulan HC</b></td><td style="white-space:pre-line">${r.kesimpulan ? esc(r.kesimpulan.teks) + `<div style="color:#667;font-size:11px;margin-top:4px">${esc(user(r.kesimpulan.by).nama)} · ${fdt(r.kesimpulan.at)}</div>` : '<span style="color:#889">Belum ditulis.</span>'}</td></tr></table>`)}
+    ${sec('Ringkasan penilaian', `<table class="lt">${rvRingkas(r).map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}<tr><td><b>Kesimpulan</b></td><td>${esc(rvKesimpulan(r)) || '<span style="color:#889">Belum ada penilaian.</span>'}</td></tr></table>`)}
     ${sec('Keputusan perusahaan', r.keputusan ? `<p><b>${esc(r.keputusan.hasil)}</b>${kepPeriode(r.keputusan)}${r.keputusan.catatan ? ' · ' + esc(r.keputusan.catatan) : ''} · ${fdt(r.keputusan.at)}</p>` : '<div class="prbox">Belum ditetapkan.</div>')}
     ${(() => { const hcm = S.users.find(x => x.jabatan === 'HCGA Manager' && !sudahKeluar(x));
       return `<div class="sig" style="grid-template-columns:repeat(2,1fr)"><div><div>Atasan langsung</div><div class="box"></div><b>${esc(user(u.atasan).nama)}</b></div><div><div>HCGA Manager</div><div class="box"></div><b>${hcm ? esc(hcm.nama) : '&nbsp;'}</b></div></div>`; })()}
@@ -952,10 +973,6 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
     modal('Agenda final ' + (r.jenis === 'probation' ? 'probation' : 'PKWT'), `<div class="fgrid"><div class="f"><label>Tanggal</label><input type="date" name="tgl" value="${r.agenda?.tgl || addDays(TODAY, 3)}"></div>${wktField('jam', 'Jam', r.agenda?.jam || '10:00', 8 * 60, 17 * 60, 1)}<div class="f"><label>Mode</label><select name="mode">${opts(['Offline', 'Online'], r.agenda?.mode)}</select></div><div class="f"><label>Lokasi</label><input type="text" name="lokasi" value="${esc(r.agenda?.lokasi || 'Ruang Meeting 1, ' + KANTOR)}"></div></div><p class="muted" style="margin:0;font-size:12.5px">${esc(u.nama)} dan HC akan mendapat notifikasi. Setelah disimpan, buka link Google Calendar di langkah 4 untuk membuat undangan.</p>`, 'Jadwalkan', fd => {
       r.agenda = { tgl: fd.get('tgl'), jam: fd.get('jam'), mode: fd.get('mode'), lokasi: fd.get('lokasi'), at: Date.now() }; addLog(r, 'Menjadwalkan agenda final', `${hariTgl(r.agenda.tgl)} ${jam(r.agenda.jam)}`);
       notify(u.id, `Agenda final ${r.jenis === 'probation' ? 'probation' : 'PKWT'} Anda: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)} bersama ${a.nama}`, '#/lnd-tugas'); notifyHC('ta', `${a.nama} menjadwalkan agenda final ${u.nama}: ${fds(r.agenda.tgl)} ${jam(r.agenda.jam)}`, `#/review/${u.id}`); rerender(); toast('Agenda final dijadwalkan'); }); },
-  'rv-kesimpulan': d => { const r = RV(d.id);
-    modal('Kesimpulan HC', `<div class="rvsum"><div class="rc-nh">Ringkasan penilaian</div><dl class="d">${rvRingkas(r).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div><div class="f"><label>Kesimpulan HC</label><textarea name="kesimpulan" rows="5" placeholder="Kesimpulan dari semua penilaian: kinerja, sikap, kecocokan dengan tim, dan alasan keputusan.">${esc(r.kesimpulan?.teks || '')}</textarea></div>`, 'Simpan', fd => {
-      const t = (fd.get('kesimpulan') || '').trim(); if (!t) { toast('Kesimpulan belum diisi'); return false; }
-      r.kesimpulan = { teks: t, by: me().id, at: Date.now() }; addLog(r, 'Menulis kesimpulan HC'); save(); render(); toast('Kesimpulan disimpan'); }); },
   'rv-decide': d => { const u = user(d.u), r = reviewFor(u);
     keputusanModal(u, r, 'Keputusan perusahaan', `<p class="muted" style="margin:0;font-size:12.5px">${r.perf ? `Rekomendasi atasan: ${esc(r.perf.rek)} · ${esc(r.perf.catatan)}` : 'Performance review atasan dilewati.'}</p>`, false); },
   'rv-close': d => { const u = user(d.u), r = ensureReview(u);
@@ -989,14 +1006,10 @@ function keputusanModal(u, r, title, info, tanpaPR) {
       <div class="f" data-kp="akhir"><label data-kp="akhirL">Kontrak berakhir</label><input type="date" name="akhir"></div>
     </div>
     <p class="muted" data-kp="none" style="margin:0 0 12px;font-size:12.5px"></p>
-    ${tanpaPR ? '' : `<div class="rvsum"><div class="rc-nh">Ringkasan penilaian</div><dl class="d">${rvRingkas(r).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>
-    <div class="f"><label>Kesimpulan HC</label><textarea name="kesimpulan" rows="4" placeholder="Kesimpulan dari semua penilaian di atas: kinerja, sikap, kecocokan dengan tim, dan alasan keputusan.">${esc(r.kesimpulan?.teks || '')}</textarea><span class="hint">Tampil di dokumen Performance Review sebelum Keputusan perusahaan.</span></div>`}
+    ${tanpaPR ? '' : `<div class="rvsum"><div class="rc-nh">Ringkasan penilaian</div><dl class="d">${rvRingkas(r).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}${rvKesimpulan(r) ? `<dt>Kesimpulan</dt><dd>${esc(rvKesimpulan(r))}</dd>` : ''}</dl></div>`}
     ${noteField(tanpaPR ? 'Alasan tanpa PR' : 'Catatan', tanpaPR)}${info}`, tanpaPR ? 'Tutup review' : 'Simpan keputusan', fm => {
     const h = fm.get('h'), note = fm.get('note').trim(), lanjut = fm.get('lanjut'), m = fm.get('mulai'), e = fm.get('akhir'), mode = kpMode(h, lanjut);
     if (tanpaPR && !note) { toast('Alasan wajib diisi'); return false; }
-    const ksp = (fm.get('kesimpulan') || '').trim();
-    if (!tanpaPR && !ksp) { toast('Tulis kesimpulan HC dulu'); return false; }
-    if (ksp && ksp !== r.kesimpulan?.teks) r.kesimpulan = { teks: ksp, by: me().id, at: Date.now() };
     if (mode.mulai && !m) { toast('Isi tanggal mulai'); return false; }
     if (mode.akhir && (!e || e <= (mode.mulai ? m : r.akhir))) { toast(mode.mulai ? 'Tanggal berakhir harus setelah tanggal mulai' : 'Tanggal berakhir probation harus setelah ' + fd(r.akhir)); return false; }
     const dur = mode.akhir ? (+fm.get('dur') || Math.max(1, Math.round(daysBetween(mode.mulai ? m : r.akhir, e) / 30.4))) : 0;
