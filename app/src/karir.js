@@ -28,8 +28,6 @@ const kmAkses = k => [...new Set([...KM_KOM.flatMap(c => (k.asm?.[c.k]?.aktif &&
 const kmIkut = (k, m = me().id) => k.userId === m || (k.akses || []).includes(m);
 const kmNilaiOf = (k, kom) => (S.karirNilai || []).filter(n => n.karirId === k.id && n.kom === kom);
 const kmSuratOf = (k, kid, jenis) => (S.karirSurat || []).filter(s => s.karirId === k.id && s.kandidat === kid && s.jenis === jenis).sort((a, b) => (b.ver || 1) - (a.ver || 1))[0];
-// komponen yang dipilih pengaju (pengajuan lama tanpa pilihan = semua komponen)
-const kmPilihan = k => Array.isArray(k.komponen) && k.komponen.length ? k.komponen : KM_KOM.map(c => c.k);
 const kmKurangKat = ks => Object.keys(KM_KAT).filter(kat => !KM_KOM.some(c => c.kat === kat && ks.includes(c.k)));
 const kmKomList = ks => Object.entries(KM_KAT).map(([kat, l]) => `<span class="kmkl"><b>${l}:</b> ${KM_KOM.filter(c => c.kat === kat && ks.includes(c.k)).map(c => c.l).join(', ') || '–'}</span>`).join('');
 const kmJudulTujuan = k => `${esc(k.tujuan.jabatan)} · ${esc(k.tujuan.level)} · ${esc(k.tujuan.dept)}`;
@@ -101,13 +99,11 @@ function vKarirForm(q) {
   const ed = ajuEdit('karir', q), jenis = ed ? ed.jenis : q.j === 'demosi' ? 'demosi' : 'promosi';
   return `<a class="back" href="${ed ? '#/karir/' + ed.id : '#/karir'}">${ic('left')} Career Movement</a>
   <div class="page-head"><div><h1>${ed ? `Ubah Pengajuan <span class="faint num">${ed.no}</span>` : 'Ajukan Promosi / Demosi'}</h1><p class="muted">Diajukan ke HC. Setelah disetujui, ${jenis === 'promosi' ? 'kandidat mengikuti assessment lalu calibration meeting' : 'langsung ke calibration meeting'}.</p></div></div>
-  <form class="card" style="max-width:820px" data-form="karir" novalidate${ed ? ajuFormAttr(ed, { jenis: ed.jenis, jabatan: ed.tujuan.jabatan, level: ed.tujuan.level, dept: ed.tujuan.dept, alasan: ed.alasan, komponen: ed.komponen || [] }) : ''}><div class="card-b form"><div class="fgrid">
+  <form class="card" style="max-width:820px" data-form="karir" novalidate${ed ? ajuFormAttr(ed, { jenis: ed.jenis, jabatan: ed.tujuan.jabatan, level: ed.tujuan.level, dept: ed.tujuan.dept, alasan: ed.alasan }) : ''}><div class="card-b form"><div class="fgrid">
     <div class="f full"><span class="lb">Jenis</span><div class="choice"><label><input type="radio" name="jenis" value="promosi"${jenis === 'promosi' ? ' checked' : ''}><span><b>Promosi</b><span>Naik jabatan / level · melalui assessment</span></span></label><label><input type="radio" name="jenis" value="demosi"${jenis === 'demosi' ? ' checked' : ''}><span><b>Demosi</b><span>Turun jabatan / level · tanpa assessment</span></span></label></div></div>
     <div class="f full"><label>Posisi tujuan</label><input type="text" name="jabatan" placeholder="mis. Content Lead"></div>
     <div class="f"><label>Level</label><select name="level">${opts(LEVELS, 'Koordinator')}</select></div>
     <div class="f"><label>Divisi</label><select name="dept">${opts(divisiList(), me().dept)}</select></div>
-    <div class="f full kmkom"><span class="lb">Komponen assessment</span><div class="kmkg">${Object.entries(KM_KAT).map(([kat, l]) => `<div class="kmkc"><div class="kmkc-h">${l}</div>${KM_KOM.filter(c => c.kat === kat).map(c => `<label><input type="checkbox" name="komponen" value="${c.k}"> ${c.l}</label>`).join('')}</div>`).join('')}</div>
-      <span class="hint">Pilih minimal satu di setiap kategori. Penilai dan jadwal tiap komponen diatur HC setelah pengajuan disetujui.</span></div>
     <div class="f full"><label>Alasan</label><textarea name="alasan" rows="4" placeholder="Kebutuhan posisi, hasil talent mapping, pertimbangan kinerja…"></textarea></div>
     <div class="f full"><span class="lb">Kandidat</span><div id="kmKand">${(ed ? ed.kandidat : ['']).map(kmKandRow).join('')}</div>
       <div style="margin-top:8px"><button type="button" class="btn sm" data-act="km-kand-add">${ic('plus')} Tambah kandidat</button></div>
@@ -124,7 +120,7 @@ function vKarirDetail(id) {
   if (!hc && !kmIkut(k, m.id)) return noAccess();
   const lihatNilai = hc || k.userId === m.id || ['kalibrasi', 'offering', 'administrasi', 'selesai'].includes(k.status);
   let act = '';
-  if (k.status === 'menunggu_hc' && hc) act = `<div class="act amber"><div><b>Menunggu persetujuan HC</b><p>${k.jenis === 'promosi' ? 'Setelah disetujui, atur komponen assessment dan penilainya.' : 'Demosi tanpa assessment: setelah disetujui langsung ke calibration meeting.'}</p></div><div class="btns"><button class="btn danger" data-act="km-tolak" data-id="${k.id}">Tolak</button><button class="btn primary" data-act="km-setuju" data-id="${k.id}">Setujui</button></div></div>`;
+  if (k.status === 'menunggu_hc' && hc) act = `<div class="act amber"><div><b>Menunggu persetujuan HC</b><p>${k.jenis === 'promosi' ? 'Saat menyetujui, pilih komponen assessment yang dipakai. Penilai dan jadwalnya diatur setelah itu.' : 'Demosi tanpa assessment: setelah disetujui langsung ke calibration meeting.'}</p></div><div class="btns"><button class="btn danger" data-act="km-tolak" data-id="${k.id}">Tolak</button><button class="btn primary" data-act="km-setuju" data-id="${k.id}">Setujui</button></div></div>`;
   else if (k.status === 'menunggu_hc') act = `<div class="act"><div><b>Menunggu persetujuan HC</b><p>Anda akan mendapat notifikasi saat ada keputusan.</p></div></div>`;
   else if (k.status === 'assessment' && hc) { const bl = kmKom(k).filter(c => k.kandidat.some(kid => kmSkor(k, c.k, kid) == null)).length;
     act = `<div class="act"><div><b>Assessment berjalan</b><p>${bl ? `${bl} komponen belum lengkap nilainya.` : 'Semua komponen sudah ada nilainya.'} Lanjutkan ke calibration meeting bila sudah cukup.</p></div><button class="btn primary" data-act="km-ke-kal" data-id="${k.id}">Lanjut ke calibration</button></div>`; }
@@ -147,7 +143,7 @@ function vKarirDetail(id) {
     ${['administrasi', 'selesai'].includes(k.status) ? kmAdmCard(k, hc) : ''}
   </div>
   <div class="cols-main"><div>
-    ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pengaju</dt><dd>${esc(user(k.userId).nama)} · ${esc(user(k.userId).jabatan || '')}</dd><dt>Posisi tujuan</dt><dd>${kmJudulTujuan(k)}</dd>${k.jenis === 'promosi' ? `<dt>Komponen assessment</dt><dd class="kmkls">${kmKomList(k.status === 'menunggu_hc' ? kmPilihan(k) : kmKom(k).map(c => c.k))}</dd>` : ''}<dt>Alasan</dt><dd style="white-space:pre-line">${esc(k.alasan)}</dd>${(k.lampiran || []).length ? `<dt>Lampiran</dt><dd class="trlamp">${k.lampiran.map(x => trLampChip(x, k.userId)).join('')}</dd>` : ''}</dl></div>`)}
+    ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>Pengaju</dt><dd>${esc(user(k.userId).nama)} · ${esc(user(k.userId).jabatan || '')}</dd><dt>Posisi tujuan</dt><dd>${kmJudulTujuan(k)}</dd>${k.jenis === 'promosi' && k.asm ? `<dt>Komponen assessment</dt><dd class="kmkls">${kmKomList(kmKom(k).map(c => c.k))}</dd>` : ''}<dt>Alasan</dt><dd style="white-space:pre-line">${esc(k.alasan)}</dd>${(k.lampiran || []).length ? `<dt>Lampiran</dt><dd class="trlamp">${k.lampiran.map(x => trLampChip(x, k.userId)).join('')}</dd>` : ''}</dl></div>`)}
   </div><div>${card('Riwayat', `<div class="card-b">${timeline(k.log)}</div>`)}</div></div>`;
 }
 function kmAsmCard(k, hc) {
@@ -278,10 +274,12 @@ const KARIR_ACT = {
   'km-kand-add': () => $('#kmKand').insertAdjacentHTML('beforeend', kmKandRow('')),
   'km-row-add': (d, el) => el.closest('.f').querySelector('[data-km-rows]').insertAdjacentHTML('beforeend', `<div class="a3row">${upick(d.n, '', '')}<button type="button" class="ibtn" data-act="a3-del" aria-label="Hapus">${ic('x')}</button></div>`),
   'km-setuju': d => { const k = KMK(d.id);
-    modal('Setujui pengajuan?', k.jenis === 'promosi' ? `<p style="margin:0 0 10px">Komponen pilihan pengaju langsung aktif dengan penilai awal: pengaju dan Anda. Atur penilai dan jadwal tiap komponen setelah ini.</p><div class="kmkls">${kmKomList(kmPilihan(k))}</div>` : '<p style="margin:0">Demosi langsung ke calibration meeting dengan peserta awal: pengaju dan Anda.</p>', 'Setujui', () => {
+    const pilih = `<p style="margin:0 0 12px">Pilih komponen assessment yang dipakai, minimal satu di setiap kategori. Penilai awal: pengaju dan Anda; penilai dan jadwal bisa diatur setelah ini.</p><div class="kmkg">${Object.entries(KM_KAT).map(([kat, l]) => `<div class="kmkc"><div class="kmkc-h">${l}</div>${KM_KOM.filter(c => c.kat === kat).map(c => `<label><input type="checkbox" name="komponen" value="${c.k}"> ${c.l}</label>`).join('')}</div>`).join('')}</div>`;
+    modal('Setujui pengajuan?', k.jenis === 'promosi' ? pilih : '<p style="margin:0">Demosi langsung ke calibration meeting dengan peserta awal: pengaju dan Anda.</p>', 'Setujui', fd => {
       const pj = k.userId, hc = me().id;
       if (k.jenis === 'promosi') {
-        const pil = kmPilihan(k);
+        const pil = fd.getAll('komponen'), kurang = kmKurangKat(pil);
+        if (kurang.length) { toast(`Pilih minimal satu komponen ${kurang.map(x => KM_KAT[x].toLowerCase()).join(', ')}`); return false; }
         k.asm = Object.fromEntries(KM_KOM.map(c => [c.k, { aktif: pil.includes(c.k), tanggal: '', penilai: c.a360 ? [] : c.k === 'psiko' || c.k === 'tes' ? [hc] : [...new Set([pj, hc])], hasil: {} }]));
         k.status = 'assessment';
       } else { k.kal = { peserta: [...new Set([pj, hc])], tanggal: '', terpilih: [] }; k.status = 'kalibrasi'; }
@@ -369,12 +367,10 @@ const KARIR_CHANGE = {
 const KARIR_FORMS = {
   karir: (fd, f) => {
     const kand = [...new Set(fd.getAll('kandidat').filter(Boolean))], x = { jenis: fd.get('jenis'), tujuan: { jabatan: fd.get('jabatan').trim(), level: fd.get('level'), dept: fd.get('dept') }, alasan: fd.get('alasan').trim(), kandidat: kand };
-    if (x.jenis === 'promosi') x.komponen = fd.getAll('komponen');
     const err = [];
     if (!x.tujuan.jabatan) err.push('Isi posisi tujuan.');
     if (!x.alasan) err.push('Alasan wajib diisi.');
     if (!kand.length) err.push('Pilih minimal satu kandidat.');
-    if (x.jenis === 'promosi' && kmKurangKat(x.komponen).length) err.push(`Pilih minimal satu komponen assessment untuk ${kmKurangKat(x.komponen).map(k => KM_KAT[k].toLowerCase()).join(', ')}.`);
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     x.lampiran = [...JSON.parse(fd.get('lampiranLama') || '[]'), ...[...f.elements.lampiran.files].map(y => fileRef(y))];
     if (f.dataset.edit) { ajuSimpan('karir', f.dataset.edit, { ...x, akses: KMK(f.dataset.edit)?.akses || [] }, 'menunggu_hc', null, `pengajuan ${KM_JENIS[x.jenis].toLowerCase()} ${x.tujuan.jabatan}`); return; }
@@ -417,12 +413,12 @@ function karirSeed(now, D) {
   const L = (by, act, ago, note) => ({ t: now - ago, by, act, note: note || '' });
   const karir = [
     { id: 'km1', no: 'CM/2026/12/001', jenis: 'promosi', userId: 'u2', tglAju: iso(-9), status: 'assessment', tujuan: { jabatan: 'Content Lead', level: 'Koordinator', dept: 'Branding' },
-      alasan: 'Tim konten bertambah jadi 6 orang dan butuh lead yang mengkoordinasi kalender konten harian. Dari talent mapping Q4, tiga orang ini paling siap.', kandidat: ['u1', 'u12', 'u16'], lampiran: [], komponen: ['panel', 'tes', 'psiko', 'a360', 'sharing', 'buku'],
+      alasan: 'Tim konten bertambah jadi 6 orang dan butuh lead yang mengkoordinasi kalender konten harian. Dari talent mapping Q4, tiga orang ini paling siap.', kandidat: ['u1', 'u12', 'u16'], lampiran: [],
       asm: { panel: { aktif: true, tanggal: iso(-3), penilai: ['u2', 'u3'], hasil: {} }, tes: { aktif: true, tanggal: iso(-4), penilai: ['u3'], hasil: {} }, psiko: { aktif: true, tanggal: iso(-5), penilai: ['u3'], hasil: {} },
         a360: { aktif: true, tanggal: '', penilai: [], hasil: { u12: 7.4 } }, sharing: { aktif: true, tanggal: iso(2), penilai: ['u2', 'u6'], hasil: {} }, micro: { aktif: false, tanggal: '', penilai: [], hasil: {} }, buku: { aktif: true, tanggal: iso(4), penilai: ['u6'], hasil: {} } },
       akses: ['u2', 'u3', 'u6'], log: [L('u2', 'Mengajukan', 9 * D), L('u3', 'Menyetujui pengajuan', 8 * D), L('u3', 'Mengisi Psikotes', 5 * D), L('u3', 'Mengisi Promotion test', 4 * D), L('u2', 'Mengisi Interview panel', 3 * D)] },
     { id: 'km2', no: 'CM/2026/12/002', jenis: 'promosi', userId: 'u8', tglAju: iso(-1), status: 'menunggu_hc', tujuan: { jabatan: 'Social Media Lead', level: 'Supervisor', dept: 'Marketing & Sales' },
-      alasan: 'Nadia sudah dua kuartal memimpin campaign besar dan konsisten melampaui target engagement.', kandidat: ['u7'], lampiran: [], komponen: ['panel', 'psiko', 'a360', 'micro'], akses: [], log: [L('u8', 'Mengajukan', 1 * D)] }];
+      alasan: 'Nadia sudah dua kuartal memimpin campaign besar dan konsisten melampaui target engagement.', kandidat: ['u7'], lampiran: [], akses: [], log: [L('u8', 'Mengajukan', 1 * D)] }];
   const N = (kom, kid, by, s, c, ago) => ({ id: `kn-km1-${kom}-${kid}-${by}`, karirId: 'km1', kom, kandidat: kid, uid: by, s, catatan: c, at: now - ago });
   const karirNilai = [
     N('psiko', 'u1', 'u3', 7.5, 'Stabil, teliti, cocok untuk koordinasi.', 5 * D), N('psiko', 'u12', 'u3', 8, 'Inisiatif tinggi, perlu dilatih delegasi.', 5 * D), N('psiko', 'u16', 'u3', 6.5, 'Cenderung bekerja sendiri.', 5 * D),

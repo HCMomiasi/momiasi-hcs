@@ -1219,42 +1219,33 @@ function delegKartu() { const g = S.delegasi; return card('Delegasi saat cuti', 
       <div class="f"><label>Mulai</label><input type="date" name="mulai" value="${g?.mulai || TODAY}"></div><div class="f"><label>Sampai</label><input type="date" name="sampai" value="${g?.sampai || addDays(TODAY, 5)}"></div></div>
       <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk'); }
 /* daftar sub-modul persetujuan per modul (HC melihat semua; atasan/direktur hanya yang relevan) */
-function apprModul(p) {
-  const L = isHCGA() ? lndPending(true) : lndPending(), T = isHCGA() ? taPending(true) : taPending();
-  if (!isHCGA()) return [
-    ['Urusan Umum', null, [['dinas', 'Perjalanan dinas', 'bag', p.atasan], ['aset', 'Permintaan pembelian', 'box', p.asetAtasan]]],
-    ...(isDir() ? [['Akuisisi Talenta', null, [['fpk', 'Permintaan karyawan (FPK)', 'file', T.dir]]]] : []),
-    ['Pembelajaran & Pengembangan', null, [['training', 'Pengajuan pelatihan', 'grad', L.atasan]]]];
+/* tab persetujuan HC, dikelompokkan per divisi */
+function apprDivisi(p) {
+  const L = lndPending(true), T = taPending(true);
   return [
-    ['Urusan Umum', 'ga', [['dinas', 'Perjalanan dinas', 'bag', p.dinas], ['pesan', 'Tiket & uang muka', 'bag', p.pesan], ['settle', 'Realisasi dinas', 'file', p.settle], ['konsumsi', 'Konsumsi', 'cup', [...p.kons, ...p.ruangKons]], ['aset', 'Permintaan pembelian', 'box', p.aset]]],
-    ['Akuisisi Talenta', 'ta', [['fpk', 'Permintaan karyawan (FPK)', 'file', T.hc]]],
-    ['Pembelajaran & Pengembangan', 'lnd', [['training', 'Pengajuan pelatihan', 'grad', L.hc], ['piagam', 'Piagam', 'flag', L.piagam]]],
-    ['Performance Management', null, [['karir', 'Career movement', 'route', karirPendingHC()]]],
-    ['Administrasi', null, [['akun', 'Pendaftar akun', 'users', regPending()]]]];
-}
-const apprNama = x => (x.userId && user(x.userId)?.nama) || (x.u && user(x.u)?.nama) || x.nama || '';
-function apprKartu([k, l, i, list]) {
-  const n = list.length, nm = [...new Set(list.map(apprNama).filter(Boolean).map(s => s.split(' ')[0]))];
-  return `<a class="apc${n ? '' : ' nol'}" href="#/persetujuan?tab=${k}"><span class="apc-i">${ic(i)}</span><span class="apc-m"><b>${l}</b><span>${n ? esc(nm.slice(0, 3).join(', ')) + (nm.length > 3 ? ` +${nm.length - 3}` : '') : 'Tidak ada yang menunggu'}</span></span><span class="apc-n">${n}</span></a>`;
+    ['lnd', 'LnD & PM', [['training', 'Pelatihan', L.hc], ['piagam', 'Piagam', L.piagam], ['karir', 'Career Movement', karirPendingHC()]]],
+    ['ga', 'GA & Admin', [['dinas', 'Dinas', p.dinas], ['pesan', 'Tiket & Uang Muka', p.pesan], ['settle', 'Realisasi', p.settle], ['konsumsi', 'Konsumsi', [...p.kons, ...p.ruangKons]], ['aset', 'Permintaan Pembelian', p.aset], ['akun', 'Pendaftar Akun', regPending()]]],
+    ['ta', 'TA', [['fpk', 'FPK', T.hc]]]];
 }
 function karirApprTable(list) {
   return list.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Jenis</th><th>Posisi tujuan</th><th class="hide-sm">Kandidat</th><th>Pengaju</th><th></th></tr></thead><tbody>${list.map(k => `<tr class="click" data-href="#/karir/${k.id}"><td class="num">${k.no}<span class="s">${fd(k.tglAju)}</span></td><td>${KM_JENIS[k.jenis]}</td><td><b>${esc(k.tujuan.jabatan)}</b><span class="s">${esc(k.tujuan.level)} · ${esc(k.tujuan.dept)}</span></td><td class="hide-sm">${k.kandidat.map(id => esc(user(id).nama)).join(', ')}</td><td>${userCell(k.userId)}</td><td class="r"><a class="btn sm primary" href="#/karir/${k.id}">Tinjau</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada pengajuan career movement yang menunggu.');
 }
 function vPersetujuan(q) {
-  const p = isHCGA() ? pending(true) : pending(), G = apprModul(p), hc = isHCGA();
-  const deleg = hc ? '' : delegKartu();
-  const sub = hc ? `Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.` : 'Pengajuan tim Anda yang menunggu keputusan.';
-  const cari = G.find(([, , its]) => its.some(x => x[0] === q.tab));
-  if (!cari) {
-    const tot = G.reduce((a, [, , its]) => a + its.reduce((b, x) => b + x[3].length, 0), 0);
-    return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">${sub}</p></div>${tot ? `<span class="pill amber">${tot} menunggu</span>` : '<span class="pill teal">Semua beres</span>'}</div>
-    ${G.map(([nama, f, its]) => `<section class="apg"><h2 class="apg-h">${nama}${f && hc && !hcBoleh(f) ? ` <span class="faint">· dipegang tim ${HC_FUNGSI[f]}</span>` : ''}</h2><div class="apgrid">${its.map(apprKartu).join('')}</div></section>`).join('')}
-    ${deleg}`;
+  const p = isHCGA() ? pending(true) : pending();
+  if (!isHCGA()) {
+    const L = lndPending(), T = taPending();
+    return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Pengajuan tim Anda yang menunggu keputusan.</p></div></div>
+    ${card('Perjalanan dinas', p.atasan.length ? tripTable(p.atasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.atasan.length ? `${p.atasan.length} menunggu` : '')}
+    ${card('Permintaan pembelian', p.asetAtasan.length ? asetTable(p.asetAtasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.asetAtasan.length ? `${p.asetAtasan.length} menunggu` : '')}
+    ${isDir() ? card('Permintaan karyawan (FPK)', T.dir.length ? fpkTable(T.dir) : empty('Tidak ada FPK yang menunggu.'), '', T.dir.length ? T.dir.length + ' menunggu' : '') : ''}
+    ${card('Pengajuan training', L.atasan.length ? trTable(L.atasan, true) : empty('Tidak ada pengajuan training yang menunggu.'), '', L.atasan.length ? `${L.atasan.length} menunggu` : '')}
+    ${delegKartu()}`;
   }
-  const [gNama, , its] = cari, tab = q.tab, cur = its.find(x => x[0] === tab);
+  const G = apprDivisi(p), jml = its => its.reduce((a, x) => a + x[2].length, 0);
+  const div = G.find(g => g[2].some(x => x[0] === q.tab)) || G.find(g => g[0] === q.div) || G.find(g => jml(g[2])) || G[0];
+  const its = div[2], tab = its.some(x => x[0] === q.tab) ? q.tab : (its.find(x => x[2].length) || its[0])[0];
   let body = '';
-  if (!hc) body = tab === 'dinas' ? tripTable(p.atasan, true) : tab === 'aset' ? asetTable(p.asetAtasan, true) : tab === 'fpk' ? fpkTable(taPending().dir) : trTable(lndPending().atasan, true);
-  else {
+  {
     if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
     if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
     if (tab === 'aset') body = asetTable(p.aset, true);
@@ -1270,11 +1261,12 @@ function vPersetujuan(q) {
     if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
   if (tab === 'karir') body = karirApprTable(karirPendingHC());
   }
-  const tf = hc && { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
+  const tf = { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
   const lihat = tf && !hcBoleh(tf) ? `<div class="alert info hcf-info">${ic('eye')}<span>Approval ini dipegang <b>tim ${HC_FUNGSI[tf]}</b> (${hcFungsiIds(tf).map(id => esc(user(id).nama.split(' ')[0])).join(', ')}). Anda bisa melihat${tf === 'ta' ? ', kecuali FPK yang menunggu persetujuan HC Manager' : ''}${tf === 'ga' ? ', kecuali yang memang menunggu persetujuan Anda' : ''}.</span></div>` : '';
-  return `<a class="back" href="#/persetujuan">${ic('left')} Persetujuan</a>
-  <div class="page-head"><div><div class="eyebrow">${gNama}</div><h1>${cur[1]}</h1></div></div>
-  ${its.length > 1 ? `<div class="tabs">${its.map(([k, l, , list]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${list.length ? ' due' : ''}">${list.length}</span></a>`).join('')}</div>` : ''}
+  const cnt = n => `<span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span>`;
+  return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.</p></div></div>
+  <div class="tabs divtabs">${G.map(g => `<a href="#/persetujuan?div=${g[0]}" class="${g === div ? 'on' : ''}">${g[1]} ${cnt(jml(g[2]))}</a>`).join('')}</div>
+  ${its.length > 1 ? `<div class="tabs">${its.map(([k, l, list]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} ${cnt(list.length)}</a>`).join('')}</div>` : ''}
   ${lihat}${fbar('appr', { dept: true })}
   <section class="card">${body}</section>`;
 }

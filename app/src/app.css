@@ -1423,21 +1423,11 @@ fieldset.form{border:0;margin:0;min-width:0}
 .kmstack{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}.kmstack>.card{margin:0}
 .kmt td:first-child,.kmt th:first-child{min-width:190px}
 
-/* ===== Persetujuan · ringkasan per modul ===== */
-.apg{margin-bottom:22px}
-.apg-h{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
-.apg-h .faint{text-transform:none;letter-spacing:0;font-weight:400}
-.apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.apc{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;text-decoration:none;min-width:0;transition:border-color .15s,background .15s}
-.apc:hover{border-color:var(--brand);background:var(--surface-2)}
-.apc-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--brand-soft);color:var(--brand-ink)}
-.apc-m{display:flex;flex-direction:column;min-width:0;flex:1}.apc-m b{font-size:14px}
-.apc-m span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.apc-n{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
-.apc.nol .apc-i{background:var(--surface-2);color:var(--faint)}.apc.nol .apc-n{color:var(--faint);font-weight:500}.apc.nol .apc-m span{color:var(--faint)}
+/* ===== Persetujuan · tab per divisi ===== */
+.tabs.divtabs{margin-bottom:6px}.tabs.divtabs a{font-weight:600}
+.tabs .c{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px}
 .kmkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .kmkc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .kmkc-h{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .kmkc label{display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer}
-form:has([name=jenis][value=demosi]:checked) .kmkom{display:none}
 .kmkls{display:flex;flex-direction:column;gap:2px;font-size:13.5px}.kmkls b{font-weight:600}
