@@ -78,7 +78,7 @@ const AJU_TETAP = ['id', 'no', 'log', 'userId', 'oleh', 'tglAju', 'prog', 'tes',
 const ajuMilik = o => o && (o.userId === me().id || (o.oleh && o.oleh === me().id));
 function ajuBoleh(k, o) { const A = AJU[k]; return !!(o && ajuMilik(o) && A.st.includes(o.status) && (!A.boleh || A.boleh(o))); }
 /* sudah ada yang menyetujui? (dipakai untuk peringatan "persetujuan diulang") */
-function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== 'menunggu_direktur') || (k === 'training' && o.status === 'menunggu_hcga' && !!user(o.userId).atasan) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
+function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== 'menunggu_direktur') || (k === 'training' && o.status === 'menunggu_hcga' && !!trAtasan(user(o.userId))) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
 function ajuBar(k, o) {
   if (!ajuBoleh(k, o)) return '';
   const ket = AJU[k].tanpaAcc ? 'Bisa diubah atau dihapus sampai waktu mulai.' : ajuSudahAcc(k, o) ? 'Sudah ada yang menyetujui. Kalau diedit, persetujuan diulang dari awal.' : 'Edit atau hapus selama belum disetujui.';

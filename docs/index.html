@@ -5366,6 +5366,8 @@ function vReaction(id) {
 
 /* ======================= TRAINING ======================= */
 const trTotal = t => t.harga * t.peserta.length;
+// Manager & Direktur mengajukan training langsung ke HC, tanpa persetujuan atasan
+const trAtasan = u => ['Manager', 'Direktur'].includes(u.level) ? null : u.atasan || null;
 function trPill(t) { const map = { menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HC', 'amber'], disetujui: ['Disetujui · persiapan', 'teal'], terlaksana: ['Pasca training', 'blue'], selesai: ['Selesai', 'gray'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'] }[t.status]; return `<span class="pill ${map[1]}">${map[0]}</span>`; }
 function trTable(list, who) {
   if (!list.length) return empty('Belum ada pengajuan training.');
@@ -5375,7 +5377,7 @@ function vTrainingList(q) {
   lndSyncAll();
   const m = me().id, all = (isHCGA() ? S.trainings : S.trainings.filter(t => t.userId === m || t.peserta.includes(m))).slice().sort((a, b) => b.tglAju.localeCompare(a.tglAju));
   const f = q.f || 'aktif', g = { aktif: all.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), selesai: all.filter(t => ['selesai', 'ditolak', 'dibatalkan'].includes(t.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengajuan Pelatihan</h1><p class="muted">Alur: Anda → atasan → HC. Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Pengajuan Pelatihan</h1><p class="muted">Alur: Anda → atasan → HC (Manager & Direktur langsung ke HC). Setelah disetujui, ada tugas sebelum & sesudah training.</p></div><a class="btn primary" href="#/training/baru">${ic('plus')} Ajukan training</a></div>
   <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/training?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('training', { dept: isHCGA() })}
   <section class="card">${trTable(g[f], isHCGA())}</section>`;
@@ -5383,7 +5385,7 @@ function vTrainingList(q) {
 function vTrainingForm(q) {
   const u = me(), ed = ajuEdit('training', q);
   return `<a class="back" href="#/training">${ic('left')} Pengajuan training</a>
-  <div class="page-head"><div><h1>${ed ? `Ubah Pengajuan Pelatihan <span class="faint num">${ed.no}</span>` : 'Ajukan Pelatihan'}</h1><p class="muted">Alur persetujuan: ${u.atasan ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
+  <div class="page-head"><div><h1>${ed ? `Ubah Pengajuan Pelatihan <span class="faint num">${ed.no}</span>` : 'Ajukan Pelatihan'}</h1><p class="muted">Alur persetujuan: ${trAtasan(u) ? esc(user(u.atasan).nama) + ' (atasan) → ' : ''}HC. Atasan peserta lain akan mendapat notifikasi.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
   <form class="cols-main" data-form="training" data-live="training" novalidate${ed ? ajuFormAttr(ed, { judul: ed.judul, tanggal: ed.tanggal, penyelenggara: ed.penyelenggara, vendor: ed.vendor.replace(/^Trainer internal · /, ''), mode: ed.mode, harga: ed.harga || '' }) : ''}>
     <div class="card"><div class="card-b form"><div class="fgrid">
       <div class="f full"><label>Judul training</label><input type="text" name="judul" placeholder="mis. Google Analytics 4 untuk Tim Marketing"></div>
@@ -5398,7 +5400,7 @@ function vTrainingForm(q) {
         <div class="inrow" style="margin-top:8px"><select id="pAdd">${opts([['', 'Tambah peserta…'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver' && x.akun !== 'nonaktif').map(x => [x.id, `${x.nama} · ${x.dept}`])])}</select></div>
         <span class="hint">Peserta tambahan ikut mengerjakan commitment letter, form reaction, dan pretest/posttest.</span></div>
     </div><div id="formErr"></div>
-    <div class="form-foot"><a class="btn" href="${ed ? '#/training/' + ed.id : '#/training'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Kirim ke ${u.atasan ? esc(user(u.atasan).nama.split(' ')[0]) : 'HC'}`}</button></div></div></div>
+    <div class="form-foot"><a class="btn" href="${ed ? '#/training/' + ed.id : '#/training'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Kirim ke ${trAtasan(u) ? esc(user(u.atasan).nama.split(' ')[0]) : 'HC'}`}</button></div></div></div>
     <aside class="card sum"><div class="card-h"><h2>Ringkasan biaya</h2></div><div class="card-b" id="tsum"></div></aside>
   </form>`;
 }
@@ -5744,13 +5746,13 @@ const LND_FORMS = {
     if (t.penyelenggara === 'Internal' && !/^Trainer internal/.test(t.vendor)) t.vendor = 'Trainer internal · ' + t.vendor;
     const u = me();
     if (f.dataset.edit) { const o = TR(f.dataset.edit), ps = [u.id, ...TR_PESERTA.filter(p => p !== u.id)], baru = ps.filter(p => !o.peserta.includes(p));
-      ajuSimpan('training', o.id, { ...t, userId: u.id, peserta: ps, prog: Object.fromEntries(ps.map(p => [p, o.prog?.[p] || {}])) }, u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', null, `training "${t.judul}"`);
+      ajuSimpan('training', o.id, { ...t, userId: u.id, peserta: ps, prog: Object.fromEntries(ps.map(p => [p, o.prog?.[p] || {}])) }, trAtasan(u) ? 'menunggu_atasan' : 'menunggu_hcga', null, `training "${t.judul}"`);
       baru.forEach(p => notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${o.id}`)); TR_PESERTA = []; return; }
-    Object.assign(t, { id: 'tr' + uid(), no: nextNo('TR'), userId: u.id, tglAju: TODAY, peserta: [u.id, ...TR_PESERTA], tes: null, status: u.atasan ? 'menunggu_atasan' : 'menunggu_hcga', log: [], prog: {} });
+    Object.assign(t, { id: 'tr' + uid(), no: nextNo('TR'), userId: u.id, tglAju: TODAY, peserta: [u.id, ...TR_PESERTA], tes: null, status: trAtasan(u) ? 'menunggu_atasan' : 'menunggu_hcga', log: [], prog: {} });
     t.peserta.forEach(p => t.prog[p] = {});
     addLog(t, 'Mengajukan'); S.trainings.push(t);
-    if (u.atasan) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHC('lnd', `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
-    TR_PESERTA.forEach(p => { notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${t.id}`); const a = user(p).atasan; if (a && a !== u.atasan && a !== u.id) notify(a, `${user(p).nama} didaftarkan ikut training "${t.judul}" (info)`, `#/training/${t.id}`); });
+    if (trAtasan(u)) notify(u.atasan, `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`); else notifyHC('lnd', `${u.nama} mengajukan training "${t.judul}"`, `#/training/${t.id}`);
+    TR_PESERTA.forEach(p => { notify(p, `${u.nama} menambahkan Anda sebagai peserta training "${t.judul}"`, `#/training/${t.id}`); const a = user(p).atasan; if (a && a !== trAtasan(u) && a !== u.id) notify(a, `${user(p).nama} didaftarkan ikut training "${t.judul}" (info)`, `#/training/${t.id}`); });
     TR_PESERTA = [];
     save(); go(`#/training/${t.id}`); toast('Pengajuan training terkirim');
   },
@@ -7874,7 +7876,7 @@ const AJU_TETAP = ['id', 'no', 'log', 'userId', 'oleh', 'tglAju', 'prog', 'tes',
 const ajuMilik = o => o && (o.userId === me().id || (o.oleh && o.oleh === me().id));
 function ajuBoleh(k, o) { const A = AJU[k]; return !!(o && ajuMilik(o) && A.st.includes(o.status) && (!A.boleh || A.boleh(o))); }
 /* sudah ada yang menyetujui? (dipakai untuk peringatan "persetujuan diulang") */
-function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== 'menunggu_direktur') || (k === 'training' && o.status === 'menunggu_hcga' && !!user(o.userId).atasan) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
+function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== 'menunggu_direktur') || (k === 'training' && o.status === 'menunggu_hcga' && !!trAtasan(user(o.userId))) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
 function ajuBar(k, o) {
   if (!ajuBoleh(k, o)) return '';
   const ket = AJU[k].tanpaAcc ? 'Bisa diubah atau dihapus sampai waktu mulai.' : ajuSudahAcc(k, o) ? 'Sudah ada yang menyetujui. Kalau diedit, persetujuan diulang dari awal.' : 'Edit atau hapus selama belum disetujui.';
