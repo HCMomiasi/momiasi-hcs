@@ -263,6 +263,9 @@ function vReaction(id) {
 const trTotal = t => t.harga * t.peserta.length;
 // Manager & Direktur mengajukan training langsung ke HC, tanpa persetujuan atasan
 const trAtasan = u => ['Manager', 'Direktur'].includes(u.level) ? null : u.atasan || null;
+// lampiran pengajuan training (porto vendor, proposal): hanya pengaju, atasannya & HC yang bisa membuka
+const trLampChip = (x, o, i) => `<span class="file" data-f="${esc(x.file)}"${x.path ? ` data-p="${esc(x.path)}"` : ''} data-o="${o}">${ic('file')}${esc(x.file)}${i != null ? `<button type="button" class="ibtn" data-act="tr-lamp-del" data-i="${i}" aria-label="Hapus ${esc(x.file)}">${ic('x')}</button>` : ''}</span>`;
+const trLampLama = l => `<input type="hidden" name="lampiranLama" value="${esc(JSON.stringify(l))}"><span class="trlamp">${l.map((x, i) => trLampChip(x, me().id, i)).join('')}</span>`;
 function trPill(t) { const map = { menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HC', 'amber'], disetujui: ['Disetujui · persiapan', 'teal'], terlaksana: ['Pasca training', 'blue'], selesai: ['Selesai', 'gray'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'] }[t.status]; return `<span class="pill ${map[1]}">${map[0]}</span>`; }
 function trTable(list, who) {
   if (!list.length) return empty('Belum ada pengajuan training.');
@@ -290,6 +293,7 @@ function vTrainingForm(q) {
       <div class="f"><label id="vendorLbl">Vendor</label><input type="text" name="vendor" placeholder="Nama vendor / trainer"></div>
       <div class="f"><span class="lb">Jenis training</span><div class="seg2"><label><input type="radio" name="mode" value="Online"><span>Online</span></label><label><input type="radio" name="mode" value="Offline" checked><span>Offline</span></label></div></div>
       <div class="f"><label>Harga per peserta</label><input type="number" name="harga" min="0" step="1000" placeholder="0"></div>
+      <div class="f full"><label for="trLamp">Lampiran <span class="faint">(opsional)</span></label>${ed && (ed.lampiran || []).length ? trLampLama(ed.lampiran) : ''}<input type="file" id="trLamp" name="lampiran" multiple accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/*"><span class="hint">Porto vendor, proposal, atau brosur. PDF, Word, PowerPoint, Excel, atau gambar, maks 10 MB per file. Hanya Anda, atasan, dan HC yang bisa membuka.</span></div>
       <div class="f full"><span class="lb">Peserta</span>
         <div class="peserta" id="pList"><div class="pchip me">${esc(u.nama)} <span class="faint">(PIC)</span></div></div>
         <div class="inrow" style="margin-top:8px"><select id="pAdd">${opts([['', 'Tambah peserta…'], ...S.users.filter(x => x.id !== u.id && x.posisi !== 'Driver' && x.akun !== 'nonaktif').map(x => [x.id, `${x.nama} · ${x.dept}`])])}</select></div>
@@ -339,7 +343,7 @@ function vTrainingDetail(id) {
   ${ajuBar('training', t)}${act}
   <div class="cols-main"><div>
   ${card('Progres peserta', `<div class="tw"><table class="t"><thead><tr><th>Peserta</th><th>Line proses</th><th class="r hide-sm">Reaction</th><th class="hide-sm">Dokumen</th><th></th></tr></thead><tbody>${progRows}</tbody></table></div>`)}
-  ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>PIC</dt><dd>${esc(user(t.userId).nama)} · ${esc(user(t.userId).dept)}</dd><dt>Tanggal pengajuan</dt><dd>${fd(t.tglAju)}</dd><dt>Tanggal pelaksanaan</dt><dd>${fd(t.tanggal)}</dd><dt>Penyelenggara</dt><dd>${t.penyelenggara} · ${esc(t.vendor)}</dd><dt>Jenis</dt><dd>${t.mode}</dd><dt>Harga</dt><dd class="num">${t.harga ? `${rp(t.harga)} × ${t.peserta.length} peserta = <b>${rp(trTotal(t))}</b>` : 'Gratis (internal)'}</dd><dt>Pretest/posttest</dt><dd>${t.tes ? esc(qset(t.tes).nama) : 'Tidak ada'}</dd></dl></div>`)}
+  ${card('Detail pengajuan', `<div class="card-b"><dl class="d"><dt>PIC</dt><dd>${esc(user(t.userId).nama)} · ${esc(user(t.userId).dept)}</dd><dt>Tanggal pengajuan</dt><dd>${fd(t.tglAju)}</dd><dt>Tanggal pelaksanaan</dt><dd>${fd(t.tanggal)}</dd><dt>Penyelenggara</dt><dd>${t.penyelenggara} · ${esc(t.vendor)}</dd><dt>Jenis</dt><dd>${t.mode}</dd>${(t.lampiran || []).length && (isHCGA() || t.userId === m.id || user(t.userId).atasan === m.id || delegasiAktif(user(t.userId).atasan) === m.id) ? `<dt>Lampiran</dt><dd class="trlamp">${t.lampiran.map(x => trLampChip(x, t.userId)).join('')}</dd>` : ''}<dt>Harga</dt><dd class="num">${t.harga ? `${rp(t.harga)} × ${t.peserta.length} peserta = <b>${rp(trTotal(t))}</b>` : 'Gratis (internal)'}</dd><dt>Pretest/posttest</dt><dd>${t.tes ? esc(qset(t.tes).nama) : 'Tidak ada'}</dd></dl></div>`)}
   </div><div>${card('Riwayat', `<div class="card-b">${timeline(t.log)}</div>`)}</div></div>`;
 }
 
@@ -581,6 +585,7 @@ const DOC_LABEL = { KTP: 'KTP', 'Kartu Keluarga': 'Kartu Keluarga (KK)', Ijazah:
 const taskDocs = k => /ktp|npwp|rekening|data diri|dokumen karyawan/i.test(k.judul) ? DOC_DATA : [/kontrak|nda/i.test(k.judul) ? 'Kontrak & NDA' : 'Dokumen Lainnya'];
 
 const LND_ACT = {
+  'tr-lamp-del': (d, el) => { const f = el.closest('form'), h = f.elements.lampiranLama, l = JSON.parse(h.value); l.splice(+d.i, 1); h.value = JSON.stringify(l); el.closest('.trlamp').outerHTML = trLampLama(l).replace(/^<input[^>]*>/, ''); },
   'tpl-dl': d => dlTemplate(d.id),
   'tpl-up': d => uploadModal('Unggah template baru', '.docx,.doc', name => { const x = S.ldTpl.find(t => t.id === d.id); x.file = name; x.at = Date.now(); rerender(); toast('Template diperbarui'); }),
   'tr-prm': d => { TR_PESERTA = TR_PESERTA.filter(x => x !== d.id); liveTraining($('form[data-form=training]')); },
@@ -639,6 +644,7 @@ const LND_FORMS = {
     if (!t.tanggal || t.tanggal < TODAY) err.push('Tanggal pelaksanaan tidak valid.');
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
     if (t.penyelenggara === 'Internal' && !/^Trainer internal/.test(t.vendor)) t.vendor = 'Trainer internal · ' + t.vendor;
+    t.lampiran = [...JSON.parse(fd.get('lampiranLama') || '[]'), ...[...f.elements.lampiran.files].map(x => fileRef(x))];
     const u = me();
     if (f.dataset.edit) { const o = TR(f.dataset.edit), ps = [u.id, ...TR_PESERTA.filter(p => p !== u.id)], baru = ps.filter(p => !o.peserta.includes(p));
       ajuSimpan('training', o.id, { ...t, userId: u.id, peserta: ps, prog: Object.fromEntries(ps.map(p => [p, o.prog?.[p] || {}])) }, trAtasan(u) ? 'menunggu_atasan' : 'menunggu_hcga', null, `training "${t.judul}"`);

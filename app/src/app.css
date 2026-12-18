@@ -1395,3 +1395,9 @@ form .hcf-note{display:flex;margin:0 0 8px}
 fieldset.form{border:0;margin:0;min-width:0}
 .isirow{display:inline-flex;gap:2px;margin-right:6px;vertical-align:middle}
 .isirow .ibtn{width:30px;height:30px}
+
+/* lampiran pengajuan training */
+.trlamp{display:flex;flex-wrap:wrap;gap:6px}
+.f .trlamp{margin-bottom:8px}
+.trlamp .file{max-width:100%;min-width:0}
+.trlamp .file .ibtn{width:20px;height:20px;margin-left:2px}
