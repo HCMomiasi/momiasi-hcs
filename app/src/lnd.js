@@ -149,7 +149,7 @@ function vLndTugas(q = {}) {
   const x = myLndTasks(), m = me(), riw = myRiwayat(), tab = q.f === 'riwayat' ? 'riwayat' : 'aktif';
   let h = `<div class="page-head"><div><h1>Tugas Saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
-  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length;
+  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length;
   h += `<div class="tabs">${[['aktif', 'Perlu Dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
@@ -158,6 +158,8 @@ function vLndTugas(q = {}) {
   }
   const at = a360Tasks();
   if (at.length) { any = true; h += card('Assessment 360°', `<div class="list">${at.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
+  const kt = karirTasks();
+  if (kt.length) { any = true; h += card('Career Movement', `<div class="list">${kt.map(t => row({ href: t.href, title: t.title, sub: t.sub, right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', `${kt.length} tugas`); }
   const tt = taTasks();
   if (tt.length) { any = true; h += card('Talent Acquisition', `<div class="list">${tt.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', `${tt.length} tugas`); }
   if (x.onb) {

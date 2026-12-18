@@ -209,7 +209,7 @@ function seed() {
   ];
 
   return {
-    ...pmSeed(now, D), ...kalSeed(now, D), v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...a360Seed(now, 864e5), ...taSeed(d, now, L),
+    ...pmSeed(now, D), ...kalSeed(now, D), v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...a360Seed(now, 864e5), ...karirSeed(now, 864e5), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
@@ -245,6 +245,7 @@ try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = nul
 if (!S || S.v !== 12) S = seed();
 if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
 if (S && !S.a360) Object.assign(S, a360Seed(Date.now(), 864e5));   // data contoh lama tanpa modul 360°
+if (S && !S.karir && !window.__HCS_CLOUD__) Object.assign(S, karirSeed(Date.now(), 864e5));
 if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));
 if (S && !S.calCals && !window.__HCS_CLOUD__) Object.assign(S, kalSeed(Date.now(), 864e5));
 if (S && !window.__HCS_CLOUD__ && !S.avSeed) { avSeedDemo(S.users); S.avSeed = 1; }   // contoh avatar di data demo   // data contoh lama tanpa kanban

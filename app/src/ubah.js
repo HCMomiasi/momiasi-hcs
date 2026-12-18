@@ -70,6 +70,7 @@ const AJU = {
   aset: { arr: 'aset', st: ['menunggu_atasan', 'menunggu_hcga'], label: 'permintaan pembelian', list: '#/aset', kabari: (o, t) => apprKabari(o, t) },
   training: { arr: 'trainings', st: ['menunggu_atasan', 'menunggu_hcga'], label: 'pengajuan pelatihan', list: '#/training',
     kabari: (o, t) => { const a = user(o.userId).atasan; if (o.status === 'menunggu_atasan' && a) notify(a, t, `#/training/${o.id}`); else notifyHC('lnd', t, `#/training/${o.id}`); } },
+  karir: { arr: 'karir', st: ['menunggu_hc'], label: 'pengajuan career movement', list: '#/karir', kabari: (o, t) => notifyHCGA(t, `#/karir/${o.id}`) },
   fpk: { arr: 'fpk', st: ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'], label: 'FPK', list: '#/ta-fpk',
     kabari: (o, t) => S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, t, `#/fpk/${o.id}`)) }
 };

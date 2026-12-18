@@ -46,7 +46,7 @@ const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}<
 const pwIn = attrs => `<div class="pwf"><input type="password" ${attrs}><button type="button" class="pwt" data-act="pw-lihat" aria-label="Lihat password" title="Lihat password" aria-pressed="false">${ic('eye')}</button></div>`;
 const LOGO = () => `<img src="${LOGO_SRC}" alt="Momiasi">`;
 
-const GROUPS = { adm: 'Administrasi', ga: 'Urusan Umum', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', kerja: 'Ruang Kerja', sys: 'Sistem' };
+const GROUPS = { adm: 'Administrasi', ga: 'Urusan Umum', ta: 'Akuisisi Talenta', perf: 'Performance Management', lnd: 'Pembelajaran & Pengembangan', kerja: 'Ruang Kerja', sys: 'Sistem' };
 const NAV_ALL = {
   beranda: ['Beranda', 'home', null], persetujuan: ['Persetujuan', 'check', null], jadwal: ['Jadwal Saya', 'cal', null],
   dinas: ['Perjalanan Dinas', 'bag', 'ga'], mobil: ['Pemesanan Mobil', 'car', 'ga'], ruang: ['Ruang Rapat', 'door', 'ga'], konsumsi: ['Pengajuan Konsumsi', 'cup', 'ga'], aset: ['Permintaan Pembelian', 'box', 'ga'],
@@ -56,6 +56,7 @@ const NAV_ALL = {
   'ta-fpk': ['Permintaan Karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal Wawancara', 'cal', 'ta'], 'ta-kontrak': ['Masa Percobaan & Kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan Talenta', 'sliders', 'ta'],
   'lnd-tugas': ['Tugas Saya', 'check', null], training: ['Pengajuan Pelatihan', 'grad', 'lnd'], 'lnd-tim': ['Tim Saya', 'users', 'lnd'],
   'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
+  kpi: ['KPI', 'chart', 'perf'], karir: ['Career Movement', 'route', 'perf'],
   pm: ['Papan Kanban', 'kanban', 'kerja'],
   kal: ['Kalender Tim', 'cal', 'kerja'],
   laporan: ['Laporan', 'chart', 'sys'], templat: ['Templat Pesan', 'mail', 'sys'], pengaturan: ['Pengaturan', 'sliders', 'sys']
@@ -65,10 +66,10 @@ const ROLE_NAV = {
   koor: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
   karyawan: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
-  atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'laporan', 'templat', 'pengaturan'],
+  atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
+  direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -111,7 +112,7 @@ function pending(semua) {
 function pendingCount() {
   const p = pending();
   const L = lndPending(), T = taPending();
-  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.ruangKons.length + p.kons.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length;
+  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.settle.length + p.ruangKons.length + p.kons.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length + karirPendingHC().length;
   return p.atasan.length + p.asetAtasan.length + L.atasan.length + T.dir.length;
 }
 
@@ -195,8 +196,8 @@ function vBerandaHCGA(mode) {
     ['Perjalanan dinas menunggu persetujuan HCGA', p.dinas.length, '#/persetujuan?tab=dinas'],
     ['Tiket, hotel & CA perlu diproses', p.pesan.length, '#/persetujuan?tab=pesan'],
     ['Settlement perlu diverifikasi', p.settle.length, '#/persetujuan?tab=settle'],
-    ['Booking mobil perlu dijadwalkan', p.mobil.length, '#/persetujuan?tab=mobil'],
-    ['Booking ruang meeting perlu disetujui', p.ruang.length, '#/persetujuan?tab=ruang'],
+    ['Booking mobil perlu dijadwalkan', p.mobil.length, '#/mobil'],
+    ['Booking ruang meeting perlu disetujui', p.ruang.length, '#/ruang'],
     ['Konsumsi meeting perlu disetujui', p.ruangKons.length, '#/persetujuan?tab=konsumsi'],
     ['Konsumsi mendadak perlu disetujui', p.kons.length, '#/persetujuan?tab=konsumsi'],
     ['Konsumsi sudah dipesan, perlu diantar', p.konsAntar.length, '#/persetujuan?tab=konsumsi'],
@@ -1213,44 +1214,70 @@ function vLayar(id) {
 /* ===== PERSETUJUAN ===== */
 /* pilihan fungsi HC per akun (hanya untuk peran Admin / Super Admin) */
 const fungsiChips = u => ['admin', 'superadmin'].includes(u.role) ? `<div class="hcf-chips" role="group" aria-label="Fungsi HC ${esc(u.nama)}">${Object.keys(HC_FUNGSI).map(f => { const on = fungsiOf(u).includes(f); return `<button type="button" class="hcf-chip${on ? ' on' : ''}" data-act="user-fungsi" data-id="${u.id}" data-f="${f}" aria-pressed="${on}" title="${HC_FUNGSI_L[f]}">${HC_FUNGSI[f]}</button>`; }).join('')}</div>` : '<span class="faint">–</span>';
-function vPersetujuan(q) {
-  const p = isHCGA() ? pending(true) : pending();
-  if (!isHCGA()) {
-    const g = S.delegasi;
-    return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Pengajuan tim Anda yang menunggu keputusan.</p></div></div>
-    ${card('Perjalanan dinas', p.atasan.length ? tripTable(p.atasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.atasan.length ? `${p.atasan.length} menunggu` : '')}
-    ${card('Permintaan pembelian', p.asetAtasan.length ? asetTable(p.asetAtasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.asetAtasan.length ? `${p.asetAtasan.length} menunggu` : '')}
-    ${isDir() ? card('Permintaan karyawan (FPK)', taPending().dir.length ? fpkTable(taPending().dir) : empty('Tidak ada FPK yang menunggu.'), '', taPending().dir.length ? taPending().dir.length + ' menunggu' : '') : ''}
-    ${card('Pengajuan training', lndPending().atasan.length ? trTable(lndPending().atasan, true) : empty('Tidak ada pengajuan training yang menunggu.'), '', lndPending().atasan.length ? `${lndPending().atasan.length} menunggu` : '')}
-    ${card('Delegasi saat cuti', `<form class="card-b" data-form="delegasi">${g && g.from === me().id ? `<div class="alert info" style="margin-bottom:12px">Approval Anda didelegasikan ke <b>${esc(user(g.to).nama)}</b> pada ${fds(g.mulai)} – ${fds(g.sampai)}. <button type="button" class="btn sm" data-act="deleg-clear" style="margin-left:8px">Hapus delegasi</button></div>` : ''}
+function delegKartu() { const g = S.delegasi; return card('Delegasi saat cuti', `<form class="card-b" data-form="delegasi">${g && g.from === me().id ? `<div class="alert info" style="margin-bottom:12px">Approval Anda didelegasikan ke <b>${esc(user(g.to).nama)}</b> pada ${fds(g.mulai)} – ${fds(g.sampai)}. <button type="button" class="btn sm" data-act="deleg-clear" style="margin-left:8px">Hapus delegasi</button></div>` : ''}
       <div class="fgrid"><div class="f"><label>Delegasikan ke</label><select name="to">${opts(S.users.filter(u => u.id !== me().id && !['Driver'].includes(u.posisi)).map(u => [u.id, `${u.nama} · ${u.jabatan}`]), g?.to || 'u6')}</select></div><div></div>
       <div class="f"><label>Mulai</label><input type="date" name="mulai" value="${g?.mulai || TODAY}"></div><div class="f"><label>Sampai</label><input type="date" name="sampai" value="${g?.sampai || addDays(TODAY, 5)}"></div></div>
-      <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk')}`;
+      <div class="form-foot"><button class="btn">Simpan delegasi</button></div></form>`, '', 'Pengajuan tim diteruskan ke orang yang Anda tunjuk'); }
+/* daftar sub-modul persetujuan per modul (HC melihat semua; atasan/direktur hanya yang relevan) */
+function apprModul(p) {
+  const L = isHCGA() ? lndPending(true) : lndPending(), T = isHCGA() ? taPending(true) : taPending();
+  if (!isHCGA()) return [
+    ['Urusan Umum', null, [['dinas', 'Perjalanan dinas', 'bag', p.atasan], ['aset', 'Permintaan pembelian', 'box', p.asetAtasan]]],
+    ...(isDir() ? [['Akuisisi Talenta', null, [['fpk', 'Permintaan karyawan (FPK)', 'file', T.dir]]]] : []),
+    ['Pembelajaran & Pengembangan', null, [['training', 'Pengajuan pelatihan', 'grad', L.atasan]]]];
+  return [
+    ['Urusan Umum', 'ga', [['dinas', 'Perjalanan dinas', 'bag', p.dinas], ['pesan', 'Tiket & uang muka', 'bag', p.pesan], ['settle', 'Realisasi dinas', 'file', p.settle], ['konsumsi', 'Konsumsi', 'cup', [...p.kons, ...p.ruangKons]], ['aset', 'Permintaan pembelian', 'box', p.aset]]],
+    ['Akuisisi Talenta', 'ta', [['fpk', 'Permintaan karyawan (FPK)', 'file', T.hc]]],
+    ['Pembelajaran & Pengembangan', 'lnd', [['training', 'Pengajuan pelatihan', 'grad', L.hc], ['piagam', 'Piagam', 'flag', L.piagam]]],
+    ['Performance Management', null, [['karir', 'Career movement', 'route', karirPendingHC()]]],
+    ['Administrasi', null, [['akun', 'Pendaftar akun', 'users', regPending()]]]];
+}
+const apprNama = x => (x.userId && user(x.userId)?.nama) || (x.u && user(x.u)?.nama) || x.nama || '';
+function apprKartu([k, l, i, list]) {
+  const n = list.length, nm = [...new Set(list.map(apprNama).filter(Boolean).map(s => s.split(' ')[0]))];
+  return `<a class="apc${n ? '' : ' nol'}" href="#/persetujuan?tab=${k}"><span class="apc-i">${ic(i)}</span><span class="apc-m"><b>${l}</b><span>${n ? esc(nm.slice(0, 3).join(', ')) + (nm.length > 3 ? ` +${nm.length - 3}` : '') : 'Tidak ada yang menunggu'}</span></span><span class="apc-n">${n}</span></a>`;
+}
+function karirApprTable(list) {
+  return list.length ? `<div class="tw"><table class="t"><thead><tr><th>No.</th><th>Jenis</th><th>Posisi tujuan</th><th class="hide-sm">Kandidat</th><th>Pengaju</th><th></th></tr></thead><tbody>${list.map(k => `<tr class="click" data-href="#/karir/${k.id}"><td class="num">${k.no}<span class="s">${fd(k.tglAju)}</span></td><td>${KM_JENIS[k.jenis]}</td><td><b>${esc(k.tujuan.jabatan)}</b><span class="s">${esc(k.tujuan.level)} · ${esc(k.tujuan.dept)}</span></td><td class="hide-sm">${k.kandidat.map(id => esc(user(id).nama)).join(', ')}</td><td>${userCell(k.userId)}</td><td class="r"><a class="btn sm primary" href="#/karir/${k.id}">Tinjau</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada pengajuan career movement yang menunggu.');
+}
+function vPersetujuan(q) {
+  const p = isHCGA() ? pending(true) : pending(), G = apprModul(p), hc = isHCGA();
+  const deleg = hc ? '' : delegKartu();
+  const sub = hc ? `Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.` : 'Pengajuan tim Anda yang menunggu keputusan.';
+  const cari = G.find(([, , its]) => its.some(x => x[0] === q.tab));
+  if (!cari) {
+    const tot = G.reduce((a, [, , its]) => a + its.reduce((b, x) => b + x[3].length, 0), 0);
+    return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">${sub}</p></div>${tot ? `<span class="pill amber">${tot} menunggu</span>` : '<span class="pill teal">Semua beres</span>'}</div>
+    ${G.map(([nama, f, its]) => `<section class="apg"><h2 class="apg-h">${nama}${f && hc && !hcBoleh(f) ? ` <span class="faint">· dipegang tim ${HC_FUNGSI[f]}</span>` : ''}</h2><div class="apgrid">${its.map(apprKartu).join('')}</div></section>`).join('')}
+    ${deleg}`;
   }
-  const tab = q.tab || 'dinas';
-  const tabs = [['dinas', 'Dinas', p.dinas.length], ['pesan', 'Tiket & Uang Muka', p.pesan.length], ['settle', 'Realisasi', p.settle.length], ['mobil', 'Mobil', p.mobil.length], ['ruang', 'Ruang Rapat', p.ruang.length], ['konsumsi', 'Konsumsi', p.kons.length + p.ruangKons.length], ['aset', 'Permintaan Pembelian', p.aset.length], ['fpk', 'FPK', taPending(true).hc.length], ['training', 'Pelatihan', lndPending(true).hc.length], ['piagam', 'Piagam', lndPending(true).piagam.length], ['akun', 'Pendaftar Akun', regPending().length]];
+  const [gNama, , its] = cari, tab = q.tab, cur = its.find(x => x[0] === tab);
   let body = '';
-  if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
-  if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
-  if (tab === 'aset') body = asetTable(p.aset, true);
-  if (tab === 'konsumsi') {
-    const mendadak = p.kons.length + p.konsAntar.length ? konsTable([...p.kons, ...p.konsAntar].sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), true, true) : '';
-    const meeting = (p.ruangKons.length ? `<h3 class="psub">Konsumsi meeting <span class="muted">· ruang sudah terpesan, tinggal setujui konsumsinya</span></h3><div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th>Konsumsi</th><th></th></tr></thead><tbody>${p.ruangKons.map(b => `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang</span></td><td>${konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}${b.konsumsi.catatan ? `<span class="s">${esc(b.konsumsi.catatan)}</span>` : ''}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="rk-tolak" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="rk-ok" data-id="${b.id}">Setujui</button></div></td></tr>`).join('')}</tbody></table></div>` : '');
-    body = mendadak && meeting ? `<h3 class="psub">Konsumsi non-meeting <span class="muted">· tamu, lembur &amp; kebutuhan lain di luar meeting</span></h3>${mendadak}${meeting}` : mendadak || meeting || empty('Tidak ada pengajuan konsumsi yang menunggu.');
+  if (!hc) body = tab === 'dinas' ? tripTable(p.atasan, true) : tab === 'aset' ? asetTable(p.asetAtasan, true) : tab === 'fpk' ? fpkTable(taPending().dir) : trTable(lndPending().atasan, true);
+  else {
+    if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
+    if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
+    if (tab === 'aset') body = asetTable(p.aset, true);
+    if (tab === 'konsumsi') {
+      const mendadak = p.kons.length + p.konsAntar.length ? konsTable([...p.kons, ...p.konsAntar].sort((a, b) => (a.tanggal + a.jam).localeCompare(b.tanggal + b.jam)), true, true) : '';
+      const meeting = (p.ruangKons.length ? `<h3 class="psub">Konsumsi meeting <span class="muted">· ruang sudah terpesan, tinggal setujui konsumsinya</span></h3><div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th>Konsumsi</th><th></th></tr></thead><tbody>${p.ruangKons.map(b => `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang</span></td><td>${konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}${b.konsumsi.catatan ? `<span class="s">${esc(b.konsumsi.catatan)}</span>` : ''}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="rk-tolak" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="rk-ok" data-id="${b.id}">Setujui</button></div></td></tr>`).join('')}</tbody></table></div>` : '');
+      body = mendadak && meeting ? `<h3 class="psub">Konsumsi non-meeting <span class="muted">· tamu, lembur &amp; kebutuhan lain di luar meeting</span></h3>${mendadak}${meeting}` : mendadak || meeting || empty('Tidak ada pengajuan konsumsi yang menunggu.');
+    }
+    if (tab === 'akun') body = regTable();
+    if (tab === 'training') body = trTable(lndPending(true).hc, true);
+    if (tab === 'fpk') body = fpkTable(taPending(true).hc);
+    if (tab === 'piagam') { const pg = lndPending(true).piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
+    if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
+  if (tab === 'karir') body = karirApprTable(karirPendingHC());
   }
-  if (tab === 'akun') body = regTable();
-  if (tab === 'training') body = trTable(lndPending(true).hc, true);
-  if (tab === 'fpk') body = fpkTable(taPending(true).hc);
-  if (tab === 'piagam') { const pg = lndPending(true).piagam; body = pg.length ? `<div class="list">${pg.map(({ t, u }) => `<div class="row nw" data-href="#/training/${t.id}" role="link" tabindex="0"><span class="rm"><span class="rt">${esc(user(u).nama)}</span><span class="rs">${esc(t.judul)} · ${fds(t.tanggal)}</span></span><span class="rr"><button class="btn sm" data-act="pg-reject" data-id="${t.id}" data-u="${u}">Tolak</button><button class="btn sm primary" data-act="pg-approve" data-id="${t.id}" data-u="${u}">Acc piagam</button></span></div>`).join('')}</div>` : empty('Tidak ada pengajuan piagam.'); }
-  if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
-  const tf = { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
+  const tf = hc && { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
   const lihat = tf && !hcBoleh(tf) ? `<div class="alert info hcf-info">${ic('eye')}<span>Approval ini dipegang <b>tim ${HC_FUNGSI[tf]}</b> (${hcFungsiIds(tf).map(id => esc(user(id).nama.split(' ')[0])).join(', ')}). Anda bisa melihat${tf === 'ta' ? ', kecuali FPK yang menunggu persetujuan HC Manager' : ''}${tf === 'ga' ? ', kecuali yang memang menunggu persetujuan Anda' : ''}.</span></div>` : '';
-  return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.</p></div></div>
-  <div class="tabs">${tabs.filter(([k, , n]) => !['mobil', 'ruang'].includes(k) || n || tab === k).map(([k, l, n]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span></a>`).join('')}</div>
+  return `<a class="back" href="#/persetujuan">${ic('left')} Persetujuan</a>
+  <div class="page-head"><div><div class="eyebrow">${gNama}</div><h1>${cur[1]}</h1></div></div>
+  ${its.length > 1 ? `<div class="tabs">${its.map(([k, l, , list]) => `<a href="#/persetujuan?tab=${k}" class="${tab === k ? 'on' : ''}">${l} <span class="c${list.length ? ' due' : ''}">${list.length}</span></a>`).join('')}</div>` : ''}
   ${lihat}${fbar('appr', { dept: true })}
   <section class="card">${body}</section>`;
 }
-
 
 /* ===== LAPORAN ===== */
 function reportData(ym) {

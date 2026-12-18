@@ -307,6 +307,7 @@ const NAV_GRUP = [
   { id: 'rec', nama: 'Rekrutmen', ikon: 'users', isi: ['ta-fpk', 'ta-kandidat', 'ta-jadwal'] },
   { id: 'aset', nama: 'Manajemen Aset', ikon: 'box', isi: ['aset'], tetap: true },
   { id: 'ktr', nama: 'Kontrak Karyawan', ikon: 'file', isi: ['ta-kontrak', 'ta-reminder'] },
+  { id: 'perf', nama: 'Performance Management', ikon: 'target', isi: ['kpi', 'karir'] },
   { id: 'lrn', nama: 'Pembelajaran', ikon: 'grad', isi: ['lnd-onb', 'lnd-training', 'lnd-riwayat', 'lnd-360'] },
 ];
 /* angka penanda (badge) menu yang ada di dalam menu induk */
@@ -326,6 +327,7 @@ function navHitung() {
     'ta-reminder': hcBoleh('ta') ? remTodo().length : 0,
     training: n(L.atasan) + n(L.hc),
     'lnd-training': n(L.piagam),
+    karir: n(karirPendingHC()),
   };
   return c;
 }
