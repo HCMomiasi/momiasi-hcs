@@ -55,7 +55,7 @@ const NAV_ALL = {
   ta: ['Akuisisi Talenta', 'users', 'ta'],
   'ta-fpk': ['Permintaan Karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal Wawancara', 'cal', 'ta'], 'ta-kontrak': ['Masa Percobaan & Kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan Talenta', 'sliders', 'ta'],
   'lnd-tugas': ['Tugas Saya', 'check', null], training: ['Pengajuan Pelatihan', 'grad', 'lnd'], 'lnd-tim': ['Tim Saya', 'users', 'lnd'],
-  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
+  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-survey': ['Survey', 'chat', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
   kpi: ['KPI', 'chart', 'perf'], karir: ['Career Movement', 'route', 'perf'],
   pm: ['Papan Kanban', 'kanban', 'kerja'],
   kal: ['Kalender Tim', 'cal', 'kerja'],
@@ -68,8 +68,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-survey', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-survey', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));

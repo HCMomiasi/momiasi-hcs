@@ -11,7 +11,7 @@ function navHtml(cur, counts, laci) {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
-    const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length : 0;
+    const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length + ldxTasks().length : 0;
     if (k === 'pm') { h += pmNavItem(cur, laci); return; }
     const ng = navGrupOf(k);
     if (ng) { if (grupDone[ng.id]) return; const gh = grupNavItem(ng, cur, laci); if (gh !== null) { grupDone[ng.id] = true; h += gh; return; } }
@@ -43,7 +43,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = avHtml(u);
 }
 
-const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
+const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', 'lnd-survey': 'Survey', 'isi-lead': 'Leadership Excellence', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -73,7 +73,7 @@ function render() {
   if (p0 === 'armada') { go('#/mobil?v=status'); return; }   // modul Armada & driver dihapus; daftar mobil kantor ada di Booking mobil
   const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
-  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat'];
+  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat', 'isi-lead'];
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
   else if (p0 === 'beranda') html = vBeranda();
@@ -113,6 +113,8 @@ function render() {
   else if (p0 === 'onb') html = vOnbDetail(p1);
   else if (p0 === 'lnd-training') html = vLndTraining(q);
   else if (p0 === 'lnd-360') html = vLnd360();
+  else if (p0 === 'lnd-survey') html = p1 === 'baru' ? vLdxBaru() : p1 ? vLdxReport(p1, q) : vLdxList();
+  else if (p0 === 'isi-lead') html = vLdxIsi(p1);
   else if (p0 === 'l360') html = p1 === 'baru' ? vL360New(q) : vL360Report(p1);
   else if (p0 === 'n360') html = vN360(p1, q);
   else if (p0 === 'lnd-riwayat') html = vLndRiwayat('all');
@@ -795,7 +797,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT, UBAH_ACT, KARIR_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT, UBAH_ACT, KARIR_ACT, LDX_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];
@@ -815,7 +817,7 @@ Object.assign(ACT, {
   'tpl-lompat': d => { $('#tg-' + d.g)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'tpl-reset': d => { const f = $('form[data-form=akuntpl]'); f.elements[d.k + '_subjek'].value = AKUN_TPL[d.k].subjek; f.elements[d.k + '_wa'].value = AKUN_TPL[d.k].wa; liveAkunTpl(f); toast('Teks bawaan dipasang, klik Simpan template untuk menyimpan'); }
 });
-Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS, A360_FORMS, PM_FORMS, KARIR_FORMS);
+Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS, A360_FORMS, PM_FORMS, KARIR_FORMS, LDX_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,

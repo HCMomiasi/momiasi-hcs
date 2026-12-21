@@ -134,6 +134,7 @@ function myRiwayat() {
   const add = (title, sub, href, at, selesai, k, o) => out.push({ title, sub, href, at: at || 0, selesai: k ? isiBoleh(k, o) === 'kunci' : selesai, k, o });
   S.a360j.filter(j => j.uid === m && j.s).forEach(j => { const s = AS(j.sesiId);
     add(`Assessment 360° · ${user(j.target).nama}`, `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · dikirim ${fdt(j.at)}`, `#/isi360/${j.id}`, j.at, 0, 'a360', j); });
+  S.ldj.filter(j => j.uid === m && j.s && !j.hapus).forEach(j => add(`Leadership Excellence · ${user(j.target).nama}`, `${j.judul} · dikirim ${fdt(j.at)}`, `#/isi-lead/${j.id}`, j.at, true));
   S.cands.filter(c => c.uif && c.uif.by === m).forEach(c => add(`User Interview Feedback · ${c.nama}`, `${FP(c.fpkId)?.jabatan || ''} · dikirim ${fdt(c.uif.at)}`, `#/uif/${c.id}`, c.uif.at, 0, 'uif', c));
   S.reviews.forEach(r => { const u = user(r.userId), sel = r.status !== 'berjalan';
     if (r.pfb && r.pfb.by === m) add(`Probation feedback · ${u.nama}`, `Dikirim ${fdt(r.pfb.at)}`, `#/pfb/${r.id}`, r.pfb.at, sel, 'pfb', r);
@@ -149,7 +150,7 @@ function vLndTugas(q = {}) {
   const x = myLndTasks(), m = me(), riw = myRiwayat(), tab = q.f === 'riwayat' ? 'riwayat' : 'aktif';
   let h = `<div class="page-head"><div><h1>Tugas Saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
-  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length;
+  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length + ldxTasks().length;
   h += `<div class="tabs">${[['aktif', 'Perlu Dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
@@ -158,6 +159,8 @@ function vLndTugas(q = {}) {
   }
   const at = a360Tasks();
   if (at.length) { any = true; h += card('Assessment 360°', `<div class="list">${at.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
+  const lt = ldxTasks();
+  if (lt.length) { any = true; h += card('Survey Leadership Excellence', `<div class="list">${lt.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
   const kt = karirTasks();
   if (kt.length) { any = true; h += card('Career Movement', `<div class="list">${kt.map(t => row({ href: t.href, title: t.title, sub: t.sub, right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', `${kt.length} tugas`); }
   const tt = taTasks();

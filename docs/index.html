@@ -367,6 +367,7 @@ a.sent{opacity:.85}
 .scale label:hover span{border-color:var(--brand)}
 .scale input:checked+span{background:var(--brand);border-color:var(--brand);color:#fff}
 .scale input:focus-visible+span{outline:2px solid #9FD3C5}
+.ldxa{display:block;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .scalehint{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);background:var(--surface-2);border-radius:6px;padding:8px 12px}
 .peserta{display:flex;flex-wrap:wrap;gap:6px}
 .pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 12px;font-size:13px;background:var(--surface)}
@@ -2788,7 +2789,7 @@ function seed() {
   ];
 
   return {
-    ...pmSeed(now, D), ...kalSeed(now, D), v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...a360Seed(now, 864e5), ...karirSeed(now, 864e5), ...taSeed(d, now, L),
+    ...pmSeed(now, D), ...kalSeed(now, D), v: 12, karyawan: karyawanSeed(users, d), persona: 'karyawan', loggedIn: true, users, trips, cars, roomb: rb, vehicles, notifs, aset: asetSeed(d, now, L, mo), kons: konsSeed(d, now, L, mo), ...lndSeed(d, now, L), ...a360Seed(now, 864e5), ...karirSeed(now, 864e5), ...ldxSeed(users, now, 864e5), ...taSeed(d, now, L),
     rooms: [
       { id: 'r1', nama: 'Ruang Meeting 1', kap: 5, fas: 'TV 50", whiteboard', lok: 'ho' },
       { id: 'r2', nama: 'Ruang Meeting 2', kap: 10, fas: 'TV 65", kamera & speaker video conference, whiteboard', lok: 'ho' },
@@ -2824,6 +2825,7 @@ S = null;
 if (S && !S.rooms.some(r => r.id === 'r3')) S.rooms.push({ id: 'r3', nama: 'Ruang Meeting Kopo', kap: 7, fas: '', lok: 'kopo' });   // data contoh lama
 if (S && !S.a360) Object.assign(S, a360Seed(Date.now(), 864e5));   // data contoh lama tanpa modul 360°
 if (S && !S.karir && !window.__HCS_CLOUD__) Object.assign(S, karirSeed(Date.now(), 864e5));
+if (S && !S.ldp && !window.__HCS_CLOUD__) Object.assign(S, ldxSeed(S.users, Date.now(), 864e5));   // data contoh lama tanpa survey leadership
 if (S && !S.pmBoards) Object.assign(S, pmSeed(Date.now(), 864e5));
 if (S && !S.calCals && !window.__HCS_CLOUD__) Object.assign(S, kalSeed(Date.now(), 864e5));
 if (S && !window.__HCS_CLOUD__ && !S.avSeed) { avSeedDemo(S.users); S.avSeed = 1; }   // contoh avatar di data demo   // data contoh lama tanpa kanban
@@ -3198,7 +3200,7 @@ const NAV_ALL = {
   ta: ['Akuisisi Talenta', 'users', 'ta'],
   'ta-fpk': ['Permintaan Karyawan', 'file', 'ta'], 'ta-kandidat': ['Kandidat', 'users', 'ta'], 'ta-jadwal': ['Jadwal Wawancara', 'cal', 'ta'], 'ta-kontrak': ['Masa Percobaan & Kontrak', 'flag', 'ta'], 'ta-set': ['Pengaturan Talenta', 'sliders', 'ta'],
   'lnd-tugas': ['Tugas Saya', 'check', null], training: ['Pengajuan Pelatihan', 'grad', 'lnd'], 'lnd-tim': ['Tim Saya', 'users', 'lnd'],
-  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
+  'lnd-onb': ['Orientasi Karyawan Baru', 'flag', 'lnd'], 'lnd-training': ['Progres Pelatihan', 'route', 'lnd'], 'lnd-360': ['Penilaian 360°', 'target', 'lnd'], 'lnd-survey': ['Survey', 'chat', 'lnd'], 'lnd-riwayat': ['Riwayat Pelatihan', 'file', 'lnd'], 'lnd-set': ['Pengaturan Pembelajaran', 'sliders', 'lnd'],
   kpi: ['KPI', 'chart', 'perf'], karir: ['Career Movement', 'route', 'perf'],
   pm: ['Papan Kanban', 'kanban', 'kerja'],
   kal: ['Kalender Tim', 'cal', 'kerja'],
@@ -3211,8 +3213,8 @@ const ROLE_NAV = {
   baru: ['beranda', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'training'],
   atasan: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
   direktur: ['beranda', 'persetujuan', 'lnd-tugas', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'ta-fpk', 'ta-kandidat', 'training', 'lnd-tim', 'kpi', 'karir'],
-  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat'],
-  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat', 'pengaturan'],
+  admin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-survey', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat'],
+  superadmin: ['beranda', 'persetujuan', 'lnd-tugas', 'pm', 'kal', 'karyawan', 'asm360', 'dash-ga', 'dinas', 'mobil', 'ruang', 'konsumsi', 'aset', 'dash-ta', 'ta-fpk', 'ta-kandidat', 'ta-jadwal', 'ta-kontrak', 'ta-reminder', 'ta-set', 'dash-lnd', 'lnd-onb', 'lnd-training', 'lnd-360', 'lnd-survey', 'lnd-riwayat', 'lnd-set', 'kpi', 'karir', 'laporan', 'templat', 'pengaturan'],
   driver: ['jadwal']
 };
 const NAV = Object.fromEntries(Object.entries(ROLE_NAV).map(([r, ks]) => [r, ks.map(k => [k, NAV_ALL[k][0], NAV_ALL[k][1], NAV_ALL[k][2]])]));
@@ -5297,6 +5299,7 @@ function myRiwayat() {
   const add = (title, sub, href, at, selesai, k, o) => out.push({ title, sub, href, at: at || 0, selesai: k ? isiBoleh(k, o) === 'kunci' : selesai, k, o });
   S.a360j.filter(j => j.uid === m && j.s).forEach(j => { const s = AS(j.sesiId);
     add(`Assessment 360° · ${user(j.target).nama}`, `Sebagai ${A360_KAT[j.kat].l.toLowerCase()} · dikirim ${fdt(j.at)}`, `#/isi360/${j.id}`, j.at, 0, 'a360', j); });
+  S.ldj.filter(j => j.uid === m && j.s && !j.hapus).forEach(j => add(`Leadership Excellence · ${user(j.target).nama}`, `${j.judul} · dikirim ${fdt(j.at)}`, `#/isi-lead/${j.id}`, j.at, true));
   S.cands.filter(c => c.uif && c.uif.by === m).forEach(c => add(`User Interview Feedback · ${c.nama}`, `${FP(c.fpkId)?.jabatan || ''} · dikirim ${fdt(c.uif.at)}`, `#/uif/${c.id}`, c.uif.at, 0, 'uif', c));
   S.reviews.forEach(r => { const u = user(r.userId), sel = r.status !== 'berjalan';
     if (r.pfb && r.pfb.by === m) add(`Probation feedback · ${u.nama}`, `Dikirim ${fdt(r.pfb.at)}`, `#/pfb/${r.id}`, r.pfb.at, sel, 'pfb', r);
@@ -5312,7 +5315,7 @@ function vLndTugas(q = {}) {
   const x = myLndTasks(), m = me(), riw = myRiwayat(), tab = q.f === 'riwayat' ? 'riwayat' : 'aktif';
   let h = `<div class="page-head"><div><h1>Tugas Saya</h1><p class="muted">Semua yang perlu Anda isi: feedback interview, probation & kontrak, onboarding, training, dan penilaian 360°.</p></div></div>`;
   let any = false;
-  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length;
+  const nAktif = lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length + ldxTasks().length;
   h += `<div class="tabs">${[['aktif', 'Perlu Dikerjakan', nAktif], ['riwayat', 'Riwayat', riw.length]].map(([k, l, n]) => `<a href="#/lnd-tugas${k === 'aktif' ? '' : '?f=' + k}" class="${tab === k ? 'on' : ''}">${l} <span class="c">${n}</span></a>`).join('')}</div>`;
   h += fbar('tugas', { status: false, ph: 'Cari tugas…' });
   if (tab === 'riwayat') {
@@ -5321,6 +5324,8 @@ function vLndTugas(q = {}) {
   }
   const at = a360Tasks();
   if (at.length) { any = true; h += card('Assessment 360°', `<div class="list">${at.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
+  const lt = ldxTasks();
+  if (lt.length) { any = true; h += card('Survey Leadership Excellence', `<div class="list">${lt.map(t => row({ href: t.href, title: esc(t.title), sub: esc(t.sub), right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', 'anonim'); }
   const kt = karirTasks();
   if (kt.length) { any = true; h += card('Career Movement', `<div class="list">${kt.map(t => row({ href: t.href, title: t.title, sub: t.sub, right: `<a class="btn sm primary" href="${t.href}">${t.btn}</a>` })).join('')}</div>`, '', `${kt.length} tugas`); }
   const tt = taTasks();
@@ -8299,6 +8304,184 @@ function karirSeed(now, D) {
   return { karir, karirNilai, karirSurat: [] };
 }
 
+/* ======================= SURVEY · LEADERSHIP EXCELLENCE =======================
+   HC membuka satu periode; setiap karyawan aktif yang punya atasan langsung mendapat satu tugas menilai atasannya
+   (17 pertanyaan, skala 1–10). Jawaban anonim: laporan hanya menampilkan rata-rata; HC melihat siapa yang sudah/belum mengisi.
+   S.ldp = periode (hanya HC), S.ldj = satu baris per penilai (penilai hanya melihat barisnya sendiri). */
+const LDX_DIM = [
+  { d: 'Self Awareness', a: [
+    ['Emotional Self Awareness', 'Apakah atasan mampu memahami dirinya sendiri dan menyampaikan pendapat serta perasaannya secara terbuka kepada tim?'],
+    ['Accurate Self Assessment', 'Apakah atasan mau menerima kritik dan saran untuk memperbaiki dirinya?'],
+    ['Self Confidence', 'Apakah atasan percaya diri dalam menghadapi tugas dan tanggung jawab yang sulit?']] },
+  { d: 'Self Management', a: [
+    ['Emotional Self Control', 'Apakah atasan mampu tetap tenang saat menghadapi tekanan atau masalah pekerjaan?'],
+    ['Transparency', 'Apakah atasan mau mengakui kesalahan yang dilakukannya secara terbuka?'],
+    ['Adaptability', 'Apakah atasan mampu menyesuaikan diri ketika ada perubahan atau tantangan baru dalam pekerjaan?'],
+    ['Achievement', 'Apakah atasan menetapkan target kerja yang jelas dan menantang bagi dirinya maupun tim?'],
+    ['Initiative', 'Apakah atasan aktif mencari peluang dan memberikan ide baru untuk meningkatkan hasil kerja?'],
+    ['Optimism', 'Apakah atasan mampu melihat sisi positif dari masalah dan tetap memberikan semangat kepada tim?']] },
+  { d: 'Social Awareness', a: [
+    ['Empathy', 'Apakah atasan mau mendengarkan dan memahami pendapat serta kesulitan anggota tim?'],
+    ['Organizational Awareness', 'Apakah atasan memahami aturan, nilai, dan budaya yang berlaku di perusahaan?']] },
+  { d: 'Social Management', a: [
+    ['Inspirational Leadership', 'Apakah atasan mampu memberikan semangat dan arahan agar tim memiliki tujuan kerja yang sama?'],
+    ['Influence', 'Apakah atasan mampu meyakinkan tim untuk mendukung ide atau rencana kerja yang dibuat?'],
+    ['Developing Others', 'Apakah atasan memberikan arahan dan masukan yang membantu anggota tim berkembang?'],
+    ['Change Catalyst', 'Apakah atasan mampu mengajak tim menerima dan menjalankan perubahan di lingkungan kerja?'],
+    ['Conflict Management', 'Apakah atasan mampu menyelesaikan perselisihan antaranggota tim dengan adil?'],
+    ['Teamwork and Collaboration', 'Apakah atasan mampu membangun kerja sama dan mengajak seluruh anggota tim mencapai target bersama?']] }
+];
+/* daftar datar 17 pertanyaan: {i, d (index dimensi), aspek, q} */
+const LDX_Q = LDX_DIM.flatMap((D, d) => D.a.map(([aspek, q]) => ({ d, aspek, q }))).map((x, i) => ({ ...x, i }));
+
+const LP = id => S.ldp.find(p => p.id === id);
+const ldxJwb = p => S.ldj.filter(j => j.periodeId === p.id && !j.hapus);
+/* karyawan aktif yang ikut menilai: punya akun, punya atasan langsung yang juga masih aktif; driver tidak ikut */
+const ldxPeserta = () => S.users.filter(u => !sudahKeluar(u) && u.akun !== 'menunggu' && u.posisi !== 'Driver' && u.role !== 'driver'
+  && u.atasan && u.atasan !== u.id && user(u.atasan) && !sudahKeluar(user(u.atasan)));
+
+/* rata-rata dari baris jawaban yang sudah terisi */
+function ldxNilai(isi) {
+  if (!isi.length) return { n: 0, avg: null, q: LDX_Q.map(() => null), dim: LDX_DIM.map(() => null) };
+  const q = LDX_Q.map(x => avg(isi.map(j => j.s[x.i])));
+  return { n: isi.length, q, dim: LDX_DIM.map((_, d) => avg(LDX_Q.filter(x => x.d === d).map(x => q[x.i]))), avg: avg(q) };
+}
+function ldxHasil(p) {
+  const js = ldxJwb(p), isi = js.filter(j => j.s);
+  const per = [...new Set(js.map(j => j.target))].map(t => { const tj = js.filter(j => j.target === t);
+    return { uid: t, tot: tj.length, ...ldxNilai(tj.filter(j => j.s)) }; })
+    .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || user(a.uid).nama.localeCompare(user(b.uid).nama));
+  return { js, tot: js.length, lewat: p.batas < TODAY, selesai: js.length > 0 && isi.length === js.length, per, ...ldxNilai(isi) };
+}
+const ldxPill = h => h.selesai ? '<span class="pill teal">Selesai</span>' : h.lewat ? '<span class="pill red">Lewat batas</span>' : '<span class="pill amber">Berjalan</span>';
+const ldxPct = (n, t) => t ? Math.round(n / t * 100) + '%' : '–';
+
+/* ---------- daftar survey (HC) ---------- */
+function vLdxList() {
+  if (!isHCGA()) return noAccess();
+  const rows = S.ldp.slice().sort((a, b) => b.at - a.at);
+  return `<div class="page-head"><div><div class="eyebrow">Pembelajaran & Pengembangan</div><h1>Survey</h1><p class="muted">Survey Leadership Excellence: karyawan menilai atasan langsungnya pada ${LDX_DIM.length} dimensi dan ${LDX_Q.length} aspek, skala 1–10. Jawaban anonim.</p></div><div class="btns"><a class="btn primary" href="#/lnd-survey/baru">${ic('plus')} Buka periode</a></div></div>
+  ${card('Leadership Excellence', rows.length ? `<div class="tw"><table class="t"><thead><tr><th>Periode</th><th class="r">Terisi</th><th class="hide-sm">Batas</th><th class="r">Rata-rata</th><th>Status</th></tr></thead><tbody>${rows.map(p => { const h = ldxHasil(p);
+    return `<tr class="click" data-href="#/lnd-survey/${p.id}"><td><b>${esc(p.judul)}</b><div class="faint" style="font-size:12px">${h.per.length} atasan dinilai</div></td><td class="r num">${h.n}/${h.tot}</td><td class="hide-sm">${fd(p.batas)}</td><td class="r num">${h.avg != null ? `<b>${f1(h.avg)}</b> / 10` : '–'}</td><td>${ldxPill(h)}</td></tr>`; }).join('')}</tbody></table></div>` : empty('Belum ada periode. Klik <b>Buka periode</b> untuk mengirim survey ke semua karyawan.'), '', 'per periode')}`;
+}
+
+/* ---------- buka periode ---------- */
+function vLdxBaru() {
+  if (!isHCGA()) return noAccess();
+  const ps = ldxPeserta(), at = [...new Set(ps.map(u => u.atasan))].map(id => ({ u: user(id), n: ps.filter(x => x.atasan === id).length })).sort((a, b) => a.u.nama.localeCompare(b.u.nama));
+  const bln = new Date().getMonth() < 6 ? 1 : 2;
+  return `<a class="back" href="#/lnd-survey">${ic('left')} Survey</a>
+  <div class="page-head"><div><h1>Buka periode Leadership Excellence</h1><p class="muted">Setiap karyawan mendapat tugas menilai atasan langsungnya di <b>Tugas Saya</b>, sekali per periode.</p></div></div>
+  <form class="card" style="max-width:820px" data-form="ldxbaru" novalidate><div class="card-b form">
+    <div class="fgrid">
+      <div class="f"><label>Nama periode</label><input name="judul" value="Semester ${bln} ${new Date().getFullYear()}" maxlength="60"></div>
+      <div class="f"><label>Batas pengisian</label><input type="date" name="batas" value="${addDays(TODAY, 14)}" min="${TODAY}"></div>
+    </div>
+    <div class="alert info"><b>${ps.length} karyawan</b> akan menilai <b>${at.length} atasan</b>. Karyawan tanpa atasan langsung, driver, dan akun yang belum aktif tidak ikut.</div>
+    ${at.length ? `<div class="tw"><table class="t"><thead><tr><th>Atasan yang dinilai</th><th class="r">Penilai</th></tr></thead><tbody>${at.map(x => `<tr><td>${userCell(x.u.id)}</td><td class="r num">${x.n}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    <div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-survey">Batal</a>${ps.length ? '<button class="btn primary">Kirim ke karyawan</button>' : ''}</div>
+  </div></form>`;
+}
+
+/* ---------- laporan periode (HC, anonim) ---------- */
+/* tabel semua aspek dikelompokkan per dimensi; v = nilai per pertanyaan, dim = nilai per dimensi */
+function ldxAspekTbl(v, dim) {
+  return `<div class="tw"><table class="t r360"><thead><tr><th>Dimensi / aspek</th><th class="r">Rata-rata</th></tr></thead><tbody>${LDX_DIM.map((D, d) => `<tr class="a3g"><td>${esc(D.d)}</td><td class="r">${a360Cell(dim[d])}</td></tr>${LDX_Q.filter(x => x.d === d).map(x => `<tr><td><span class="qn sm">${x.i + 1}</span><span class="ni"><b>${esc(x.aspek)}</b> · <span class="muted">${esc(x.q)}</span></span></td><td class="r"><span class="muted">${v[x.i] != null ? f1(v[x.i]) : '–'}</span></td></tr>`).join('')}`).join('')}</tbody></table></div>`;
+}
+function ldxStatus(js, q, base) {
+  const belum = js.filter(j => !j.s), sudah = js.filter(j => j.s), f = q.st === 'sudah' ? 'sudah' : 'belum', list = f === 'sudah' ? sudah : belum;
+  const tabs = `<div class="tabs" style="margin:0 16px">${[['belum', 'Belum mengisi', belum.length], ['sudah', 'Sudah mengisi', sudah.length]].map(([k, l, n]) => `<a href="${base}${base.includes('?') ? '&' : '?'}st=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c${k === 'belum' && n ? ' due' : ''}">${n}</span></a>`).join('')}</div>`;
+  return card('Status pengisian', tabs + (list.length ? `<div class="list">${list.slice().sort((a, b) => user(a.uid).nama.localeCompare(user(b.uid).nama)).map(j => `<div class="row" style="cursor:default"><span class="rm"><span class="rt">${esc(user(j.uid).nama)}</span><span class="rs">${esc(user(j.uid).dept || '')} · menilai ${esc(user(j.target).nama)}</span></span><span class="rr">${j.s ? `<span class="faint" style="font-size:12px">${fdt(j.at)}</span><span class="pill teal">Sudah</span>` : '<span class="pill amber">Belum</span>'}</span></div>`).join('')}</div>` : empty(f === 'belum' ? 'Semua karyawan sudah mengisi.' : 'Belum ada yang mengisi.')), '', 'nilai per orang tidak ditampilkan');
+}
+function vLdxReport(id, q = {}) {
+  const p = LP(id); if (!p) return notFound();
+  if (!isHCGA()) return noAccess();
+  const h = ldxHasil(p), belum = h.js.filter(j => !j.s).length;
+  const btns = `<div class="btns"><button class="btn" data-act="ldx-batas" data-id="${p.id}">Ubah batas</button>${belum ? `<button class="btn primary" data-act="ldx-ingat" data-id="${p.id}">${ic('bell')} Ingatkan ${belum} karyawan</button>` : ''}</div>`;
+  if (q.a) {   // detail satu atasan
+    const t = h.per.find(x => x.uid === q.a); if (!t) return notFound();
+    const u = user(t.uid), js = h.js.filter(j => j.target === t.uid);
+    return `<a class="back" href="#/lnd-survey/${p.id}">${ic('left')} ${esc(p.judul)}</a>
+    <div class="page-head"><div><div class="eyebrow">Leadership Excellence · ${esc(p.judul)}</div><h1>${esc(u.nama)}</h1><p class="muted">${esc(u.jabatan || '')}${u.dept ? ' · ' + esc(u.dept) : ''} · dinilai oleh ${t.tot} anggota tim</p></div></div>
+    <div class="tiles">${tile('Rata-rata', t.avg != null ? f1(t.avg) + ' / 10' : '–', `${t.n} dari ${t.tot} penilai`)}${LDX_DIM.map((D, d) => tile(D.d, t.dim[d] != null ? f1(t.dim[d]) : '–')).join('')}</div>
+    ${card('Hasil per aspek', t.n ? ldxAspekTbl(t.q, t.dim) : empty('Belum ada anggota tim yang mengisi.'), '', `${t.n}/${t.tot} penilai · skala 1–10 · anonim`)}
+    ${ldxStatus(js, q, `#/lnd-survey/${p.id}?a=${t.uid}`)}`;
+  }
+  const lemah = h.n ? LDX_DIM.map((D, d) => ({ D, v: h.dim[d] })).sort((a, b) => a.v - b.v)[0] : null;
+  return `<a class="back" href="#/lnd-survey">${ic('left')} Survey</a>
+  <div class="page-head"><div><div class="eyebrow">Leadership Excellence</div><h1>${esc(p.judul)}</h1><p class="muted">Dibuka ${fd(p.mulai)} · batas ${fd(p.batas)} ${ldxPill(h)}</p></div>${btns}</div>
+  <div class="tiles">${tile('Partisipasi', ldxPct(h.n, h.tot), `${h.n} dari ${h.tot} karyawan`)}${tile('Rata-rata perusahaan', h.avg != null ? f1(h.avg) + ' / 10' : '–', `${h.per.length} atasan dinilai`)}${tile('Dimensi terendah', lemah ? esc(lemah.D.d) : '–', lemah ? f1(lemah.v) + ' / 10' : '')}</div>
+  ${card('Per atasan', h.per.length ? `<div class="tw"><table class="t"><thead><tr><th>Atasan</th><th class="r">Terisi</th>${LDX_DIM.map(D => `<th class="r hide-sm">${esc(D.d)}</th>`).join('')}<th class="r">Rata-rata</th></tr></thead><tbody>${h.per.map(t => `<tr class="click" data-href="#/lnd-survey/${p.id}?a=${t.uid}"><td>${userCell(t.uid)}</td><td class="r num">${t.n}/${t.tot}</td>${t.dim.map(v => `<td class="r hide-sm">${a360Cell(v)}</td>`).join('')}<td class="r num">${t.avg != null ? `<b>${f1(t.avg)}</b>` : '–'}</td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada atasan di periode ini.'), '', 'klik untuk melihat per aspek')}
+  ${card('Hasil per aspek · semua atasan', h.n ? ldxAspekTbl(h.q, h.dim) : empty('Belum ada karyawan yang mengisi.'), '', `${h.n} penilai · skala 1–10`)}
+  ${ldxStatus(h.js, q, `#/lnd-survey/${p.id}`)}`;
+}
+
+/* ---------- form penilai ---------- */
+function vLdxIsi(id) {
+  const j = S.ldj.find(x => x.id === id), m = me();
+  if (!j || j.uid !== m.id || j.hapus) return noAccess();
+  const u = user(j.target), lihat = !!j.s;
+  return `<a class="back" href="#/lnd-tugas${lihat ? '?f=riwayat' : ''}">${ic('left')} Tugas saya</a>
+  <div class="page-head"><div><div class="eyebrow">Survey Leadership Excellence · ${esc(j.judul)}</div><h1>Penilaian untuk ${esc(u.nama)}</h1><p class="muted">Seberapa sesuai setiap pernyataan dengan atasan Anda sehari-hari?</p></div></div>
+  <form class="card${lihat ? ' isilihat' : ''}" data-form="ldxisi" data-id="${j.id}" style="max-width:820px"><fieldset class="card-b form"${lihat ? ' disabled' : ''}>
+    ${lihat ? `<div class="alert info">Terkirim ${fdt(j.at)}. Jawaban tidak bisa diubah lagi.</div>` : `<div class="alert info">Survey ini <b>anonim</b>. Atasan Anda tidak bisa melihat jawaban ini; HC hanya melihat rata-rata dari seluruh anggota tim.</div>`}
+    <dl class="d"><dt>Atasan</dt><dd>${esc(u.nama)}${u.jabatan ? ' · ' + esc(u.jabatan) : ''}</dd><dt>Divisi</dt><dd>${esc(u.dept || '–')}</dd><dt>Batas pengisian</dt><dd>${fd(j.batas)}${j.batas < TODAY && !j.s ? ' · <span class="pill red">lewat batas, masih bisa diisi</span>' : ''}</dd></dl>
+    <div class="scalehint"><span>1 = sangat tidak sesuai</span><span>10 = sangat sesuai</span></div>
+    ${LDX_DIM.map((D, d) => `<fieldset class="fs"><div class="fs-t">${esc(D.d)}</div>${LDX_Q.filter(x => x.d === d).map(x => `<div class="sq"><div class="sqt"><span class="qn">${x.i + 1}</span><span><span class="ldxa">${esc(x.aspek)}</span>${esc(x.q)}</span></div>${scaleInput('s' + x.i, 10)}</div>`).join('')}</fieldset>`).join('')}
+    ${lihat ? '' : `<div id="formErr"></div><div class="form-foot"><a class="btn" href="#/lnd-tugas">Nanti</a><button class="btn primary">Kirim penilaian</button></div>`}
+  </fieldset></form>`;
+}
+/* tugas di Tugas Saya */
+function ldxTasks() {
+  const m = me();
+  return S.ldj.filter(j => j.uid === m.id && !j.s && !j.hapus).map(j => ({ title: `Leadership Excellence · ${user(j.target).nama}`, sub: `${j.judul} · batas ${fd(j.batas)}${j.batas < TODAY ? ' (lewat)' : ''}`, href: `#/isi-lead/${j.id}`, btn: 'Isi survey' }));
+}
+
+const LDX_ACT = {
+  'ldx-ingat': d => { const p = LP(d.id), b = ldxJwb(p).filter(j => !j.s);
+    b.forEach(j => notify(j.uid, `Pengingat: isi survey Leadership Excellence untuk ${user(j.target).nama}, batas ${fd(j.batas)}`, `#/isi-lead/${j.id}`));
+    addLog(p, 'Mengingatkan karyawan', `${b.length} orang`); save(); rerender(); toast(`Pengingat terkirim ke ${b.length} karyawan`); },
+  'ldx-batas': d => { const p = LP(d.id);
+    modal('Ubah batas pengisian', `<div class="f"><label>Batas baru</label><input type="date" name="batas" value="${p.batas}" min="${TODAY}"></div>`, 'Simpan', F => {
+      const b = F.get('batas'); if (!b) { toast('Pilih tanggal'); return false; }
+      p.batas = b; ldxJwb(p).forEach(j => { j.batas = b; }); addLog(p, 'Mengubah batas pengisian', fd(b)); rerender(); toast('Batas diubah'); }); }
+};
+const LDX_FORMS = {
+  ldxbaru: F => {
+    const judul = (F.get('judul') || '').trim(), batas = F.get('batas'), ps = ldxPeserta(), err = [];
+    if (!judul) err.push('Isi nama periode.');
+    if (!batas || batas < TODAY) err.push('Batas pengisian minimal hari ini.');
+    if (S.ldp.some(p => p.judul.toLowerCase() === judul.toLowerCase())) err.push('Nama periode sudah dipakai.');
+    if (!ps.length) err.push('Tidak ada karyawan yang bisa menilai.');
+    if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
+    const p = { id: 'lp' + uid(), judul, mulai: TODAY, batas, at: Date.now(), by: me().id, log: [] };
+    addLog(p, 'Membuka periode', `${ps.length} karyawan`); S.ldp.push(p);
+    ps.forEach(u => { const j = { id: 'lj' + uid(), periodeId: p.id, judul, uid: u.id, target: u.atasan, batas, s: null, at: null };
+      S.ldj.push(j); notify(u.id, `Tugas baru: survey Leadership Excellence untuk atasan Anda, ${user(u.atasan).nama} (batas ${fd(batas)})`, `#/isi-lead/${j.id}`); });
+    save(); go(`#/lnd-survey/${p.id}`); toast(`Survey terkirim ke ${ps.length} karyawan`);
+  },
+  ldxisi: (F, f) => {
+    const j = S.ldj.find(x => x.id === f.dataset.id); if (!j || j.s) return;
+    const s = LDX_Q.map(x => +F.get('s' + x.i) || null), miss = s.map((v, i) => v ? null : i + 1).filter(Boolean);
+    if (miss.length) { $('#formErr').innerHTML = `<div class="alert">Belum dinilai: pertanyaan ${miss.join(', ')}.</div>`; return; }
+    Object.assign(j, { s, at: Date.now() });
+    save(); go('#/lnd-tugas'); toast('Terima kasih, penilaian terkirim');
+  }
+};
+
+/* data contoh prototype: satu periode berjalan; sebagian karyawan sudah mengisi, Rina (u1) belum supaya tugasnya terlihat */
+function ldxSeed(users, now, D) {
+  const ps = users.filter(u => u.atasan && u.atasan !== u.id && u.posisi !== 'Driver' && u.role !== 'driver' && u.akun !== 'nonaktif' && users.some(x => x.id === u.atasan));
+  const batas = new Date(now + 9 * D).toISOString().slice(0, 10), judul = 'Semester 2 2026';
+  const p = { id: 'lp1', judul, mulai: new Date(now - 5 * D).toISOString().slice(0, 10), batas, at: now - 5 * D, by: 'u3', log: [] };
+  const ldj = ps.map((u, k) => {
+    const isi = u.id !== 'u1' && k % 3 !== 2, base = 6 + (u.atasan.charCodeAt(u.atasan.length - 1) % 3);
+    return { id: 'lj' + (k + 1), periodeId: p.id, judul, uid: u.id, target: u.atasan, batas, at: isi ? now - (k % 4 + 1) * D : null,
+      s: isi ? Array.from({ length: 17 }, (_, i) => Math.max(1, Math.min(10, base + ((i * 7 + k * 3) % 5) - 1 - (i >= 11 && i <= 12 ? 2 : 0)))) : null };
+  });
+  return { ldp: [p], ldj };
+}
+
 /* ======================= EDIT & HAPUS =======================
    Isian form penilaian & pengajuan boleh diubah / dihapus oleh pengisinya selama prosesnya belum selesai.
    Hapus = hilang permanen (tugasnya tidak muncul lagi). */
@@ -8455,7 +8638,7 @@ function navHtml(cur, counts, laci) {
     if (g !== last && g) h += `<div class="ngroup">${GROUPS[g]}</div>`;
     if (g !== last && !g && last) h += `<div class="ngap"></div>`;
     last = g;
-    const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length : 0;
+    const lc = k === 'lnd-tugas' ? lndTaskCount() + taTasks().length + a360Tasks().length + karirTasks().length + ldxTasks().length : 0;
     if (k === 'pm') { h += pmNavItem(cur, laci); return; }
     const ng = navGrupOf(k);
     if (ng) { if (grupDone[ng.id]) return; const gh = grupNavItem(ng, cur, laci); if (gh !== null) { grupDone[ng.id] = true; h += gh; return; } }
@@ -8487,7 +8670,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = avHtml(u);
 }
 
-const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
+const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', 'lnd-survey': 'Survey', 'isi-lead': 'Leadership Excellence', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -8517,7 +8700,7 @@ function render() {
   if (p0 === 'armada') { go('#/mobil?v=status'); return; }   // modul Armada & driver dihapus; daftar mobil kantor ada di Booking mobil
   const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
-  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat'];
+  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat', 'isi-lead'];
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
   else if (p0 === 'beranda') html = vBeranda();
@@ -8557,6 +8740,8 @@ function render() {
   else if (p0 === 'onb') html = vOnbDetail(p1);
   else if (p0 === 'lnd-training') html = vLndTraining(q);
   else if (p0 === 'lnd-360') html = vLnd360();
+  else if (p0 === 'lnd-survey') html = p1 === 'baru' ? vLdxBaru() : p1 ? vLdxReport(p1, q) : vLdxList();
+  else if (p0 === 'isi-lead') html = vLdxIsi(p1);
   else if (p0 === 'l360') html = p1 === 'baru' ? vL360New(q) : vL360Report(p1);
   else if (p0 === 'n360') html = vN360(p1, q);
   else if (p0 === 'lnd-riwayat') html = vLndRiwayat('all');
@@ -9239,7 +9424,7 @@ const FORMS = {
   }
 };
 
-Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT, UBAH_ACT, KARIR_ACT);
+Object.assign(ACT, RUANG_ACT, APPR_ACT, ASET_ACT, KS_ACT, LND_ACT, TA_ACT, KR_ACT, A360_ACT, PM_ACT, AV_ACT, KAL_ACT, UBAH_ACT, KARIR_ACT, LDX_ACT);
 Object.assign(FORMS, {
   akuntpl: fd => {
     const baru = {}, err = [];
@@ -9259,7 +9444,7 @@ Object.assign(ACT, {
   'tpl-lompat': d => { $('#tg-' + d.g)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   'tpl-reset': d => { const f = $('form[data-form=akuntpl]'); f.elements[d.k + '_subjek'].value = AKUN_TPL[d.k].subjek; f.elements[d.k + '_wa'].value = AKUN_TPL[d.k].wa; liveAkunTpl(f); toast('Teks bawaan dipasang, klik Simpan template untuk menyimpan'); }
 });
-Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS, A360_FORMS, PM_FORMS, KARIR_FORMS);
+Object.assign(FORMS, APPR_FORMS, ASET_FORMS, KS_FORMS, LND_FORMS, TA_FORMS, A360_FORMS, PM_FORMS, KARIR_FORMS, LDX_FORMS);
 const LIVE = {
   fpk: f => { const n = f.elements.pertanyaan.value.split('\n').filter(x => x.trim()).length; $('#qCount').textContent = `${n} pertanyaan${n < 10 ? ' · minimal 10' : ''}`; },
   aset: liveAset,
@@ -9402,7 +9587,7 @@ const CFG = window.__HCS_CLOUD__;
 const BASE = location.origin + location.pathname;
 const AUTH_HASH = /type=(recovery|invite|signup|magiclink)/.exec(location.hash)?.[1] || (new URLSearchParams(location.search).has('aktivasi') ? 'recovery' : null);
 const sb = supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } });
-const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', a360: 'a360', a360j: 'a360j', karir: 'karir', karirNilai: 'karir_nilai', karirSurat: 'karir_surat', pmBoards: 'pm_boards', pmCards: 'pm_cards', calCals: 'cal_cals', calEvents: 'cal_events', notifs: 'notifs' };
+const TBL = { users: 'profiles', vehicles: 'vehicles', trips: 'trips', cars: 'cars', roomb: 'roomb', aset: 'aset', kons: 'konsumsi', trainings: 'trainings', onb: 'onb', evals: 'evals', fpk: 'fpk', cands: 'cands', karyawan: 'karyawan', reviews: 'reviews', a360: 'a360', a360j: 'a360j', karir: 'karir', karirNilai: 'karir_nilai', karirSurat: 'karir_surat', ldp: 'lead_periode', ldj: 'lead_jawab', pmBoards: 'pm_boards', pmCards: 'pm_cards', calCals: 'cal_cals', calEvents: 'cal_events', notifs: 'notifs' };
 const SETK = ['akunTpl', 'rooms', 'rateA', 'rateB', 'zona', 'lndBudget', 'ldTpl', 'qsets', 'onbTmpl', 'taTpl', 'taMeet', 'taOffer', 'taTtd', 'delegasi', 'alur', 'divisi'];
 const blank = () => ({ pmBoards: [], pmCards: [], calCals: [], calEvents: [], v: 10, persona: 'karyawan', loggedIn: false, meId: null, seq: {}, delegasi: null, alur: {}, divisi: [], akunTpl: {}, rooms: [], rateA: {}, rateB: [], zona: [], lndBudget: {}, ldTpl: [], qsets: [], onbTmpl: [], taTpl: {}, taMeet: '', taOffer: null, taTtd: null, ...Object.fromEntries(Object.keys(TBL).map(k => [k, []])) });
 krSync = () => {};   // baris direktori dibuat & disambungkan oleh trigger database
