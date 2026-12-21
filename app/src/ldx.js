@@ -91,7 +91,7 @@ function vLdxReport(id, q = {}) {
   const p = LP(id); if (!p) return notFound();
   if (!isHCGA()) return noAccess();
   const h = ldxHasil(p), belum = h.js.filter(j => !j.s).length;
-  const btns = `<div class="btns"><button class="btn" data-act="ldx-batas" data-id="${p.id}">Ubah batas</button>${belum ? `<button class="btn primary" data-act="ldx-ingat" data-id="${p.id}">${ic('bell')} Ingatkan ${belum} karyawan</button>` : ''}</div>`;
+  const btns = `<div class="btns"><button class="btn danger" data-act="ldx-hapus" data-id="${p.id}">${ic('trash')} Hapus survey</button><button class="btn" data-act="ldx-batas" data-id="${p.id}">Ubah batas</button>${belum ? `<button class="btn primary" data-act="ldx-ingat" data-id="${p.id}">${ic('bell')} Ingatkan ${belum} karyawan</button>` : ''}</div>`;
   if (q.a) {   // detail satu atasan
     const t = h.per.find(x => x.uid === q.a); if (!t) return notFound();
     const u = user(t.uid), js = h.js.filter(j => j.target === t.uid);
@@ -132,6 +132,10 @@ function ldxTasks() {
 }
 
 const LDX_ACT = {
+  'ldx-hapus': d => { const p = LP(d.id); if (!p) return; const js = ldxJwb(p), n = js.filter(j => j.s).length;
+    modal(`Hapus survey ${esc(p.judul)}?`, `<p style="margin:0">Periode ini beserta <b>${n} jawaban</b> yang sudah masuk akan dihapus permanen dan tidak bisa dikembalikan. Tugas karyawan yang belum mengisi (${js.length - n} orang) juga ikut hilang.</p>`, 'Hapus permanen', () => {
+      (async () => { for (const j of S.ldj.filter(j => j.periodeId === p.id)) await hapusData('ldj', j.id); await hapusData('ldp', p.id); })()
+        .then(() => { save(); go('#/lnd-survey'); toast('Survey dihapus'); }).catch(e => { toast(e.message); rerender(); }); }, true); },
   'ldx-ingat': d => { const p = LP(d.id), b = ldxJwb(p).filter(j => !j.s);
     b.forEach(j => notify(j.uid, `Pengingat: isi survey Leadership Excellence untuk ${user(j.target).nama}, batas ${fd(j.batas)}`, `#/isi-lead/${j.id}`));
     addLog(p, 'Mengingatkan karyawan', `${b.length} orang`); save(); rerender(); toast(`Pengingat terkirim ke ${b.length} karyawan`); },
