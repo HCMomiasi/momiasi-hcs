@@ -43,7 +43,7 @@ function renderShell(cur, title) {
   $('#meTop').innerHTML = avHtml(u);
 }
 
-const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', 'lnd-survey': 'Survey', 'isi-lead': 'Leadership Excellence', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
+const TITLES = { karir: 'Career Movement', kpi: 'KPI', 'km-nilai': 'Penilaian Assessment', 'km-kal': 'Calibration Meeting', 'km-surat': 'Surat Career Movement', templat: 'Templat Pesan', karyawan: 'Data Karyawan', 'ta-reminder': 'Pengingat Kontrak', beranda: 'Beranda', dinas: 'Perjalanan Dinas', mobil: 'Pemesanan Mobil', ruang: 'Ruang Rapat', persetujuan: 'Persetujuan', jadwal: 'Jadwal Saya', armada: 'Armada & Pengemudi', laporan: 'Laporan', pengaturan: 'Pengaturan', aset: 'Permintaan Pembelian', kal: 'Kalender Tim', konsumsi: 'Pengajuan Konsumsi', 'ta-fpk': 'Permintaan Karyawan', fpk: 'FPK', 'ta-kandidat': 'Kandidat', kandidat: 'Kandidat', 'ta-jadwal': 'Jadwal Wawancara', 'ta-kontrak': 'Masa Percobaan & Kontrak', review: 'Masa Percobaan & Kontrak', 'ta-set': 'Pengaturan Talenta', hrscore: 'Wawancara HR', uif: 'Umpan Balik Wawancara User', pfb: 'Umpan Balik Masa Percobaan', ecr: 'Tinjauan Kontrak', self: 'Refleksi Diri', perf: 'Tinjauan Kinerja', 'lnd-tugas': 'Tugas Saya', training: 'Pengajuan Pelatihan', 'lnd-tim': 'Tim Saya', 'lnd-onb': 'Orientasi Karyawan Baru', onb: 'Orientasi Karyawan Baru', 'lnd-training': 'Progres Pelatihan', 'lnd-360': 'Penilaian 360°', 'lnd-survey': 'Survey', 'isi-lead': 'Leadership Excellence', survey: 'Survey Leadership', l360: 'Penilaian 360°', asm360: 'Asesmen 360°', isi360: 'Asesmen 360°', n360: 'Penilaian 360°', 'lnd-riwayat': 'Riwayat Pelatihan', 'lnd-karyawan': 'Riwayat Pelatihan', 'lnd-set': 'Pengaturan Pembelajaran', tes: 'Tes', reaction: 'Formulir Reaksi', 'dash-ga': 'Dasbor', 'dash-ta': 'Dasbor', 'dash-lnd': 'Dasbor', ta: 'Akuisisi Talenta', lnd: 'Pembelajaran & Pengembangan', pm: 'Papan Kanban' };
 let layarTimer = null;
 
 function render() {
@@ -54,6 +54,7 @@ function render() {
   clearInterval(layarTimer);
   closePanels();
   $('#persona').value = S.persona;
+  if (!S.loggedIn && p0 === 'survey' && p1) setPref(LDX_NEXT, JSON.stringify({ h: location.hash, t: Date.now() }));   // kembali ke survey setelah masuk
   if (!S.loggedIn && !['login', 'aktivasi', 'layar', 'daftar'].includes(p0)) { if (IS_ARTIFACT) { ROUTE = '#/login'; render(); } else location.replace('#/login'); return; }
   if (p0 === 'login' || p0 === 'aktivasi' || p0 === 'daftar') {
     document.body.classList.add('bare');
@@ -61,6 +62,7 @@ function render() {
     document.title = (p0 === 'daftar' ? 'Daftar' : 'Masuk') + ' · Momiasi HCS';
     return;
   }
+  if (S.loggedIn && !IS_ARTIFACT) { const nx = ldxNextAmbil(); if (nx && nx !== location.hash) { location.replace(nx); return; } }
   if (['sppd', 'layar', 'piagam', 'konfirmasi', 'offer', 'pr', 'formulir'].includes(p0)) {
     document.body.classList.add('bare');
     $('#bare').innerHTML = p0 === 'sppd' ? vSPPD(p1) : p0 === 'piagam' ? vPiagam(p1, parts[2]) : p0 === 'konfirmasi' ? vKonfirmasi(p1, parts[2]) : p0 === 'offer' ? vOffer(p1) : p0 === 'formulir' ? vFormulir(p1) : p0 === 'pr' ? vPR(p1) : vLayar(p1);
@@ -73,7 +75,7 @@ function render() {
   if (p0 === 'armada') { go('#/mobil?v=status'); return; }   // modul Armada & driver dihapus; daftar mobil kantor ada di Booking mobil
   const allowed = navOf().map(x => x[0]);
   const detailOk = { dinas: S.persona !== 'driver', mobil: true, ruang: S.persona !== 'driver', aset: S.persona !== 'driver', konsumsi: S.persona !== 'driver', training: S.persona !== 'driver', onb: true, l360: true, n360: true, tes: true, reaction: true, 'lnd-karyawan': true, 'lnd-onb': false };
-  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat', 'isi-lead'];
+  const freeRoute = ['onb', 'l360', 'n360', 'tes', 'reaction', 'lnd-karyawan', 'fpk', 'kandidat', 'review', 'hrscore', 'uif', 'pfb', 'ecr', 'perf', 'isi360', 'karir', 'km-nilai', 'km-kal', 'km-surat', 'isi-lead', 'survey'];
   let html;
   if (!allowed.includes(p0) && !(p1 && detailOk[p0]) && !(freeRoute.includes(p0) && p1)) html = noAccess();
   else if (p0 === 'beranda') html = vBeranda();
@@ -115,6 +117,7 @@ function render() {
   else if (p0 === 'lnd-360') html = vLnd360();
   else if (p0 === 'lnd-survey') html = p1 === 'baru' ? vLdxBaru() : p1 ? vLdxReport(p1, q) : vLdxList();
   else if (p0 === 'isi-lead') html = vLdxIsi(p1);
+  else if (p0 === 'survey') html = vLdxBuka(p1, parts[2]);
   else if (p0 === 'l360') html = p1 === 'baru' ? vL360New(q) : vL360Report(p1);
   else if (p0 === 'n360') html = vN360(p1, q);
   else if (p0 === 'lnd-riwayat') html = vLndRiwayat('all');

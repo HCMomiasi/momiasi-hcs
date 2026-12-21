@@ -1404,7 +1404,7 @@ function vLogin(q) {
   const demo = Object.entries(PERSONA).map(([k, id]) => `<button type="button" class="demo-acc" data-act="login-fill" data-email="${user(id).email}"><b>${PLABEL[k]}</b><span>${user(id).email}</span></button>`).join('');
   return `<div class="auth"><form class="authbox" data-form="login" novalidate><div class="authtop">${prefControls()}</div>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Masuk</h1><p class="muted" style="margin:4px 0 20px">Momiasi HCS · Human Capital System</p>
+    <h1 style="margin-top:22px">Masuk</h1><p class="muted" style="margin:4px 0 20px">Momiasi HCS · Human Capital System</p>${ldxNextAlert()}
     <div class="form"><div class="f"><label for="lemail">Email kantor</label><input type="email" id="lemail" name="email" placeholder="nama@momiasi.id" autocomplete="username"></div>
     <div class="f"><label for="lpass">Password</label>${pwIn('id="lpass" name="password" autocomplete="current-password"')}</div>
     <div id="formErr"></div>
@@ -1447,7 +1447,7 @@ function regTable() {
 function vDaftar() {
   return `<div class="auth"><form class="authbox" data-form="daftar" novalidate><div class="authtop">${prefControls()}</div>
     <div class="lw" style="width:150px">${LOGO()}</div>
-    <h1 style="margin-top:22px">Daftar Akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>
+    <h1 style="margin-top:22px">Daftar Akun</h1><p class="muted" style="margin:4px 0 20px">Untuk karyawan Momiasi yang belum punya akun. Akun aktif setelah disetujui HC.</p>${ldxNextAlert()}
     <div class="form"><div class="f"><label>Nama lengkap</label><input type="text" name="nama" autocomplete="name" required></div>
     <div class="f"><label>Email</label><input type="email" name="email" placeholder="nama@momiasi.id atau nama@gmail.com" autocomplete="username" required><span class="hint">Boleh email kantor atau email pribadi (Gmail, dll). Email ini dipakai untuk masuk.</span></div>
     <div class="f"><label>No. WhatsApp</label><input type="tel" name="hp" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>

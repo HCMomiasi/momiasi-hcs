@@ -120,6 +120,13 @@ async function fn(action, body = {}) {
 }
 
 /* ---------- jadwal mobil kantor (ringkasan dari server, terlihat semua karyawan) ---------- */
+/* link survey leadership terbuka: non-HC tidak bisa membaca lead_periode, jadi info periodenya lewat RPC lead_survey */
+const LDXI = {};
+ldxInfo = pid => {
+  if (isHCGA()) return ldxInfoLokal(pid);
+  if (!(pid in LDXI)) { LDXI[pid] = 'muat'; sb.rpc('lead_survey', { pid }).then(({ data, error }) => { LDXI[pid] = error || !data ? null : data; rerenderQuiet(); }); }
+  return LDXI[pid];
+};
 /* hasil 360° untuk atasan (non-HC): tabel a360/a360j hanya bisa dibaca HC, jadi atasan mengambil ringkasan anonim lewat RPC */
 const A3R = {};
 a360Untuk = r => {
