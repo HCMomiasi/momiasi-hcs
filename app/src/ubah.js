@@ -71,15 +71,15 @@ const AJU = {
   training: { arr: 'trainings', st: ['menunggu_atasan', 'menunggu_hcga'], label: 'pengajuan pelatihan', list: '#/training',
     kabari: (o, t) => { const a = user(o.userId).atasan; if (o.status === 'menunggu_atasan' && a) notify(a, t, `#/training/${o.id}`); else notifyHC('lnd', t, `#/training/${o.id}`); } },
   karir: { arr: 'karir', st: ['menunggu_hc'], label: 'pengajuan career movement', list: '#/karir', kabari: (o, t) => notifyHCGA(t, `#/karir/${o.id}`) },
-  fpk: { arr: 'fpk', st: ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'], label: 'FPK', list: '#/ta-fpk',
-    kabari: (o, t) => S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, t, `#/fpk/${o.id}`)) }
+  fpk: { arr: 'fpk', st: ['menunggu_manager', 'menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'], label: 'FPK', list: '#/ta-fpk',
+    kabari: (o, t) => (o.status === 'menunggu_manager' ? [user(o.userId).atasan] : S.users.filter(u => u.level === 'Direktur').map(u => u.id)).forEach(id => notify(id, t, `#/fpk/${o.id}`)) }
 };
 /* field yang bukan isian form: tetap dibawa saat pengajuan diubah (kecuali form mengisinya lagi, mis. peserta dinas) */
 const AJU_TETAP = ['id', 'no', 'log', 'userId', 'oleh', 'tglAju', 'prog', 'tes', 'peserta', 'assign', 'at'];
 const ajuMilik = o => o && (o.userId === me().id || (o.oleh && o.oleh === me().id));
 function ajuBoleh(k, o) { const A = AJU[k]; return !!(o && ajuMilik(o) && A.st.includes(o.status) && (!A.boleh || A.boleh(o))); }
 /* sudah ada yang menyetujui? (dipakai untuk peringatan "persetujuan diulang") */
-function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== 'menunggu_direktur') || (k === 'training' && o.status === 'menunggu_hcga' && !!trAtasan(user(o.userId))) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
+function ajuSudahAcc(k, o) { return !AJU[k].tanpaAcc && ((o.appr || []).some(a => a.at && !a.tolak) || (k === 'fpk' && o.status !== fpkAwal(user(o.userId))) || (k === 'training' && o.status === 'menunggu_hcga' && !!trAtasan(user(o.userId))) || (k === 'dinas' && o.status === 'menunggu_hcga' && !(o.appr || []).length && !!user(o.userId).atasan)); }
 function ajuBar(k, o) {
   if (!ajuBoleh(k, o)) return '';
   const ket = AJU[k].tanpaAcc ? 'Bisa diubah atau dihapus sampai waktu mulai.' : ajuSudahAcc(k, o) ? 'Sudah ada yang menyetujui. Kalau diedit, persetujuan diulang dari awal.' : 'Edit atau hapus selama belum disetujui.';

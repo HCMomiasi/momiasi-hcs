@@ -3,7 +3,7 @@ function ofrWa() { return 'Halo {nama},\n\nSelamat! Dengan senang hati kami meny
 const STG = [['hr', 'Interview HR'], ['tes', 'Tes skill'], ['user', 'Interview user'], ['offering', 'Offering'], ['bergabung', 'Bergabung']];
 const STG_L = Object.fromEntries([...STG, ['ditolak', 'Ditolak'], ['mundur', 'Mengundurkan diri']]);
 const stgPill = s => `<span class="pill ${s === 'bergabung' ? 'teal' : s === 'ditolak' || s === 'mundur' ? 'gray' : s === 'offering' ? 'amber' : 'blue'}">${STG_L[s]}</span>`;
-const FPK_ST = { menunggu_direktur: ['Menunggu Direktur', 'amber'], menunggu_hcm: ['Menunggu HC Manager', 'amber'], menunggu_ta: ['Menunggu TA', 'amber'], mencari: ['Dalam pencarian', 'blue'], terpenuhi: ['Terpenuhi', 'teal'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'] };
+const FPK_ST = { menunggu_manager: ['Menunggu Manager', 'amber'], menunggu_direktur: ['Menunggu Direktur', 'amber'], menunggu_hcm: ['Menunggu HC Manager', 'amber'], menunggu_ta: ['Menunggu TA', 'amber'], mencari: ['Dalam pencarian', 'blue'], terpenuhi: ['Terpenuhi', 'teal'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'] };
 const fpkPill = f => `<span class="pill ${FPK_ST[f.status][1]}">${FPK_ST[f.status][0]}</span>`;
 const INV_ST = { terkirim: ['Menunggu konfirmasi', 'amber'], hadir: ['Bersedia hadir', 'teal'], jadwal_ulang: ['Minta jadwal ulang', 'blue'], tolak: ['Tidak bersedia', 'red'], diganti: ['Jadwal diganti', 'gray'] };
 const invPill = s => `<span class="pill ${INV_ST[s][1]}">${INV_ST[s][0]}</span>`;
@@ -68,9 +68,13 @@ const CD = id => S.cands.find(x => x.id === id);
 const RV = id => S.reviews.find(x => x.id === id);
 const isDir = () => me().level === 'Direktur';
 const isMgr = () => me().level === 'Manager';
+const isSpv = () => me().level === 'Supervisor';
+/* FPK dari Supervisor disetujui atasan langsungnya dulu (kecuali atasannya Direktur), baru ke Direktur */
+const fpkLewatMgr = u => u.level === 'Supervisor' && !!u.atasan && user(u.atasan)?.level !== 'Direktur';
+const fpkAwal = u => fpkLewatMgr(u) ? 'menunggu_manager' : 'menunggu_direktur';
 const isHCM = () => S.persona === 'superadmin' || me().jabatan === 'HCGA Manager';
-const FPK_OPEN = ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta', 'mencari'];
-const canDiv = dept => isHCGA() || isDir() || me().dept === dept;
+const FPK_OPEN = ['menunggu_manager', 'menunggu_direktur', 'menunggu_hcm', 'menunggu_ta', 'mencari'];
+const canDiv = (dept, f) => isHCGA() || isDir() || me().dept === dept || (!!f && canApproveAtasan(f, me().id));
 const fillTpl = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 const waLink = (hp, text) => `https://wa.me/${String(hp || '').replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628')}?text=${encodeURIComponent(text)}`;
 const mailLink = (to, su, body) => `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
@@ -146,7 +150,7 @@ function taTasks() {
   return out;
 }
 function taPending(semua) {
-  return { dir: isDir() ? S.fpk.filter(f => f.status === 'menunggu_direktur') : [], hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && (semua ? isHCGA() : hcBoleh('ta')))) };
+  return { dir: S.fpk.filter(f => (f.status === 'menunggu_direktur' && isDir()) || (f.status === 'menunggu_manager' && canApproveAtasan(f, me().id))), hc: S.fpk.filter(f => (f.status === 'menunggu_hcm' && isHCM()) || (f.status === 'menunggu_ta' && (semua ? isHCGA() : hcBoleh('ta')))) };
 }
 
 /* ======================= FPK ======================= */
@@ -156,19 +160,19 @@ function fpkTable(list) {
     return `<tr class="click" data-href="#/fpk/${f.id}"><td><b>${esc(f.jabatan)}</b><span class="s">${f.no} · ${esc(f.dept)} · ${f.jumlah} orang</span></td><td class="hide-sm">${userCell(f.userId)}</td><td class="r num">${act}<span class="s">${join}/${f.jumlah} bergabung</span></td><td class="hide-sm num">${fds(f.tglMinta)}</td><td class="hide-sm num" ${f.status === 'mencari' && f.deadline < TODAY ? 'style="color:var(--red)"' : ''}>${fds(f.deadline)}</td><td>${fpkPill(f)}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
 function vFpkList(q) {
-  const all = S.fpk.filter(f => canDiv(f.dept)).sort((a, b) => b.tglMinta.localeCompare(a.tglMinta));
+  const all = S.fpk.filter(f => canDiv(f.dept, f)).sort((a, b) => b.tglMinta.localeCompare(a.tglMinta));
   const f = q.f || 'aktif', g = { aktif: all.filter(x => FPK_OPEN.includes(x.status)), selesai: all.filter(x => !FPK_OPEN.includes(x.status)), semua: all };
-  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Permintaan Karyawan (FPK)</h1><p class="muted">Diajukan atasan → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
+  return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Permintaan Karyawan (FPK)</h1><p class="muted">Diajukan Manager (atau Supervisor → Manager) → disetujui Direktur → HC Manager → diterima TA, lalu masuk daftar pencarian.</p></div>${isMgr() || isSpv() || isHCGA() ? `<a class="btn primary" href="#/fpk/baru">${ic('plus')} Buat FPK</a>` : ''}</div>
   <div class="tabs">${[['aktif', 'Berjalan'], ['selesai', 'Selesai & Ditolak'], ['semua', 'Semua']].map(([k, l]) => `<a href="#/ta-fpk?f=${k}" class="${f === k ? 'on' : ''}">${l} <span class="c">${g[k].length}</span></a>`).join('')}</div>
   ${fbar('fpk', { dept: true, ph: 'Cari jabatan, nomor FPK, pengaju…' })}
   <section class="card">${fpkTable(g[f])}</section>`;
 }
 function vFpkForm(q) {
   const u = me(), ed = ajuEdit('fpk', q);
-  if (!(isMgr() || isHCGA())) return noAccess();
-  const dir = S.users.find(x => x.level === 'Direktur');
+  if (!(isMgr() || isSpv() || isHCGA())) return noAccess();
+  const dir = S.users.find(x => x.level === 'Direktur'), mgr = fpkLewatMgr(u) ? user(u.atasan) : null;
   return `<a class="back" href="#/ta-fpk">${ic('left')} Permintaan karyawan</a>
-  <div class="page-head"><div><h1>${ed ? `Ubah FPK <span class="faint num">${ed.no}</span>` : 'Formulir Permintaan Karyawan'}</h1><p class="muted">Alur persetujuan: ${dir ? esc(dir.nama) + ' (Direktur) → ' : ''}HC Manager → TA. Setelah diterima TA, kandidat mulai dicari.</p></div></div>
+  <div class="page-head"><div><h1>${ed ? `Ubah FPK <span class="faint num">${ed.no}</span>` : 'Formulir Permintaan Karyawan'}</h1><p class="muted">Alur persetujuan: ${mgr ? esc(mgr.nama) + ' (Manager) → ' : ''}${dir ? esc(dir.nama) + ' (Direktur) → ' : ''}HC Manager → TA. Setelah diterima TA, kandidat mulai dicari.</p></div></div>
   <form class="card" style="max-width:900px" data-form="fpk" data-live="fpk" novalidate${ed ? ajuFormAttr(ed, fpkIsi(ed)) : ''}><div class="card-b form">
     <fieldset class="fs"><div class="fs-t">Posisi</div><div class="fgrid">
       <div class="f"><label>Nama perusahaan</label><select name="company">${opts(COMPANIES)}</select></div>
@@ -225,16 +229,17 @@ const listHtml = a => a && a.length ? `<ol class="olist">${a.map(x => `<li>${esc
 function vFpkDetail(id) {
   const f = FP(id);
   if (!f) return notFound();
-  if (!canDiv(f.dept)) return noAccess();
+  if (!canDiv(f.dept, f)) return noAccess();
   const m = me(), cs = S.cands.filter(c => c.fpkId === f.id);
   const showGaji = isHCGA() || isDir() || f.userId === m.id;
   let act = '';
-  if (f.status === 'menunggu_direktur' && isDir()) act = `<div class="act amber"><div><b>Menunggu persetujuan Anda (Direktur)</b><p>Setelah disetujui, FPK diteruskan ke HCGA.</p></div><div class="btns"><button class="btn danger" data-act="fpk-reject" data-id="${f.id}">Tolak</button><button class="btn primary" data-act="fpk-approve" data-id="${f.id}">Setujui</button></div></div>`;
+  if (f.status === 'menunggu_manager' && canApproveAtasan(f, m.id)) act = `<div class="act amber"><div><b>Menunggu persetujuan Anda (Manager)</b><p>Diajukan ${esc(user(f.userId).nama)}. Setelah disetujui, FPK diteruskan ke Direktur.</p></div><div class="btns"><button class="btn danger" data-act="fpk-reject" data-id="${f.id}">Tolak</button><button class="btn primary" data-act="fpk-approve" data-id="${f.id}">Setujui</button></div></div>`;
+  else if (f.status === 'menunggu_direktur' && isDir()) act = `<div class="act amber"><div><b>Menunggu persetujuan Anda (Direktur)</b><p>Setelah disetujui, FPK diteruskan ke HCGA.</p></div><div class="btns"><button class="btn danger" data-act="fpk-reject" data-id="${f.id}">Tolak</button><button class="btn primary" data-act="fpk-approve" data-id="${f.id}">Setujui</button></div></div>`;
   else if (f.status === 'menunggu_hcm' && isHCM()) act = `<div class="act amber"><div><b>Menunggu persetujuan HC Manager</b><p>Sudah disetujui Direktur. Setelah disetujui, FPK diteruskan ke tim TA.</p></div><div class="btns"><button class="btn danger" data-act="fpk-reject" data-id="${f.id}">Tolak</button><button class="btn primary" data-act="fpk-approve" data-id="${f.id}">Setujui</button></div></div>`;
   else if (f.status === 'menunggu_ta' && isHCGA()) act = `<div class="act amber"><div><b>FPK masuk ke TA</b><p>Sudah disetujui Direktur & HC Manager. Terima untuk memulai pencarian kandidat.</p></div><div class="btns"><button class="btn primary" data-act="fpk-approve" data-id="${f.id}">Terima & mulai pencarian</button></div></div>`;
   else if (f.status === 'mencari' && isHCGA()) act = `<div class="act"><div><b>Dalam pencarian</b><p>${cs.filter(c => c.stage === 'bergabung').length} dari ${f.jumlah} posisi terisi${f.deadline ? ' · deadline ' + fd(f.deadline) : ''}</p></div><div class="btns"><button class="btn" data-act="fpk-close" data-id="${f.id}">Tutup lowongan</button><button class="btn primary" data-act="cand-add" data-fpk="${f.id}">${ic('plus')} Tambah kandidat</button></div></div>`;
-  const ord = ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta', 'mencari', 'terpenuhi'], oi = ord.indexOf(f.status);
-  const steps = f.manual ? [{ l: 'Dibuat manual', done: true }, { l: 'Pencarian', done: oi > 3 }, { l: 'Terpenuhi', done: oi > 3 }] : [{ l: 'Diajukan atasan', done: true }, { l: 'Direktur', done: oi > 0 }, { l: 'HC Manager', done: oi > 1 }, { l: 'TA', done: oi > 2 }, { l: 'Pencarian', done: oi > 3 }, { l: 'Terpenuhi', done: oi > 3 }];
+  const ord = ['menunggu_manager', 'menunggu_direktur', 'menunggu_hcm', 'menunggu_ta', 'mencari', 'terpenuhi'], oi = ord.indexOf(f.status) - 1;
+  const steps = f.manual ? [{ l: 'Dibuat manual', done: true }, { l: 'Pencarian', done: oi > 3 }, { l: 'Terpenuhi', done: oi > 3 }] : [{ l: 'Diajukan', done: true }, ...(f.viaMgr ? [{ l: 'Manager', done: oi > -1 }] : []), { l: 'Direktur', done: oi > 0 }, { l: 'HC Manager', done: oi > 1 }, { l: 'TA', done: oi > 2 }, { l: 'Pencarian', done: oi > 3 }, { l: 'Terpenuhi', done: oi > 3 }];
   const pipe = STG.map(([k, l]) => ({ k, l, n: cs.filter(c => c.stage === k).length }));
   return `<a class="back" href="#/ta-fpk">${ic('left')} Permintaan karyawan</a>
   <div class="page-head"><div><div class="eyebrow num">${f.manual ? 'Lowongan manual' : f.no}</div><h1>${esc(f.jabatan)}</h1><p class="muted">${f.manual ? `${esc(f.dept)} · ${f.jumlah} orang · lowongan manual dibuat ${esc(user(f.userId).nama)}, tanpa FPK` : `${esc(f.dept)} · ${f.level} · ${f.statusPeg} · ${f.jumlah} orang · diajukan ${esc(user(f.userId).nama)}`}</p></div>${fpkPill(f)}</div>
@@ -826,7 +831,7 @@ function vDashTAReal() {
   const iv = S.cands.flatMap(c => c.invites.map(i => ({ c, i }))).filter(x => x.i.status !== 'diganti' && x.i.tgl >= TODAY).sort((a, b) => (a.i.tgl + a.i.jam).localeCompare(b.i.tgl + b.i.jam)).slice(0, 5);
   const ending = S.users.filter(u => { const e = !sudahKeluar(u) && contractEnd(u); return e && daysBetween(TODAY, e) <= 30 && daysBetween(TODAY, e) >= -7; });
   return `<div class="page-head"><div><div class="eyebrow">Akuisisi Talenta</div><h1>Dasbor Akuisisi Talenta</h1><p class="muted">Permintaan karyawan, pipeline kandidat, kecepatan rekrutmen, dan kontrak yang akan berakhir.</p></div><a class="btn" href="#/ta-kandidat">Kandidat</a></div>
-  <div class="tiles">${tile('Posisi terbuka', open.reduce((a, f) => a + f.jumlah, 0), `${open.length} FPK · ${S.fpk.filter(f => ['menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'].includes(f.status)).length} menunggu approval`)}${tile('Kandidat dalam proses', proses.length, 'Interview HR sampai offering')}${tile('Rata-rata time to hire', tth.length ? Math.round(avg(tth)) + ' hari' : '–', 'FPK disetujui sampai offering diterima')}${tile('Offering diterima', offers.length ? Math.round(acc.length / offers.length * 100) + '%' : '–', `${acc.length} dari ${offers.length} offering`)}</div>
+  <div class="tiles">${tile('Posisi terbuka', open.reduce((a, f) => a + f.jumlah, 0), `${open.length} FPK · ${S.fpk.filter(f => ['menunggu_manager', 'menunggu_direktur', 'menunggu_hcm', 'menunggu_ta'].includes(f.status)).length} menunggu approval`)}${tile('Kandidat dalam proses', proses.length, 'Interview HR sampai offering')}${tile('Rata-rata time to hire', tth.length ? Math.round(avg(tth)) + ' hari' : '–', 'FPK disetujui sampai offering diterima')}${tile('Offering diterima', offers.length ? Math.round(acc.length / offers.length * 100) + '%' : '–', `${acc.length} dari ${offers.length} offering`)}</div>
   <div class="cols">
     <div>${card('Pipeline kandidat', `<div class="card-b">${fun}</div>`, '', 'semua lowongan')}${card('Sumber kandidat', `<div class="card-b">${hbar(src, v => v + ' orang')}</div>`)}</div>
     <div>${card('Karyawan baru bergabung', `<div class="card-b">${colChart(m6.map((m, i) => ({ label: BLN[+m.slice(5) - 1], value: hires[i], tip: `${BULAN[+m.slice(5) - 1]}: ${hires[i]} orang` })), v => v + ' org', v => String(v))}</div>`, '', '6 bulan terakhir')}
@@ -875,7 +880,8 @@ Tim Talent Acquisition Momiasi Indonesia</textarea></div>`, 'Lanjut', f2 => { se
   'fpk-approve': d => { const f = FP(d.id); modal(f.status === 'menunggu_ta' ? 'Terima FPK & mulai pencarian?' : 'Setujui FPK?', `<p style="margin:0">${esc(f.jabatan)} · ${esc(f.dept)} · ${f.jumlah} orang</p>${noteField('Catatan')}`, 'Setujui', fd => {
     addLog(f, f.status === 'menunggu_ta' ? 'Menerima FPK & memulai pencarian' : 'Menyetujui', fd.get('note'));
     const hcm = S.users.filter(u => u.jabatan === 'HCGA Manager').map(u => u.id), ta = hcFungsiIds('ta');
-    if (f.status === 'menunggu_direktur') { f.status = 'menunggu_hcm'; hcm.forEach(x => notify(x, `FPK ${f.jabatan} disetujui Direktur, menunggu HC Manager`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui Direktur`, `#/fpk/${f.id}`); }
+    if (f.status === 'menunggu_manager') { f.status = 'menunggu_direktur'; S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, `FPK ${f.jabatan} dari ${user(f.userId).nama} disetujui Manager, menunggu Direktur`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui ${me().nama}, diteruskan ke Direktur`, `#/fpk/${f.id}`); }
+    else if (f.status === 'menunggu_direktur') { f.status = 'menunggu_hcm'; hcm.forEach(x => notify(x, `FPK ${f.jabatan} disetujui Direktur, menunggu HC Manager`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui Direktur`, `#/fpk/${f.id}`); }
     else if (f.status === 'menunggu_hcm') { f.status = 'menunggu_ta'; ta.forEach(x => notify(x, `FPK baru untuk TA: ${f.jabatan} (${f.dept})`, `#/fpk/${f.id}`)); notify(f.userId, `FPK ${f.jabatan} disetujui HC Manager, diteruskan ke TA`, `#/fpk/${f.id}`); }
     else { f.status = 'mencari'; f.approvedAt = Date.now(); notify(f.userId, `FPK ${f.jabatan} diterima TA, pencarian kandidat dimulai`, `#/fpk/${f.id}`); }
     rerender(); toast('FPK disetujui'); }); },
@@ -1071,11 +1077,13 @@ const TA_FORMS = {
     if (!x.jobdesc.length) err.push('Isi minimal 1 job description.');
     if (x.pertanyaan.length < 10) err.push(`List pertanyaan interview user minimal 10 (sekarang ${x.pertanyaan.length}).`);
     if (err.length) { $('#formErr').innerHTML = `<div class="alert">${err.join('<br>')}</div>`; return; }
-    if (f.dataset.edit) return ajuSimpan('fpk', f.dataset.edit, { ...x, userId: me().id }, 'menunggu_direktur', null, `FPK ${x.jabatan}`);
-    Object.assign(x, { id: 'f' + uid(), no: nextNo('FPK'), userId: me().id, status: 'menunggu_direktur', log: [] });
+    const awal = fpkAwal(me()); if (awal === 'menunggu_manager') x.viaMgr = true;
+    if (f.dataset.edit) return ajuSimpan('fpk', f.dataset.edit, { ...x, userId: me().id }, awal, null, `FPK ${x.jabatan}`);
+    Object.assign(x, { id: 'f' + uid(), no: nextNo('FPK'), userId: me().id, status: awal, log: [] });
     addLog(x, 'Mengajukan'); S.fpk.push(x);
-    S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, `${me().nama} mengajukan FPK ${x.jabatan}`, `#/fpk/${x.id}`));
-    save(); go(`#/fpk/${x.id}`); toast('FPK terkirim ke Direktur');
+    if (awal === 'menunggu_manager') { notify(me().atasan, `${me().nama} mengajukan FPK ${x.jabatan}, menunggu persetujuan Anda`, `#/fpk/${x.id}`); const dg = delegasiAktif(me().atasan); if (dg) notify(dg, `(Delegasi) ${me().nama} mengajukan FPK ${x.jabatan}`, `#/fpk/${x.id}`); }
+    else S.users.filter(u => u.level === 'Direktur').forEach(u => notify(u.id, `${me().nama} mengajukan FPK ${x.jabatan}`, `#/fpk/${x.id}`));
+    save(); go(`#/fpk/${x.id}`); toast(awal === 'menunggu_manager' ? `FPK terkirim ke ${user(me().atasan).nama.split(' ')[0]} (Manager)` : 'FPK terkirim ke Direktur');
   },
   konfirmasi: (fd, f) => { const c = CD(f.dataset.c), i = c.invites.find(x => x.id === f.dataset.i); i.status = fd.get('r'); i.alasan = fd.get('alasan').trim(); i.respAt = Date.now(); if (i.status === 'hadir') i.gcal = true;
     c.log.push({ t: Date.now(), by: null, act: `Kandidat: ${INV_ST[i.status][0].toLowerCase()}${i.status === 'hadir' && i.cal ? ' · ditambahkan ke event Google Calendar' : ''}`, note: i.alasan });

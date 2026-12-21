@@ -1237,7 +1237,7 @@ function vPersetujuan(q) {
     return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Pengajuan tim Anda yang menunggu keputusan.</p></div></div>
     ${card('Perjalanan dinas', p.atasan.length ? tripTable(p.atasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.atasan.length ? `${p.atasan.length} menunggu` : '')}
     ${card('Permintaan pembelian', p.asetAtasan.length ? asetTable(p.asetAtasan, true) : empty('Tidak ada pengajuan yang menunggu.'), '', p.asetAtasan.length ? `${p.asetAtasan.length} menunggu` : '')}
-    ${isDir() ? card('Permintaan karyawan (FPK)', T.dir.length ? fpkTable(T.dir) : empty('Tidak ada FPK yang menunggu.'), '', T.dir.length ? T.dir.length + ' menunggu' : '') : ''}
+    ${isDir() || T.dir.length ? card('Permintaan karyawan (FPK)', T.dir.length ? fpkTable(T.dir) : empty('Tidak ada FPK yang menunggu.'), '', T.dir.length ? T.dir.length + ' menunggu' : '') : ''}
     ${card('Pengajuan training', L.atasan.length ? trTable(L.atasan, true) : empty('Tidak ada pengajuan training yang menunggu.'), '', L.atasan.length ? `${L.atasan.length} menunggu` : '')}
     ${delegKartu()}`;
   }
