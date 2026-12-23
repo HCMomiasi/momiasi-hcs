@@ -330,7 +330,7 @@ components:
 
     StatusDinas:
       type: string
-      enum: [menunggu_atasan, menunggu_hcga, pemesanan, siap, dinas, perlu_settle, settlement, pengembalian, cek_kembali, selesai, ditolak, dibatalkan]
+      enum: [menunggu_atasan, menunggu_hcga, pemesanan, siap, dinas, perlu_settle, settlement, finance, pengembalian, cek_kembali, selesai, ditolak, dibatalkan]
     Moda:
       type: object
       properties:
