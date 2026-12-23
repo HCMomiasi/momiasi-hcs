@@ -50,6 +50,7 @@ const ST = {
   menunggu_atasan: ['Menunggu atasan', 'amber'], menunggu_hcga: ['Menunggu HCGA', 'amber'],
   pemesanan: ['Pemesanan tiket & CA', 'blue'], siap: ['Siap berangkat', 'teal'], dinas: ['Sedang dinas', 'blue'],
   perlu_settle: ['Perlu settlement', 'amber'], settlement: ['Verifikasi settlement', 'amber'],
+  finance: ['Proses Finance', 'blue'],
   pengembalian: ['Konfirmasi pengembalian dana', 'amber'], cek_kembali: ['Verifikasi pengembalian', 'amber'],
   selesai: ['Selesai', 'gray'], ditolak: ['Ditolak', 'red'], dibatalkan: ['Dibatalkan', 'gray'],
   dijadwalkan: ['Dijadwalkan', 'teal'], berjalan: ['Sedang berjalan', 'blue'],
@@ -440,6 +441,8 @@ function reimbHitung(t) {
   const sb = jum('bensin'), sm = jum('makan'), bb = Math.min(sb, r.bensin), bm = Math.min(sm, r.makan);
   return { r, sb, sm, bb, bm, bayar: bb + bm, potong: sb + sm - bb - bm };
 }
+/* ops visit: nominal yang disetujui HCGA (bisa lebih kecil dari yang diajukan) */
+const opsDisetujui = t => t.settlement?.dibayar ?? t.settlement?.disetujui ?? null;
 function settleTotal(t) { return (t.settlement?.items || []).reduce((a, x) => a + (+x.nominal || 0), 0); }
 
 function roomState(b) {

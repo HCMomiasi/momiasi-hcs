@@ -20,7 +20,7 @@ const hariIni = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10)
 const stDinas = (t: R) => { if (t.status !== 'siap') return t.status; const d = hariIni(); return d < t.berangkat ? 'siap' : d <= t.pulang ? 'dinas' : 'perlu_settle'; };
 const str = (v: unknown) => typeof v === 'string' && v.trim() ? v.trim() : null;
 
-const ST_DINAS: R = { menunggu_atasan: 'Menunggu atasan', menunggu_hcga: 'Menunggu HCGA', pemesanan: 'Pemesanan tiket & CA', siap: 'Siap berangkat', dinas: 'Sedang dinas', perlu_settle: 'Perlu settlement', settlement: 'Verifikasi settlement', pengembalian: 'Konfirmasi pengembalian dana', cek_kembali: 'Verifikasi pengembalian', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan' };
+const ST_DINAS: R = { menunggu_atasan: 'Menunggu atasan', menunggu_hcga: 'Menunggu HCGA', pemesanan: 'Pemesanan tiket & CA', siap: 'Siap berangkat', dinas: 'Sedang dinas', perlu_settle: 'Perlu settlement', settlement: 'Verifikasi settlement', finance: 'Proses Finance', pengembalian: 'Konfirmasi pengembalian dana', cek_kembali: 'Verifikasi pengembalian', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan' };
 const ST_BELI: R = { menunggu_atasan: 'Menunggu atasan', menunggu_hcga: 'Menunggu HCGA', proses_beli: 'Proses pembelian', dipesan: 'Dipesan', diterima: 'Diterima GA', diserahkan: 'Menunggu konfirmasi terima', selesai: 'Selesai', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan' };
 const ST_FPK: R = { menunggu_direktur: 'Menunggu Direktur', menunggu_hcm: 'Menunggu HC Manager', menunggu_ta: 'Menunggu TA', mencari: 'Dalam pencarian', terpenuhi: 'Terpenuhi', ditolak: 'Ditolak', dibatalkan: 'Dibatalkan' };
 

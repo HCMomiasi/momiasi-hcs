@@ -68,4 +68,5 @@ function prefControls() {
 }
 Object.assign(EN, {"Sen": "Mon", "Sel": "Tue", "Rab": "Wed", "Kam": "Thu", "Jum": "Fri", "Sab": "Sat", "Min": "Sun", "Minggu": "Week", "Bulan": "Month", "Acara": "Event", "Kalender": "Calendar", "Warna": "Color", "Anggota": "Members", "Tampilkan": "Show", "Sembunyikan": "Hide", "Agenda": "Agenda", "Seharian": "All day", "Berulang": "Repeats", "Sebelumnya": "Previous"});
 Object.assign(EN, {"Ruang Kerja": "Workspace"});
+Object.assign(EN, {"Proses Finance": "Finance processing", "Sedang diproses Finance": "Being processed by Finance", "Selesai, sudah dibayar": "Done, paid", "Setujui reimburse?": "Approve reimbursement?", "Reimburse sudah dibayar?": "Reimbursement paid?", "Nominal disetujui (Rp)": "Approved amount (Rp)", "Settlement / Finance": "Settlement / Finance", "Reimburse ops visit perlu dibayar": "Ops visit reimbursements to be paid"});
 applyTheme(); applyLang();

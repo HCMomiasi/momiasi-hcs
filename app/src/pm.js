@@ -317,7 +317,7 @@ function navHitung() {
   const p = pending(), m = me().id, hc = isHCGA(), T = taPending(), L = lndPending(), n = a => a.length;
   const sayaDinas = S.trips.filter(t => t.userId === m && ['perlu_settle', 'pengembalian'].includes(tstat(t)));
   const c = {
-    dinas: n(p.atasan) + n(sayaDinas) + (hc ? n(p.dinas) + n(p.pesan) + n(p.settle) : 0),
+    dinas: n(p.atasan) + n(sayaDinas) + (hc ? n(p.dinas) + n(p.pesan) + n(p.finance) + n(p.settle) : 0),
     mobil: hc ? n(p.mobil) : 0,
     ruang: hc ? n(p.ruang) + n(p.ruangKons) : 0,
     konsumsi: hc ? n(p.kons) : 0,

@@ -94,10 +94,11 @@ const userCell = id => { const u = user(id); return `<span class="ucl">${avHtml(
 /* semua = true: daftar lengkap untuk dilihat seluruh tim HC; tanpa itu hanya yang boleh saya approve (antrian & angka) */
 function pending(semua) {
   const m = me().id;
-  const p = { atasan: S.trips.filter(t => dinasBoleh(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
+  const p = { atasan: S.trips.filter(t => dinasBoleh(t, m)), asetAtasan: apprMenunggu(m), dinas: [], pesan: [], finance: [], settle: [], mobil: [], ruang: [], ruangKons: [], aset: S.aset.filter(a => isHCGA() && apprBoleh(a, m)), asetProses: [], kons: [], konsAntar: [] };
   if (semua ? isHCGA() : hcBoleh('ga')) {
     p.dinas = S.trips.filter(t => t.status === 'menunggu_hcga');
     p.pesan = S.trips.filter(t => t.status === 'pemesanan');
+    p.finance = S.trips.filter(t => t.status === 'finance');
     p.settle = S.trips.filter(t => t.status === 'settlement' || t.status === 'cek_kembali');
     p.mobil = S.cars.filter(c => c.status === 'menunggu_hcga');
     p.ruang = S.roomb.filter(b => b.status === 'menunggu_hcga');
@@ -112,7 +113,7 @@ function pending(semua) {
 function pendingCount() {
   const p = pending();
   const L = lndPending(), T = taPending();
-  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.settle.length + p.ruangKons.length + p.kons.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length + karirPendingHC().length;
+  if (isHCGA()) return regPending().length + p.dinas.length + p.pesan.length + p.finance.length + p.settle.length + p.ruangKons.length + p.kons.length + p.aset.length + L.hc.length + L.piagam.length + T.hc.length + karirPendingHC().length;
   return p.atasan.length + p.asetAtasan.length + L.atasan.length + T.dir.length;
 }
 
@@ -124,7 +125,7 @@ function tripRow(t, who) {
 function tripTable(list, who) {
   if (!list.length) return empty('Belum ada data.');
   return `<div class="tw"><table class="t"><thead><tr><th>No.</th>${who ? '<th>Karyawan</th>' : ''}<th>Tujuan & kegiatan</th><th class="hide-sm">Tanggal</th><th class="r hide-sm">CA</th><th>Status</th></tr></thead><tbody>${list.map(t =>
-    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (t.settlement?.dibayar != null ? rp(t.settlement.dibayar) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${tripPill(t)}</td></tr>`).join('')}</tbody></table></div>`;
+    `<tr class="click" data-href="#/dinas/${t.id}"><td class="num">${t.no}</td>${who ? `<td>${userCell(t.userId)}</td>` : ''}<td>${esc(t.tujuan)}<span class="s">${esc(t.kegiatan)} · Kat. ${t.kategori}${t.peserta?.length ? ` · ${t.peserta.length + 1} orang` : ''}</span></td><td class="hide-sm num">${range(t.berangkat, t.pulang)}</td><td class="r num hide-sm">${t.kategori === 'B' ? (opsDisetujui(t) != null ? rp(opsDisetujui(t)) : '<span class="faint">reimburse</span>') : rp(t.ca)}</td><td>${tripPill(t)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ===== BERANDA ===== */
@@ -195,6 +196,7 @@ function vBerandaHCGA(mode) {
   const todo = [
     ['Perjalanan dinas menunggu persetujuan HCGA', p.dinas.length, '#/persetujuan?tab=dinas'],
     ['Tiket, hotel & CA perlu diproses', p.pesan.length, '#/persetujuan?tab=pesan'],
+    ['Reimburse ops visit perlu dibayar', p.finance.length, '#/persetujuan?tab=finance'],
     ['Settlement perlu diverifikasi', p.settle.length, '#/persetujuan?tab=settle'],
     ['Booking mobil perlu dijadwalkan', p.mobil.length, '#/mobil'],
     ['Booking ruang meeting perlu disetujui', p.ruang.length, '#/ruang'],
@@ -224,7 +226,7 @@ function vBerandaHCGA(mode) {
   const H = roomHeat(4), occ = H.norm.flat().reduce((a, v) => a + v, 0) / H.norm.flat().length;
   const tiles = `<div class="tiles">
     ${tile('CA dinas dicairkan · ' + BULAN[+m0.slice(5) - 1], rpc(ca0), ca1 ? `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs ${BULAN[+m1.slice(5) - 1]}` : '', delta > 0 ? 'up' : 'down')}
-    ${tile('Perjalanan dinas berjalan', aktif.length, `${p.dinas.length + p.pesan.length + p.settle.length} perlu tindakan HCGA`)}
+    ${tile('Perjalanan dinas berjalan', aktif.length, `${p.dinas.length + p.pesan.length + p.finance.length + p.settle.length} perlu tindakan HCGA`)}
     ${tile('CA belum di-settle', rpc(caOpenSum), `${caOpen.length} perjalanan`)}
     ${tile('Okupansi ruang meeting', Math.round(occ * 100) + '%', 'rata-rata jam kerja, 4 minggu')}
   </div>`;
@@ -232,7 +234,7 @@ function vBerandaHCGA(mode) {
   const trend = colChart(months.map(m => ({ label: BLN[+m.slice(5) - 1], value: caMonth(m), tip: `${BULAN[+m.slice(5) - 1]} ${m.slice(0, 4)}: ${rp(caMonth(m))}` })), rpc, v => v ? rpc(v).replace('Rp ', '') : '0');
   const depts = [...new Set(S.users.map(u => u.dept))].map(dp => { const ts = S.trips.filter(t => t.caPaidAt && t.berangkat.slice(0, 7) === m0 && user(t.userId).dept === dp); return { label: dp, value: ts.reduce((a, t) => a + t.ca, 0), sub: `${ts.length} perjalanan`, tip: `${dp}: ${rp(ts.reduce((a, t) => a + t.ca, 0))} · ${ts.length} perjalanan` }; }).filter(x => x.value).sort((a, b) => b.value - a.value);
   const stages = [
-    ['Menunggu atasan', ['menunggu_atasan']], ['Menunggu HCGA', ['menunggu_hcga']], ['Tiket & CA', ['pemesanan']], ['Siap / sedang dinas', ['siap', 'dinas']], ['Settlement', ['perlu_settle', 'settlement']]
+    ['Menunggu atasan', ['menunggu_atasan']], ['Menunggu HCGA', ['menunggu_hcga']], ['Tiket & CA', ['pemesanan']], ['Siap / sedang dinas', ['siap', 'dinas']], ['Settlement / Finance', ['perlu_settle', 'settlement', 'finance']]
   ].map(([l, st], i) => ({ label: l, value: aktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' }));
   const kmRows = S.vehicles.map(v => { const cs = S.cars.filter(c => c.status === 'selesai' && c.assign?.vehicleId === v.id && c.tanggal.slice(0, 7) === m0 && c.trip); const km = cs.reduce((a, c) => a + c.trip.odoEnd - c.trip.odoStart, 0); return { label: v.nama.replace(/^(Toyota|Daihatsu) /, ''), sub: v.plat, value: km, tip: `${v.nama} · ${km} km · ${cs.length} trip · BBM ${rp(cs.reduce((a, c) => a + c.trip.bbm, 0))}` }; });
 
@@ -247,7 +249,7 @@ function vBerandaHCGA(mode) {
       ${card('Jarak tempuh mobil kantor', `<div class="card-b">${hbar(kmRows, v => v.toLocaleString('id-ID') + ' km')}</div>`, '<a class="link" href="#/mobil">Booking mobil</a>', BULAN[+m0.slice(5) - 1])}</div>
   </div>`;
 
-  const gaAct = p.dinas.length + p.pesan.length + p.settle.length + p.mobil.length + p.ruang.length + p.ruangKons.length + p.kons.length + p.aset.length;
+  const gaAct = p.dinas.length + p.pesan.length + p.finance.length + p.settle.length + p.mobil.length + p.ruang.length + p.ruangKons.length + p.kons.length + p.aset.length;
   const modCard = (href, grp, rows, draft) => `<a class="modcard" href="${href}"><div class="mh2"><span>${grp}</span>${draft ? '<span class="pill gray">Rancangan</span>' : ''}</div>${rows.map(([l, v]) => `<div class="kv"><span>${l}</span><b class="num">${v}</b></div>`).join('')}<span class="link">Buka dashboard →</span></a>`;
   return `<div class="page-head"><div><h1>${salam()}, ${esc(u.nama.split(' ')[0])}</h1><p class="muted">${HARIL[new Date().getDay()]}, ${fdl(TODAY)}</p></div></div>
   <div class="modcards">
@@ -286,7 +288,7 @@ function vDinasForm(q) {
       <fieldset class="fs"><div class="fs-t">Jenis perjalanan</div>
         <div class="choice">
           <label><input type="radio" name="kategori" value="A" checked><span><b>Kategori A · Dinas luar kota</b><span>Shooting di luar kota, event, seminar, awarding. Uang muka dicairkan dulu ke PIC.</span></span></label>
-          <label><input type="radio" name="kategori" value="B"><span><b>Kategori B · Operational visit</b><span>Visit vendor, gudang, meeting client. Ajukan nominal bensin/makan beserta struknya; dibayar langsung setelah disetujui, tanpa settlement.</span></span></label>
+          <label><input type="radio" name="kategori" value="B"><span><b>Kategori B · Operational visit</b><span>Visit vendor, gudang, meeting client. Ajukan nominal bensin/makan beserta struknya; dibayar Finance setelah disetujui HCGA, tanpa settlement.</span></span></label>
         </div>
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Tujuan & waktu</div>
@@ -309,7 +311,7 @@ function vDinasForm(q) {
         <div class="fgrid" style="margin-top:12px">
           <div class="f"><label for="pesertaAdd">Tambah peserta</label><select id="pesertaAdd" data-noi18n></select></div>
         </div>
-        <p class="hint" data-show="B" style="margin:10px 0 0">Isi nominal sesuai struk (maksimal sesuai tarif) dan lampirkan buktinya. Setelah disetujui atasan, HCGA memeriksa bukti lalu langsung mentransfer. Tidak ada settlement setelah kunjungan.</p>
+        <p class="hint" data-show="B" style="margin:10px 0 0">Isi nominal sesuai struk (maksimal sesuai tarif) dan lampirkan buktinya. Setelah disetujui atasan, HCGA memeriksa bukti lalu meneruskannya ke Finance untuk dibayar. Tidak ada settlement setelah kunjungan.</p>
       </fieldset>
       <fieldset class="fs"><div class="fs-t">Lokasi acara</div>
         <div class="f"><label for="alamat">Nama tempat / alamat acara</label>
@@ -517,9 +519,12 @@ function lokasiCard(t) {
 
 const STEPS_A = ['Diajukan', 'Atasan', 'HCGA', 'Tiket & CA', 'Berangkat', 'Settlement', 'Pengembalian', 'Selesai'];
 const STEPS_B = ['Diajukan', 'Atasan', 'HCGA', 'Kunjungan', 'Reimburse', 'Pengembalian', 'Selesai'];
+/* ops visit sejak Des 2026: disetujui HCGA → Proses Finance → selesai. Pengajuan lama (reimburse menyusul) tetap memakai STEPS_B */
+const STEPS_OPS = ['Diajukan', 'Atasan', 'HCGA', 'Proses Finance', 'Selesai'];
+const opsLama = (t, st) => ['siap', 'dinas', 'perlu_settle', 'settlement', 'pengembalian', 'cek_kembali'].includes(st) || (st === 'selesai' && !t.settlement?.langsung);
 function stepper(t) {
-  const st = tstat(t), B = t.kategori === 'B', STEPS = B ? STEPS_B : STEPS_A;
-  const idx = (B ? { menunggu_atasan: 1, menunggu_hcga: 2, siap: 3, dinas: 3, perlu_settle: 4, settlement: 4, pengembalian: 5, cek_kembali: 5, selesai: 7 } : { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, pengembalian: 6, cek_kembali: 6, selesai: 8 })[st];
+  const st = tstat(t), B = t.kategori === 'B', ops = B && !opsLama(t, st), STEPS = ops ? STEPS_OPS : B ? STEPS_B : STEPS_A;
+  const idx = (ops ? { menunggu_atasan: 1, menunggu_hcga: 2, finance: 3, selesai: 5 } : B ? { menunggu_atasan: 1, menunggu_hcga: 2, siap: 3, dinas: 3, perlu_settle: 4, settlement: 4, pengembalian: 5, cek_kembali: 5, selesai: 7 } : { menunggu_atasan: 1, menunggu_hcga: 2, pemesanan: 3, siap: 4, dinas: 4, perlu_settle: 5, settlement: 5, pengembalian: 6, cek_kembali: 6, selesai: 8 })[st];
   const bad = st === 'ditolak' ? (t.rejectedAt === 'hcga' ? 2 : 1) : -1;
   return `<ol class="steps">${STEPS.map((s, i) => {
     let c = '';
@@ -542,8 +547,13 @@ function tripAction(t) {
     return `<div class="act amber"><div><b>Menunggu persetujuan Anda</b><p>Setelah disetujui, pengajuan ${lanjut}.${deleg}</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
   }
   if (isHCGA() && t.status === 'menunggu_hcga') {
-    if (t.kategori === 'B') { const rb = rombongan(t); return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Sudah disetujui atasan. Periksa struk di tabel peserta, lalu transfer <b>${rp(rb.aju)}</b> ke ${esc(user(t.userId).nama)}. Setelah disetujui, perjalanan langsung selesai.</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui & tandai dibayar</button></div></div>`; }
+    if (t.kategori === 'B') { const rb = rombongan(t); return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Sudah disetujui atasan. Periksa struk di tabel peserta. Diajukan <b>${rp(rb.aju)}</b>; setelah disetujui, lanjut ke Proses Finance.</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`; }
     return `<div class="act amber"><div><b>Menunggu persetujuan HCGA</b><p>Sudah disetujui atasan. Setelah disetujui, lanjut ke pemesanan tiket, hotel, dan pencairan CA.</p></div><div class="btns"><button class="btn danger" data-act="trip-reject" data-id="${t.id}">Tolak</button><button class="btn primary" data-act="trip-approve" data-id="${t.id}">Setujui</button></div></div>`;
+  }
+  if (t.status === 'finance') {
+    const nom = rp(opsDisetujui(t)), nama = esc(user(t.userId).nama);
+    return isHCGA() ? `<div class="act amber"><div><b>Proses Finance</b><p>Disetujui HCGA. Menunggu Finance mentransfer <b>${nom}</b> ke ${nama}. Klik selesai kalau sudah dibayar.</p></div><div class="btns"><button class="btn primary" data-act="trip-bayar" data-id="${t.id}">Selesai, sudah dibayar</button></div></div>`
+      : `<div class="act"><div><b>Sedang diproses Finance</b><p>Reimburse <b>${nom}</b> sudah disetujui HCGA dan akan ditransfer ke ${t.userId === m.id ? 'Anda' : nama}.</p></div></div>`;
   }
   if (isHCGA() && t.status === 'pemesanan') {
     const k = kelas(t), a = allowance(t);
@@ -653,7 +663,7 @@ function vDinasDetail(id) {
   const u = user(t.userId), a = allowance(t), k = kelas(t), st = tstat(t);
   const canSee = isHCGA() || t.userId === me().id || t.caPic === me().id || ikutDinas(t, me().id) || canApproveAtasan(t, me().id) || apprTerlibat(t, me().id) || u.atasan === me().id;
   if (!canSee) return noAccess();
-  const printable = ['pemesanan', 'siap', 'settlement', 'selesai'].includes(t.status);
+  const printable = ['pemesanan', 'siap', 'finance', 'settlement', 'selesai'].includes(t.status);
   let h = `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
   <div class="page-head"><div><div class="eyebrow num">${t.no}</div><h1>${esc(t.tujuan)} · ${esc(t.kegiatan)}</h1><p class="muted">${esc(u.nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${fd(t.berangkat)}${t.pulang !== t.berangkat ? ' – ' + fd(t.pulang) : ''}</p></div><div class="btns">${pill(st)}${printable ? `<a class="btn" href="#/sppd/${t.id}">${ic('print')} Cetak SPPD</a>` : ''}</div></div>
   ${ajuBar('dinas', t)}${stepper(t)}${tripAction(t)}<div id="settleSlot"></div>
@@ -677,7 +687,7 @@ function vDinasDetail(id) {
   if (t.settlement && t.status !== 'siap' && t.kategori === 'B') {
     const r = reimbHitung(t);
     h += card('Reimburse', `<div class="tw"><table class="t"><thead><tr><th>Jenis</th><th>Keterangan</th><th class="r">Nominal struk</th><th class="hide-sm">Struk</th></tr></thead><tbody>${t.settlement.items.map(x => `<tr><td>${x.j === 'makan' ? 'Makan' : 'Bensin'}</td><td>${esc(x.ket)}</td><td class="r num">${rp(x.nominal)}</td><td class="hide-sm">${x.bukti ? `<span class="file">${ic('file')}${esc(x.bukti)}</span>` : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody></table></div>
-      <div class="card-b" style="max-width:380px;margin-left:auto">${r.r.nB ? kv(`Bensin <small class="faint">maks. ${rp(r.r.bensin)}</small>`, rp(r.bb)) : ''}${r.r.nM ? kv(`Makan <small class="faint">maks. ${rp(r.r.makan)}</small>`, rp(r.bm)) : ''}${r.potong ? kv('Di atas batas, tidak diganti', rp(r.potong)) : ''}${kv(t.settlement.verifiedAt ? 'Dibayar ke karyawan' : 'Akan dibayar', rp(t.settlement.dibayar ?? r.bayar), 'total')}</div>`, '', t.settlement.verifiedAt ? `Diverifikasi ${fdt(t.settlement.verifiedAt)}` : `Diajukan ${fdt(t.settlement.at)}`);
+      <div class="card-b" style="max-width:380px;margin-left:auto">${r.r.nB ? kv(`Bensin <small class="faint">maks. ${rp(r.r.bensin)}</small>`, rp(r.bb)) : ''}${r.r.nM ? kv(`Makan <small class="faint">maks. ${rp(r.r.makan)}</small>`, rp(r.bm)) : ''}${r.potong ? kv('Di atas batas, tidak diganti', rp(r.potong)) : ''}${t.settlement.alasan ? kv(`Tidak disetujui HCGA <small class="faint">${esc(t.settlement.alasan)}</small>`, rp(r.bayar - opsDisetujui(t))) : ''}${kv(t.settlement.verifiedAt ? 'Dibayar ke karyawan' : 'Akan dibayar', rp(opsDisetujui(t) ?? r.bayar), 'total')}</div>`, '', t.settlement.verifiedAt ? `${t.settlement.disetujui != null ? 'Dibayar' : 'Diverifikasi'} ${fdt(t.settlement.verifiedAt)}` : t.status === 'finance' ? `Disetujui ${fdt(t.settlement.at)}` : `Diajukan ${fdt(t.settlement.at)}`);
   } else if (t.settlement && t.status !== 'siap') {
     const tot = settleTotal(t), diff = t.ca - tot;
     h += card('Settlement', `<div class="tw"><table class="t"><thead><tr><th>Keterangan</th><th class="r">Nominal</th><th class="hide-sm">Bukti</th></tr></thead><tbody>${t.settlement.items.map(x => `<tr><td>${esc(x.ket)}</td><td class="r num">${rp(x.nominal)}</td><td class="hide-sm">${x.bukti ? `<span class="file">${ic('file')}${esc(x.bukti)}</span>` : '<span class="faint">–</span>'}</td></tr>`).join('')}</tbody>
@@ -1224,7 +1234,7 @@ function apprDivisi(p) {
   const L = lndPending(true), T = taPending(true);
   return [
     ['lnd', 'LnD & PM', [['training', 'Pelatihan', L.hc], ['piagam', 'Piagam', L.piagam], ['karir', 'Career Movement', karirPendingHC()]]],
-    ['ga', 'GA & Admin', [['dinas', 'Dinas', p.dinas], ['pesan', 'Tiket & Uang Muka', p.pesan], ['settle', 'Realisasi', p.settle], ['konsumsi', 'Konsumsi', [...p.kons, ...p.ruangKons]], ['aset', 'Permintaan Pembelian', p.aset], ['akun', 'Pendaftar Akun', regPending()]]],
+    ['ga', 'GA & Admin', [['dinas', 'Dinas', p.dinas], ['pesan', 'Tiket & Uang Muka', p.pesan], ['finance', 'Proses Finance', p.finance], ['settle', 'Realisasi', p.settle], ['konsumsi', 'Konsumsi', [...p.kons, ...p.ruangKons]], ['aset', 'Permintaan Pembelian', p.aset], ['akun', 'Pendaftar Akun', regPending()]]],
     ['ta', 'TA', [['fpk', 'FPK', T.hc]]]];
 }
 function karirApprTable(list) {
@@ -1246,7 +1256,7 @@ function vPersetujuan(q) {
   const its = div[2], tab = its.some(x => x[0] === q.tab) ? q.tab : (its.find(x => x[2].length) || its[0])[0];
   let body = '';
   {
-    if (tab === 'dinas' || tab === 'pesan' || tab === 'settle') body = tripTable(p[tab], true);
+    if (tab === 'dinas' || tab === 'pesan' || tab === 'finance' || tab === 'settle') body = tripTable(p[tab], true);
     if (tab === 'mobil') body = p.mobil.length ? `<div class="tw"><table class="t"><thead><tr><th>Tanggal & jam</th><th>Pemohon</th><th>Tujuan</th><th></th></tr></thead><tbody>${p.mobil.map(c => `<tr class="click" data-href="#/mobil/${c.id}"><td class="num">${relDay(c.tanggal)}<span class="s">${carJam(c)}</span></td><td>${userCell(c.userId)}</td><td>${esc(c.tujuan)}<span class="s">${c.penumpang} orang</span></td><td class="r"><a class="btn sm" href="#/mobil/${c.id}">Jadwalkan</a></td></tr>`).join('')}</tbody></table></div>` : empty('Tidak ada permintaan mobil.');
     if (tab === 'aset') body = asetTable(p.aset, true);
     if (tab === 'konsumsi') {
@@ -1261,7 +1271,7 @@ function vPersetujuan(q) {
     if (tab === 'ruang') body = p.ruang.length ? `<div class="tw"><table class="t"><thead><tr><th>Waktu</th><th>Pemesan</th><th>Meeting</th><th class="hide-sm">Konsumsi</th><th></th></tr></thead><tbody>${p.ruang.map(b => { const c = roomConflicts(b.roomId, b.tanggal, b.mulai, b.selesai, b.id).filter(x => x.status === 'disetujui'); return `<tr class="click" data-href="#/ruang/${b.id}"><td class="num">${relDay(b.tanggal)}<span class="s">${jam(b.mulai)}–${jam(b.selesai)}</span></td><td>${userCell(b.userId)}</td><td>${esc(b.judul)}<span class="s">${room(b.roomId).nama} · ${b.peserta} orang${c.length ? ' · <b style="color:var(--red)">bentrok</b>' : ''}</span></td><td class="hide-sm">${b.konsumsi.jenis === 'none' ? '<span class="faint">–</span>' : konsItems(b.konsumsi).map(x => `${KONSUMSI[x.j]}<span class="s">${x.porsi} porsi</span>`).join('')}</td><td class="r"><div class="btns" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm danger" data-act="room-reject" data-id="${b.id}">Tolak</button><button class="btn sm primary" data-act="room-approve" data-id="${b.id}">Setujui</button></div></td></tr>`; }).join('')}</tbody></table></div>` : empty('Tidak ada booking yang menunggu.');
   if (tab === 'karir') body = karirApprTable(karirPendingHC());
   }
-  const tf = { dinas: 'ga', pesan: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
+  const tf = { dinas: 'ga', pesan: 'ga', finance: 'ga', settle: 'ga', mobil: 'ga', ruang: 'ga', konsumsi: 'ga', aset: 'ga', fpk: 'ta', training: 'lnd', piagam: 'lnd' }[tab];
   const lihat = tf && !hcBoleh(tf) ? `<div class="alert info hcf-info">${ic('eye')}<span>Approval ini dipegang <b>tim ${HC_FUNGSI[tf]}</b> (${hcFungsiIds(tf).map(id => esc(user(id).nama.split(' ')[0])).join(', ')}). Anda bisa melihat${tf === 'ta' ? ', kecuali FPK yang menunggu persetujuan HC Manager' : ''}${tf === 'ga' ? ', kecuali yang memang menunggu persetujuan Anda' : ''}.</span></div>` : '';
   const cnt = n => `<span class="c${n ? ' due' : ''}"${n ? ` title="${n} belum diproses"` : ''}>${n}</span>`;
   return `<div class="page-head"><div><h1>Persetujuan</h1><p class="muted">Semua yang menunggu tindakan tim HC${fungsiOf(me()).length ? ` · fungsi Anda: <b>${fungsiOf(me()).map(f => HC_FUNGSI[f]).join(', ')}</b>` : ''}.</p></div></div>
@@ -1276,7 +1286,7 @@ function reportData(ym) {
   const inM = s => s && s.slice(0, 7) === ym;
   const depts = [...new Set(S.users.map(u => u.dept))];
   const trips = S.trips.filter(t => inM(t.berangkat) && !['ditolak', 'dibatalkan'].includes(t.status));
-  const dinas = depts.map(d => { const ts = trips.filter(t => user(t.userId).dept === d); return { dept: d, n: ts.length, hari: ts.reduce((a, t) => a + allowance(t).days, 0), ca: ts.reduce((a, t) => a + (t.caPaidAt ? t.ca : 0), 0), real: ts.reduce((a, t) => a + (t.settlement?.verifiedAt ? settleTotal(t) : 0), 0) }; }).filter(x => x.n);
+  const dinas = depts.map(d => { const ts = trips.filter(t => user(t.userId).dept === d); return { dept: d, n: ts.length, hari: ts.reduce((a, t) => a + allowance(t).days, 0), ca: ts.reduce((a, t) => a + (t.caPaidAt ? t.ca : 0), 0), real: ts.reduce((a, t) => a + (t.settlement?.verifiedAt ? t.settlement.dibayar ?? settleTotal(t) : 0), 0) }; }).filter(x => x.n);
   const caOpen = S.trips.filter(t => t.caPaidAt && ['siap', 'settlement'].includes(t.status)).map(t => ({ t, umur: Math.max(0, daysBetween(t.pulang, TODAY)) }));
   const cars = S.cars.filter(c => inM(c.tanggal) && c.status === 'selesai');
   const mobil = S.vehicles.map(v => { const cs = cars.filter(c => c.assign?.vehicleId === v.id); return { v, n: cs.length, km: cs.reduce((a, c) => a + (c.trip ? c.trip.odoEnd - c.trip.odoStart : 0), 0), bbm: cs.reduce((a, c) => a + (c.trip?.bbm || 0), 0), tolpk: cs.reduce((a, c) => a + (c.trip ? c.trip.tol + c.trip.parkir : 0), 0) }; });
@@ -1286,7 +1296,7 @@ function reportData(ym) {
   for (let d = new Date(y, mo - 1, 1); d.getMonth() === mo - 1; d.setDate(d.getDate() + 1)) { if (iso(d) > TODAY) break; if (d.getDay() % 6) wd++; }
   const ruang = S.rooms.map(r => { const bs = S.roomb.filter(b => b.roomId === r.id && inM(b.tanggal) && b.tanggal <= TODAY && b.status === 'disetujui'); const mins = bs.reduce((a, b) => a + toMin(b.selesai) - toMin(b.mulai), 0); return { r, n: bs.length, jam: mins / 60, util: wd ? mins / (wd * 9 * 60) : 0 }; });
   const pend = [];
-  S.trips.filter(t => ['menunggu_atasan', 'menunggu_hcga', 'pemesanan', 'settlement'].includes(t.status)).forEach(t => pend.push({ jenis: 'Dinas', no: t.no, siapa: user(t.userId).nama, tahap: ST[t.status][0], umur: (Date.now() - t.log[t.log.length - 1].t) / 864e5, href: `#/dinas/${t.id}` }));
+  S.trips.filter(t => ['menunggu_atasan', 'menunggu_hcga', 'pemesanan', 'finance', 'settlement'].includes(t.status)).forEach(t => pend.push({ jenis: 'Dinas', no: t.no, siapa: user(t.userId).nama, tahap: ST[t.status][0], umur: (Date.now() - t.log[t.log.length - 1].t) / 864e5, href: `#/dinas/${t.id}` }));
   S.cars.filter(c => c.status === 'menunggu_hcga').forEach(c => pend.push({ jenis: 'Mobil', no: c.no, siapa: user(c.userId).nama, tahap: 'Menunggu HCGA', umur: (Date.now() - c.log[c.log.length - 1].t) / 864e5, href: `#/mobil/${c.id}` }));
   S.aset.filter(a => ['menunggu_atasan', 'menunggu_hcga'].includes(a.status)).forEach(a => pend.push({ jenis: 'Aset', no: a.no, siapa: user(a.userId).nama, tahap: apprNow(a) ? 'Menunggu ' + user(apprNow(a).uid).nama : 'Menunggu HCGA', umur: (Date.now() - a.log[a.log.length - 1].t) / 864e5, href: `#/aset/${a.id}` }));
   S.roomb.filter(b => b.status === 'menunggu_hcga').forEach(b => pend.push({ jenis: 'Ruang', no: b.no, siapa: user(b.userId).nama, tahap: 'Menunggu HCGA', umur: b.log.length ? (Date.now() - b.log[b.log.length - 1].t) / 864e5 : 0, href: `#/ruang/${b.id}` }));

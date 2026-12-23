@@ -9,7 +9,7 @@ function vHome() {
   const tripAktif = S.trips.filter(t => !['selesai', 'ditolak', 'dibatalkan'].includes(t.status));
   const H = roomHeat(4), occ = H.norm.flat().reduce((a, v) => a + v, 0) / H.norm.flat().length;
   const caTrend = colChart(m6.map(m => ({ label: mon(m), value: caMonth(m), tip: `${BULAN[+m.slice(5) - 1]}: ${rp(caMonth(m))}` })), rpc, v => v ? rpc(v).replace('Rp ', '') : '0');
-  const tripSeg = segBar([['Menunggu atasan', ['menunggu_atasan']], ['Menunggu HCGA', ['menunggu_hcga']], ['Tiket & CA', ['pemesanan']], ['Siap / sedang dinas', ['siap', 'dinas']], ['Settlement', ['perlu_settle', 'settlement']]].map(([l, st], i) => ({ label: l, value: tripAktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' })));
+  const tripSeg = segBar([['Menunggu atasan', ['menunggu_atasan']], ['Menunggu HCGA', ['menunggu_hcga']], ['Tiket & CA', ['pemesanan']], ['Siap / sedang dinas', ['siap', 'dinas']], ['Settlement / Finance', ['perlu_settle', 'settlement', 'finance']]].map(([l, st], i) => ({ label: l, value: tripAktif.filter(t => st.includes(tstat(t))).length, color: ORD[i], href: '#/dinas' })));
   const km = S.vehicles.map(v => { const cs = S.cars.filter(c => c.status === 'selesai' && c.assign?.vehicleId === v.id && c.tanggal.slice(0, 7) === m0 && c.trip); const k = cs.reduce((a, c) => a + c.trip.odoEnd - c.trip.odoStart, 0); return { label: v.nama.replace(/^(Toyota|Daihatsu) /, ''), sub: v.plat, value: k, tip: `${v.nama}: ${k} km · ${cs.length} trip` }; });
   const asetNilai = S.aset.filter(a => a.no.includes('/' + m0.replace('-', '/') + '/') && !['ditolak', 'dibatalkan'].includes(a.status)).reduce((s, a) => s + asetTotal(a), 0);
 
@@ -39,7 +39,7 @@ function vHome() {
   /* ---- actions ---- */
   const p = pending(), L = lndPending(), T = taPending();
   const chips = (isHCGA() ? [
-    ['Dinas', p.dinas.length + p.pesan.length + p.settle.length, '#/persetujuan?tab=dinas'], ['Konsumsi', p.kons.length + p.ruangKons.length, '#/persetujuan?tab=konsumsi'], ['Aset', p.aset.length, '#/persetujuan?tab=aset'],
+    ['Dinas', p.dinas.length + p.pesan.length + p.finance.length + p.settle.length, '#/persetujuan?tab=dinas'], ['Konsumsi', p.kons.length + p.ruangKons.length, '#/persetujuan?tab=konsumsi'], ['Aset', p.aset.length, '#/persetujuan?tab=aset'],
     ['FPK', T.hc.length, '#/persetujuan?tab=fpk'], ['Training', L.hc.length, '#/persetujuan?tab=training'], ['Piagam', L.piagam.length, '#/persetujuan?tab=piagam'], ['Career movement', karirPendingHC().length, '#/persetujuan?tab=karir'], ['Kontrak ≤ 30 hari', ending.length, '#/ta-kontrak']
   ] : [['Dinas tim', p.atasan.length, '#/persetujuan?tab=dinas'], ['FPK', T.dir.length, '#/persetujuan?tab=fpk'], ['Aset tim', p.asetAtasan.length, '#/persetujuan?tab=aset'], ['Training tim', L.atasan.length, '#/persetujuan?tab=training']]).filter(c => c[1]);
 

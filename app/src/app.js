@@ -150,7 +150,7 @@ function render() {
 const trS = id => S.trips.find(x => x.id === id)?.status, apS = (arr, id) => arr.find(x => x.id === id)?.status;
 const APPR_F = {
   'trip-approve': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null, 'trip-reject': d => trS(d.id) === 'menunggu_hcga' ? 'ga' : null,
-  'settle-verify': () => 'ga', 'settle-revise': () => 'ga', 'kembali-ok': () => 'ga', 'kembali-revisi': () => 'ga',
+  'trip-bayar': () => 'ga', 'settle-verify': () => 'ga', 'settle-revise': () => 'ga', 'kembali-ok': () => 'ga', 'kembali-revisi': () => 'ga',
   'car-reject': d => apS(S.cars, d.id) === 'menunggu_hcga' ? 'ga' : null,
   'room-approve': () => 'ga', 'room-reject': () => 'ga', 'rk-ok': () => 'ga', 'rk-tolak': () => 'ga',
   'ks-ok': () => 'ga', 'ks-tolak': () => 'ga',
@@ -301,7 +301,14 @@ const ACT = {
     const bayarB = t.kategori === 'B' && t.status === 'menunggu_hcga', kalA = t.kategori === 'A' && t.status === 'menunggu_hcga';
     const pesan = [t.hotel && 'hotel', (perluTiket(t.moda) || perluTiket(t.modaPulang)) && 'tiket'].filter(Boolean).join(' & ');
     const kalO = kalA ? { jenis: 'trips', id: t.id, no: t.no, tgl: TODAY, judul: `${pesan ? 'Booking ' + pesan : 'Persiapan dinas'} · ${user(t.userId).nama.split(' ')[0]} ke ${t.tujuan}`, catatan: `Dinas ${range(t.berangkat, t.pulang)} · ${modaTeks(t, ' / ')}${t.hotel ? ` · hotel ${nights(t)} malam` : ''}` } : null;
-    modal(bayarB ? 'Setujui & tandai dibayar?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 0">Pastikan struk sudah diperiksa dan <b>${rp(rombongan(t).aju)}</b> sudah ditransfer ke ${esc(user(t.userId).nama)}. Perjalanan langsung ditandai selesai.</p>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, bayarB ? 'Setujui & tandai dibayar' : 'Setujui', fd => {
+    modal(bayarB ? 'Setujui reimburse?' : 'Setujui perjalanan dinas?', `<p style="margin:0">${esc(user(t.userId).nama)}${t.peserta?.length ? ` + ${t.peserta.length} orang` : ''} · ${esc(t.tujuan)} · ${range(t.berangkat, t.pulang)} · ${t.kategori === 'B' ? `reimburse diajukan ${rp(rombongan(t).aju)} (maks. ${rp(rombongan(t).max)})` : `CA ${rp(t.ca)}`}</p>${bayarB ? `<p style="margin:8px 0 14px">Setelah disetujui, pengajuan masuk ke <b>Proses Finance</b>. Tandai selesai setelah dananya dibayar.</p><div class="f"><label for="opsNom">Nominal disetujui (Rp)</label><input type="number" id="opsNom" name="disetujui" value="${rombongan(t).aju}" min="0" max="${rombongan(t).aju}" step="1" inputmode="numeric"><span class="hint">Bisa diturunkan bila tidak sesuai struk. Kalau diturunkan, tulis alasannya di catatan.</span></div>` : ''}${noteField('Catatan')}${kalO ? kalOpsiHtml(kalO) : ''}`, 'Setujui', fd => {
+      const nomB = bayarB ? Math.round(+fd.get('disetujui')) : 0, ajuB = bayarB ? rombongan(t).aju : 0;
+      if (bayarB) {
+        if (t.status !== 'menunggu_hcga') { toast('Pengajuan ini sudah diproses'); return; }
+        if (String(fd.get('disetujui')).trim() === '' || !(nomB >= 0)) { toast('Isi nominal yang disetujui'); return false; }
+        if (nomB > ajuB) { toast(`Nominal tidak boleh lebih dari yang diajukan (${rp(ajuB)})`); return false; }
+        if (nomB < ajuB && !fd.get('note').trim()) { toast('Tulis alasan nominal diturunkan di catatan'); return false; }
+      }
       if (t.status === 'menunggu_atasan' && t.appr?.length) {
         if (!dinasBoleh(t, me().id)) { toast('Pengajuan ini sudah diproses'); return; }
         const note = fd.get('note').trim();
@@ -316,12 +323,22 @@ const ACT = {
       addLog(t, 'Menyetujui', fd.get('note'));
       if (t.status === 'menunggu_atasan') { t.status = 'menunggu_hcga'; notifyHC('ga', `${user(t.userId).nama} · dinas ke ${t.tujuan} menunggu persetujuan HCGA`, `#/dinas/${t.id}`); notify(t.userId, `Dinas ke ${t.tujuan} disetujui atasan, diteruskan ke HCGA`, `#/dinas/${t.id}`); }
       else if (t.kategori === 'B') { const rb = rombongan(t);
-        t.settlement = { at: Date.now(), verifiedAt: Date.now(), dibayar: rb.aju, langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
-        t.status = 'selesai'; addLog(t, `Membayar reimburse ${rp(rb.aju)}`);
-        notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA. Reimburse ${rp(rb.aju)} sudah ditransfer.`, `#/dinas/${t.id}`); }
+        const note = fd.get('note').trim(), turun = nomB < rb.aju;
+        t.settlement = { at: Date.now(), disetujui: nomB, ...(turun ? { alasan: note } : {}), langsung: true, items: rb.rows.flatMap(r => [['bensin', r.ajuB], ['makan', r.ajuM]].filter(([, v]) => v).map(([j, v]) => ({ j, ket: `${j === 'makan' ? 'Makan' : 'Bensin'} · ${r.nama}`, nominal: v, bukti: r.bukti.join(', ') }))) };
+        t.status = 'finance';
+        notify(t.userId, `Ops visit ke ${t.tujuan} disetujui HCGA sebesar ${rp(nomB)}${turun ? ` dari ${rp(rb.aju)} (${note})` : ''}. Sedang diproses Finance.`, `#/dinas/${t.id}`); }
       else { t.status = 'pemesanan'; if (kalO) kalDariApproval(fd, kalO); notify(t.userId, `Dinas ke ${t.tujuan} disetujui HCGA. Tiket & CA sedang diproses.`, `#/dinas/${t.id}`); }
       (t.peserta || []).forEach(x => { if (t.status !== 'menunggu_hcga') notify(x, `Perjalanan dinas ke ${t.tujuan} (${range(t.berangkat, t.pulang)}) disetujui HCGA`, `#/dinas/${t.id}`); });
       rerender(); toast('Pengajuan disetujui');
+    });
+  },
+  'trip-bayar': d => {
+    const t = T(d.id), nom = opsDisetujui(t);
+    modal('Reimburse sudah dibayar?', `<p style="margin:0">${esc(t.no)} · <b>${rp(nom)}</b> ke ${esc(user(t.userId).nama)}. Pastikan Finance sudah mentransfer. Pengajuan ditandai selesai dan ${esc(user(t.userId).nama.split(' ')[0])} mendapat notifikasi.</p>`, 'Selesai, sudah dibayar', () => {
+      if (t.status !== 'finance') { toast('Pengajuan ini sudah diproses'); return; }
+      t.settlement.dibayar = nom; t.settlement.verifiedAt = Date.now(); t.status = 'selesai'; addLog(t, `Menandai reimburse ${rp(nom)} sudah dibayar`);
+      notify(t.userId, `Reimburse ${rp(nom)} untuk ops visit ke ${t.tujuan} sudah dibayar.`, `#/dinas/${t.id}`);
+      rerender(); toast('Ops visit selesai');
     });
   },
   'trip-reject': d => {
