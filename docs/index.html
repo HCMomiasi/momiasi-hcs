@@ -3427,10 +3427,9 @@ function vDinasList(q) {
 }
 
 function vDinasForm(q) {
-  const u = pengaju(), at = user(u.atasan), ed = ajuEdit('dinas', q);
-  const atasanLbl = u.atasan ? `${at.nama}` : 'HCGA';
+  const u = pengaju(), alur = alurUntuk(u, 'dinas'), ed = ajuEdit('dinas', q);
   return `<a class="back" href="#/dinas">${ic('left')} Perjalanan dinas</a>
-  <div class="page-head"><div><h1>${ed ? `Ubah Perjalanan Dinas <span class="faint num">${ed.no}</span>` : 'Ajukan Perjalanan Dinas'}</h1><p class="muted">Alur persetujuan: ${esc(atasanLbl)}${u.atasan ? ' (atasan) → HCGA' : ''}. Tiket & hotel dipesan oleh GA.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
+  <div class="page-head"><div><h1>${ed ? `Ubah Perjalanan Dinas <span class="faint num">${ed.no}</span>` : 'Ajukan Perjalanan Dinas'}</h1><p class="muted">Alur persetujuan: ${alurTeks(alur)}. Tiket & hotel dipesan oleh GA.${ed ? ' Setelah disimpan, persetujuan diulang dari awal.' : ''}</p></div></div>
   ${ed ? '' : untukBar()}
   <form class="cols-main" data-form="dinas" data-live="dinas" novalidate${ed ? ajuFormAttr(ed, dinasIsi(ed)) : ''}>
     <div class="card"><div class="card-b form">
@@ -3494,7 +3493,7 @@ function vDinasForm(q) {
         <div><button type="button" class="btn sm" data-act="ca-add">${ic('plus')} Tambah kebutuhan</button></div>
       </fieldset>
       <div id="formErr"></div>
-      <div class="form-foot"><a class="btn" href="${ed ? '#/dinas/' + ed.id : '#/dinas'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Ajukan ke ${esc(u.atasan ? at.nama.split(' ')[0] : 'HCGA')}`}</button></div>
+      <div class="form-foot"><a class="btn" href="${ed ? '#/dinas/' + ed.id : '#/dinas'}">Batal</a><button class="btn primary">${ed ? 'Simpan & ajukan ulang' : `Ajukan ke ${alur.length ? esc(user(alur[0].uid).nama.split(' ')[0]) : 'HCGA'}`}</button></div>
     </div></div>
     <aside class="card sum"><div class="card-h"><h2>Estimasi</h2></div><div class="card-b" id="sum"></div></aside>
   </form>`;
